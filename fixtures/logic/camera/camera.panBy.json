@@ -1,0 +1,8 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "camera",
+  "cases": [
+    {"name":"pan","fn":"camera.panBy","input":{"camera":{"x":10,"y":20,"zoom":2},"dx":-35.5,"dy":12},"expected":{"x":-25.5,"y":32,"zoom":2}},
+    {"name":"no movement","fn":"camera.panBy","input":{"camera":{"x":10,"y":20,"zoom":2},"dx":0,"dy":0},"expected":{"x":10,"y":20,"zoom":2}}
+  ]
+}

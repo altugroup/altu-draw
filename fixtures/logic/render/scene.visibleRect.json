@@ -1,0 +1,9 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "render",
+  "cases": [
+    {"name":"identity camera","fn":"scene.visibleRect","input":{"camera":{"x":0,"y":0,"zoom":1},"viewport":{"dpr":2,"height":768,"width":1024}},"expected":{"maxX":1024,"maxY":768,"minX":0,"minY":0}},
+    {"name":"panned and zoomed in","fn":"scene.visibleRect","input":{"camera":{"x":-300,"y":120,"zoom":2.5},"viewport":{"dpr":2,"height":768,"width":1024}},"expected":{"maxX":529.6,"maxY":259.2,"minX":120,"minY":-48}},
+    {"name":"zoomed far out","fn":"scene.visibleRect","input":{"camera":{"x":512,"y":384,"zoom":0.001},"viewport":{"dpr":1,"height":768,"width":1024}},"expected":{"maxX":512000,"maxY":384000,"minX":-512000,"minY":-384000}}
+  ]
+}

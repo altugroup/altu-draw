@@ -1,0 +1,11 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "input",
+  "cases": [
+    {"name":"no pen yet","fn":"palmGuard.shouldBlockFinger","input":{"lastPenAt":{"$num":"-Infinity"},"touchStartedAt":5000},"expected":false},
+    {"name":"pen 999 ms before the touch","fn":"palmGuard.shouldBlockFinger","input":{"lastPenAt":4001,"touchStartedAt":5000},"expected":true},
+    {"name":"pen exactly 1000 ms before","fn":"palmGuard.shouldBlockFinger","input":{"lastPenAt":4000,"touchStartedAt":5000},"expected":true},
+    {"name":"pen 1000.5 ms before","fn":"palmGuard.shouldBlockFinger","input":{"lastPenAt":3999.5,"touchStartedAt":5000},"expected":false},
+    {"name":"pen after the touch began","fn":"palmGuard.shouldBlockFinger","input":{"lastPenAt":5200,"touchStartedAt":5000},"expected":true}
+  ]
+}

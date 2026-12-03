@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "validate",
+  "cases": [
+    {"name":"valid","fn":"validate.isTextBox","input":{"value":{"color":"#ffffff","fontSize":18,"height":10,"id":"t","text":"Text","width":10,"x":0,"y":0}},"expected":true},
+    {"name":"empty text","fn":"validate.isTextBox","input":{"value":{"color":"#ffffff","fontSize":18,"height":10,"id":"t","text":"","width":10,"x":0,"y":0}},"expected":true},
+    {"name":"negative size is still valid","fn":"validate.isTextBox","input":{"value":{"color":"#ffffff","fontSize":18,"height":10,"id":"t","text":"Text","width":-5,"x":0,"y":0}},"expected":true},
+    {"name":"missing fontSize","fn":"validate.isTextBox","input":{"value":{"color":"#fff","height":1,"id":"t","text":"","width":1,"x":0,"y":0}},"expected":false},
+    {"name":"NaN x","fn":"validate.isTextBox","input":{"value":{"color":"#ffffff","fontSize":18,"height":10,"id":"t","text":"Text","width":10,"x":{"$num":"NaN"},"y":0}},"expected":false},
+    {"name":"null","fn":"validate.isTextBox","input":{"value":null},"expected":false}
+  ]
+}

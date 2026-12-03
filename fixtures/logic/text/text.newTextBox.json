@@ -1,0 +1,9 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "text",
+  "cases": [
+    {"name":"at 100%","fn":"text.newTextBox","input":{"at":{"x":40,"y":60},"color":"#ffffff","size":1.5,"zoom":1},"expected":{"color":"#ffffff","fontSize":18,"height":80,"id":"new-1","text":"","width":260,"x":40,"y":60}},
+    {"name":"zoomed in: smaller in board units","fn":"text.newTextBox","input":{"at":{"x":-12.5,"y":7},"color":"#e4572e","size":10,"zoom":4},"expected":{"color":"#e4572e","fontSize":10,"height":20,"id":"new-1","text":"","width":65,"x":-12.5,"y":7}},
+    {"name":"zoomed out","fn":"text.newTextBox","input":{"at":{"x":0,"y":0},"color":"#333B61","size":3,"zoom":0.125},"expected":{"color":"#333B61","fontSize":144,"height":640,"id":"new-1","text":"","width":2080,"x":0,"y":0}}
+  ]
+}

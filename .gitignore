@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# macOS
+.DS_Store
+
+# Node
+node_modules/
+*.tsbuildinfo
+.pnpm-store/
+
+# Next.js (web/)
+.next/
+.next-e2e/
+next-env.d.ts
+.vercel/
+.canvas-data/
+
+# Secrets and local overrides
+.env
+.env.*
+!.env.example
+ios/Config.local.xcconfig
+ios/Config.release.local.xcconfig
+
+# Xcode (the project is generated from ios/project.yml)
+ios/*.xcodeproj/
+ios/*.xcworkspace/
+ios/build/
+ios/DerivedData/
+xcuserdata/
+*.xcuserstate
+.build/
+.swiftpm/
+
+# Supabase CLI
+supabase/.temp/
+supabase/.branches/
+
+# Internal legal documents: kept out of the public repo (they move to a private company drive)
+docs/legal/internal/
+# Design deliverables and captures
+design/
+
+# KaTeX for the iPad app, copied from web/node_modules by ios/katex-sync.mjs
+ios/CanvasEngine/Sources/CanvasLatex/Resources/katex/

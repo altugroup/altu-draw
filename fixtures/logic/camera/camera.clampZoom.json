@@ -1,0 +1,18 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "camera",
+  "cases": [
+    {"name":"zoom 1","fn":"camera.clampZoom","input":{"zoom":1},"expected":1},
+    {"name":"zoom 0.5","fn":"camera.clampZoom","input":{"zoom":0.5},"expected":0.5},
+    {"name":"zoom 0.001","fn":"camera.clampZoom","input":{"zoom":0.001},"expected":0.001},
+    {"name":"zoom 0.0009","fn":"camera.clampZoom","input":{"zoom":0.0009},"expected":0.001},
+    {"name":"zoom 0","fn":"camera.clampZoom","input":{"zoom":0},"expected":0.001},
+    {"name":"zoom -3","fn":"camera.clampZoom","input":{"zoom":-3},"expected":0.001},
+    {"name":"zoom 1024","fn":"camera.clampZoom","input":{"zoom":1024},"expected":1024},
+    {"name":"zoom 1024.5","fn":"camera.clampZoom","input":{"zoom":1024.5},"expected":1024},
+    {"name":"zoom 1000000000","fn":"camera.clampZoom","input":{"zoom":1000000000},"expected":1024},
+    {"name":"NaN becomes 1","fn":"camera.clampZoom","input":{"zoom":{"$num":"NaN"}},"expected":1},
+    {"name":"Infinity becomes 1","fn":"camera.clampZoom","input":{"zoom":{"$num":"Infinity"}},"expected":1},
+    {"name":"-Infinity becomes 1","fn":"camera.clampZoom","input":{"zoom":{"$num":"-Infinity"}},"expected":1}
+  ]
+}

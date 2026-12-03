@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# DEVELOPMENT AND TESTING ONLY. Mailpit catches every email the stack sends
+# and shows it in a web page; nothing is delivered. Use it to try sign-in
+# before you have an SMTP provider. Do not run it on a public server.
+#
+# Enable in .env (init.sh --mailpit does this):
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.mailpit.yml
+#   SMTP_HOST=mailpit
+#   SMTP_PORT=1025
+#
+# The mailbox is on 127.0.0.1:${MAILPIT_PORT} of the server only.
+
+services:
+  mailpit:
+    image: axllent/mailpit:v1.31.3
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    environment:
+      # Keep at most 200 messages, in memory only.
+      MP_MAX_MESSAGES: 200
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"

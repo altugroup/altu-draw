@@ -1,0 +1,25 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "fill",
+  "cases": [
+    {"name":"inside a square","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":5,"y":5},"polygon":[{"x":0,"y":0},{"x":10,"y":0},{"x":10,"y":10},{"x":0,"y":10}]},"expected":true},
+    {"name":"outside","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":15,"y":5},"polygon":[{"x":0,"y":0},{"x":10,"y":0},{"x":10,"y":10},{"x":0,"y":10}]},"expected":false},
+    {"name":"on the left edge: inside","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":0,"y":5},"polygon":[{"x":0,"y":0},{"x":10,"y":0},{"x":10,"y":10},{"x":0,"y":10}]},"expected":true},
+    {"name":"on the right edge: outside","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":10,"y":5},"polygon":[{"x":0,"y":0},{"x":10,"y":0},{"x":10,"y":10},{"x":0,"y":10}]},"expected":false},
+    {"name":"level with the top vertices","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":5,"y":0},"polygon":[{"x":0,"y":0},{"x":10,"y":0},{"x":10,"y":10},{"x":0,"y":10}]},"expected":true},
+    {"name":"level with the bottom vertices","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":5,"y":10},"polygon":[{"x":0,"y":0},{"x":10,"y":0},{"x":10,"y":10},{"x":0,"y":10}]},"expected":false},
+    {"name":"closed ring with the first point repeated","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":5,"y":5},"polygon":[{"x":0,"y":0},{"x":10,"y":0},{"x":10,"y":10},{"x":0,"y":10},{"x":0,"y":0}]},"expected":true},
+    {"name":"self-crossing: the doubly wound part is outside","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":5,"y":5},"polygon":[{"x":0,"y":0},{"x":20,"y":0},{"x":20,"y":20},{"x":4,"y":20},{"x":4,"y":4},{"x":12,"y":4},{"x":12,"y":12},{"x":0,"y":12}]},"expected":false},
+    {"name":"bow-tie lobe","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":2,"y":5},"polygon":[{"x":0,"y":0},{"x":10,"y":10},{"x":10,"y":0},{"x":0,"y":10}]},"expected":true},
+    {"name":"empty polygon","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":0,"y":0},"polygon":[]},"expected":false},
+    {"name":"two points","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":1,"y":1},"polygon":[{"x":0,"y":0},{"x":2,"y":2}]},"expected":false},
+    {"name":"random 1","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":-47.8125,"y":-19.1875},"polygon":[{"x":-59.5,"y":-52.125},{"x":-18.625,"y":-53.25},{"x":35.125,"y":0.625},{"x":27.875,"y":19.75},{"x":-56.125,"y":-1.5},{"x":-43.375,"y":43.75}]},"expected":true},
+    {"name":"random 2","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":-45.9375,"y":-48.5625},"polygon":[{"x":36.625,"y":-46.375},{"x":-40.75,"y":56.375},{"x":-35.25,"y":33.875},{"x":-8,"y":-47.75}]},"expected":false},
+    {"name":"random 3","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":-44.9375,"y":-8.1875},"polygon":[{"x":11.75,"y":-7.375},{"x":24.125,"y":-55},{"x":24.625,"y":48.25}]},"expected":false},
+    {"name":"random 4","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":44.6875,"y":55.4375},"polygon":[{"x":-17,"y":13.625},{"x":15,"y":-57.75},{"x":37,"y":48.75},{"x":-56.25,"y":-7},{"x":56.25,"y":37.375},{"x":-26.75,"y":8.5},{"x":48.375,"y":31.125}]},"expected":false},
+    {"name":"random 5","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":-35.1875,"y":13.5625},"polygon":[{"x":48.5,"y":34.125},{"x":-24.25,"y":53.625},{"x":-57,"y":-28.375},{"x":-20.75,"y":-41.875},{"x":44.375,"y":-7}]},"expected":true},
+    {"name":"random 6","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":28.9375,"y":55.4375},"polygon":[{"x":41,"y":18.375},{"x":15.375,"y":-10},{"x":-55.25,"y":14.5},{"x":-23,"y":51.875},{"x":-7.375,"y":-30.625}]},"expected":false},
+    {"name":"random 7","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":54.1875,"y":-54.6875},"polygon":[{"x":-24.375,"y":24.75},{"x":-28.25,"y":-38.625},{"x":-41.625,"y":-52},{"x":-21.625,"y":51.5},{"x":28.375,"y":-40.75},{"x":-54.75,"y":-19.625},{"x":30.125,"y":-22.25}]},"expected":false},
+    {"name":"random 8","fn":"fill.pointInPolygonEvenOdd","input":{"p":{"x":35.8125,"y":-2.9375},"polygon":[{"x":-46.125,"y":-31.625},{"x":-2.625,"y":51.75},{"x":-27.375,"y":27.25}]},"expected":false}
+  ]
+}

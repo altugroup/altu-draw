@@ -1,0 +1,21 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "fill",
+  "cases": [
+    {"name":"freehand","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":10,"y":5},{"x":20,"y":-5},{"x":30,"y":10}]},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"freehand dot","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":7,"y":-3}]},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"line","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":-10,"y":-10},"kind":"line","to":{"x":30,"y":20}},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"square","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"square","side":40,"x":5,"y":5},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"circle","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"cx":10,"cy":-20,"kind":"circle","r":25},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"triangle","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"h":40,"kind":"triangle","w":60,"x":-30,"y":-30},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"rightTriangle","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"rightTriangle","x0":0,"x1":50,"y0":0,"y1":30},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"rightTriangle flipped","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"rightTriangle","x0":50,"x1":0,"y0":30,"y1":0},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"polygon","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"polygon","points":[{"x":0,"y":0},{"x":40,"y":0},{"x":40,"y":30},{"x":0,"y":30},{"x":0,"y":0}]},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"freehand loop that closes exactly","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":100,"y":0},{"x":100,"y":100},{"x":0,"y":100},{"x":0,"y":0}]},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"freehand loop, gap just inside the limit (0.2 × diagonal of the painted box)","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":100,"y":0},{"x":100,"y":100},{"x":0,"y":100},{"x":28.75,"y":0}]},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"freehand loop, gap too wide","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":100,"y":0},{"x":100,"y":100},{"x":0,"y":100},{"x":40,"y":0}]},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"thick stroke: gap within 2 × width","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":20,"y":0},{"x":20,"y":20},{"x":0,"y":18}]},"id":"s","opacity":1,"width":20}},"expected":true},
+    {"name":"two points never close","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":1,"y":0}]},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"circle with zero radius","fn":"fill.isFillable","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"cx":0,"cy":0,"kind":"circle","r":0},"id":"s","opacity":1,"width":2}},"expected":false}
+  ]
+}

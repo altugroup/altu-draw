@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"already small: unchanged","fn":"files.fitWithin","input":{"height":600,"maxEdge":1600,"width":800},"expected":{"height":600,"width":800}},
+    {"name":"landscape","fn":"files.fitWithin","input":{"height":3000,"maxEdge":1600,"width":4000},"expected":{"height":1200,"width":1600}},
+    {"name":"portrait with rounding","fn":"files.fitWithin","input":{"height":4032,"maxEdge":1600,"width":3024},"expected":{"height":1600,"width":1200}},
+    {"name":"half rounds up","fn":"files.fitWithin","input":{"height":3200,"maxEdge":1600,"width":3},"expected":{"height":1600,"width":2}},
+    {"name":"extreme strip keeps at least 1 px","fn":"files.fitWithin","input":{"height":10,"maxEdge":1600,"width":100000},"expected":{"height":1,"width":1600}},
+    {"name":"exactly the limit","fn":"files.fitWithin","input":{"height":1600,"maxEdge":1600,"width":1600},"expected":{"height":1600,"width":1600}}
+  ]
+}

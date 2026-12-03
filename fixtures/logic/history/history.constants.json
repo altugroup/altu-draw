@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "history",
+  "cases": [
+    {"name":"values","fn":"history.constants","input":{},"expected":{"MAX_UNDO_STEPS":200}}
+  ]
+}

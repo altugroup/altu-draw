@@ -1,0 +1,13 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "ui",
+  "cases": [
+    {"name":"#rrggbb","fn":"brushPreview.withAlpha","input":{"alpha":0.5,"hex":"#e4572e"},"expected":"rgba(228, 87, 46, 0.5)"},
+    {"name":"upper case","fn":"brushPreview.withAlpha","input":{"alpha":1,"hex":"#333B61"},"expected":"rgba(51, 59, 97, 1)"},
+    {"name":"#rgb","fn":"brushPreview.withAlpha","input":{"alpha":0.25,"hex":"#fa0"},"expected":"rgba(255, 170, 0, 0.25)"},
+    {"name":"without the hash","fn":"brushPreview.withAlpha","input":{"alpha":0.75,"hex":"2563eb"},"expected":"rgba(37, 99, 235, 0.75)"},
+    {"name":"not a hex colour: returned as is","fn":"brushPreview.withAlpha","input":{"alpha":0.5,"hex":"rebeccapurple"},"expected":"rebeccapurple"},
+    {"name":"eight digits: returned as is","fn":"brushPreview.withAlpha","input":{"alpha":0.5,"hex":"#11223344"},"expected":"#11223344"},
+    {"name":"black","fn":"brushPreview.withAlpha","input":{"alpha":0.05,"hex":"#000000"},"expected":"rgba(0, 0, 0, 0.05)"}
+  ]
+}

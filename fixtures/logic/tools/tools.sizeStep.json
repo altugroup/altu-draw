@@ -1,0 +1,26 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"size 1","fn":"tools.sizeStep","input":{"shift":false,"size":1},"expected":0.5},
+    {"name":"size 1 with Shift","fn":"tools.sizeStep","input":{"shift":true,"size":1},"expected":1},
+    {"name":"size 3.5","fn":"tools.sizeStep","input":{"shift":false,"size":3.5},"expected":0.5},
+    {"name":"size 3.5 with Shift","fn":"tools.sizeStep","input":{"shift":true,"size":3.5},"expected":1},
+    {"name":"size 4","fn":"tools.sizeStep","input":{"shift":false,"size":4},"expected":1},
+    {"name":"size 4 with Shift","fn":"tools.sizeStep","input":{"shift":true,"size":4},"expected":2},
+    {"name":"size 19","fn":"tools.sizeStep","input":{"shift":false,"size":19},"expected":1},
+    {"name":"size 19 with Shift","fn":"tools.sizeStep","input":{"shift":true,"size":19},"expected":2},
+    {"name":"size 20","fn":"tools.sizeStep","input":{"shift":false,"size":20},"expected":2},
+    {"name":"size 20 with Shift","fn":"tools.sizeStep","input":{"shift":true,"size":20},"expected":4},
+    {"name":"size 59","fn":"tools.sizeStep","input":{"shift":false,"size":59},"expected":2},
+    {"name":"size 59 with Shift","fn":"tools.sizeStep","input":{"shift":true,"size":59},"expected":4},
+    {"name":"size 60","fn":"tools.sizeStep","input":{"shift":false,"size":60},"expected":4},
+    {"name":"size 60 with Shift","fn":"tools.sizeStep","input":{"shift":true,"size":60},"expected":8},
+    {"name":"size 199","fn":"tools.sizeStep","input":{"shift":false,"size":199},"expected":4},
+    {"name":"size 199 with Shift","fn":"tools.sizeStep","input":{"shift":true,"size":199},"expected":8},
+    {"name":"size 200","fn":"tools.sizeStep","input":{"shift":false,"size":200},"expected":8},
+    {"name":"size 200 with Shift","fn":"tools.sizeStep","input":{"shift":true,"size":200},"expected":16},
+    {"name":"size 600","fn":"tools.sizeStep","input":{"shift":false,"size":600},"expected":8},
+    {"name":"size 600 with Shift","fn":"tools.sizeStep","input":{"shift":true,"size":600},"expected":16}
+  ]
+}

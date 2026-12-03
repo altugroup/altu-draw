@@ -1,0 +1,14 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"wheel down grows","fn":"tools.sizeAfterWheel","input":{"deltaY":120,"shift":false,"size":1.5},"expected":2},
+    {"name":"wheel up shrinks","fn":"tools.sizeAfterWheel","input":{"deltaY":-120,"shift":false,"size":1.5},"expected":1},
+    {"name":"no vertical movement","fn":"tools.sizeAfterWheel","input":{"deltaY":0,"shift":true,"size":10},"expected":10},
+    {"name":"stops at the minimum","fn":"tools.sizeAfterWheel","input":{"deltaY":-1,"shift":true,"size":1},"expected":1},
+    {"name":"stops at the maximum","fn":"tools.sizeAfterWheel","input":{"deltaY":1,"shift":true,"size":596},"expected":600},
+    {"name":"step changes at 4","fn":"tools.sizeAfterWheel","input":{"deltaY":3,"shift":false,"size":3.5},"expected":4},
+    {"name":"step taken from the size before the change","fn":"tools.sizeAfterWheel","input":{"deltaY":-3,"shift":false,"size":4},"expected":3},
+    {"name":"Shift doubles the step","fn":"tools.sizeAfterWheel","input":{"deltaY":50,"shift":true,"size":20},"expected":24}
+  ]
+}

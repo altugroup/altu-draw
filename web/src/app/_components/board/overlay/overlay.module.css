@@ -1,0 +1,152 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Screen-space controls over the board (spec §9.6, §9.7, §10.5). */
+
+.root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.root > * {
+  position: absolute;
+  touch-action: none;
+}
+
+.marquee {
+  border: 1px dashed var(--t-color-selection-base);
+  background: rgba(47, 128, 237, 0.08);
+}
+
+.frame {
+  box-sizing: border-box;
+  border: 1.5px solid var(--t-color-selection-base);
+  background: rgba(47, 128, 237, 0.06);
+  cursor: move;
+  pointer-events: auto;
+}
+
+/* A corner handle: 12 px visible, with a 10 px invisible margin to hit. */
+.cornerHit {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  pointer-events: auto;
+}
+
+.cornerHit[data-corner="nw"],
+.cornerHit[data-corner="se"] {
+  cursor: nwse-resize;
+}
+
+.cornerHit[data-corner="ne"],
+.cornerHit[data-corner="sw"] {
+  cursor: nesw-resize;
+}
+
+.selectionCorner,
+.textCorner {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--t-color-selection-base);
+  background: var(--t-color-white);
+}
+
+.selectionCorner {
+  border-radius: var(--t-radius-xs);
+}
+
+.stickerPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--t-color-selection-base);
+  box-shadow: var(--t-shadow-pill);
+  color: var(--t-color-white);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.stickerPill:hover:not(:disabled) {
+  background: var(--t-color-selection-pill-hover);
+}
+
+.stickerPill[data-saved] {
+  background: var(--t-color-status-saved);
+  cursor: default;
+}
+
+.textGrip,
+.imageGrip {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 22px;
+  border-radius: 11px;
+  color: var(--t-color-white);
+  cursor: grab;
+  pointer-events: auto;
+  transition:
+    background-color var(--t-duration-base) ease,
+    border-color var(--t-duration-base) ease;
+}
+
+.textGrip {
+  background: var(--t-color-selection-base);
+  box-shadow: var(--t-shadow-text-grip);
+}
+
+.textGrip:hover {
+  background: var(--t-color-selection-hover);
+}
+
+.imageGrip {
+  border: 1px solid var(--t-color-selection-image);
+  background: var(--t-color-accent-base);
+  box-shadow: var(--t-shadow-grip);
+}
+
+.imageGrip:hover,
+.imageGrip:active {
+  border-color: var(--t-color-accent-focus);
+  background: var(--t-color-selection-image-active);
+}
+
+.imageOutline {
+  outline: 1.5px solid var(--t-color-selection-image);
+  outline-offset: 2px;
+  pointer-events: none;
+}
+
+.imageResize {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 1.5px solid var(--t-color-selection-image);
+  border-radius: var(--t-radius-xs);
+  background: var(--t-color-white);
+  cursor: nwse-resize;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .textGrip,
+  .imageGrip {
+    transition: none;
+  }
+}

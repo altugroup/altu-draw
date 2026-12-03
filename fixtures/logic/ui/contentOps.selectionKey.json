@@ -1,0 +1,10 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "ui",
+  "cases": [
+    {"name":"sorted and joined","fn":"contentOps.selectionKey","input":{"ids":["b","a","c"]},"expected":"a,b,c"},
+    {"name":"one id","fn":"contentOps.selectionKey","input":{"ids":["only"]},"expected":"only"},
+    {"name":"none","fn":"contentOps.selectionKey","input":{"ids":[]},"expected":""},
+    {"name":"code-unit order: upper case and digits first","fn":"contentOps.selectionKey","input":{"ids":["b","B","10","9","a"]},"expected":"10,9,B,a,b"}
+  ]
+}

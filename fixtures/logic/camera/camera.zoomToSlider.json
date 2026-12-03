@@ -1,0 +1,13 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "camera",
+  "cases": [
+    {"name":"zoom 0.001","fn":"camera.zoomToSlider","input":{"zoom":0.001},"expected":-6.907755278982137},
+    {"name":"zoom 0.01","fn":"camera.zoomToSlider","input":{"zoom":0.01},"expected":-4.605170185988091},
+    {"name":"zoom 0.5","fn":"camera.zoomToSlider","input":{"zoom":0.5},"expected":-0.6931471805599453},
+    {"name":"zoom 1","fn":"camera.zoomToSlider","input":{"zoom":1},"expected":0},
+    {"name":"zoom 2","fn":"camera.zoomToSlider","input":{"zoom":2},"expected":0.6931471805599453},
+    {"name":"zoom 37.5","fn":"camera.zoomToSlider","input":{"zoom":37.5},"expected":3.624340932976365},
+    {"name":"zoom 1024","fn":"camera.zoomToSlider","input":{"zoom":1024},"expected":6.931471805599453}
+  ]
+}

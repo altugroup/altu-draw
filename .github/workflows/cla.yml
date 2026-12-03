@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# CLA check (docs/PLAN.md §8, docs/legal/CLA-memo.md §4 and §7.1). On every
+# pull request it checks that each commit author has accepted the individual
+# agreement in CLA.md, and asks those who have not to sign by posting one
+# comment. It runs entirely in this repository (the "CLA Assistant Lite"
+# GitHub Action); no outside service holds the record.
+#
+# The record of each signature (GitHub username, numeric account id, time,
+# pull request, comment id) is written to signatures/version1/cla.json on the
+# `cla-signatures` branch of this repository.
+#
+# The entity agreement (CLA-corporate.md) is signed outside this workflow.
+# People listed in a signed entity agreement still sign CLA.md here.
+#
+# Not active until the repository is on GitHub. Before going public:
+#   1. Have a Swedish-qualified lawyer sign off CLA.md and CLA-corporate.md
+#      (docs/legal/CLA-memo.md §10), and fill in their placeholders.
+#   2. Decide where signatures are stored (memo §4 and §10). As configured,
+#      the `cla-signatures` branch is as public as this repository, so the
+#      list of signers is public. To keep it private, uncomment the three
+#      `remote-*` / PERSONAL_ACCESS_TOKEN lines below and point them at a
+#      private repository. Then complete the bracketed lines in the privacy
+#      notice at the end of CLA.md to match.
+#   3. Create the `cla-signatures` branch. Either leave it unprotected, or add
+#      a PERSONAL_ACCESS_TOKEN secret that may push to it.
+#   4. Make this check REQUIRED: in the branch protection rule (or ruleset)
+#      for `main`, require the status check `cla`, require pull requests, and
+#      do not allow administrators or anyone else to bypass it. One merged
+#      commit from someone who has not signed is code Altu holds under AGPL
+#      only, which the App Store build cannot contain.
+#   5. Pin `path-to-document` to the adopted text (a tag or commit instead of
+#      `main`), so the link shows exactly what was signed.
+#
+# Rules for changing this file:
+#   - `allowlist` is for bots that produce no copyrightable work, nothing
+#     else. No maintainers, no "trivial change" exemption. Review what a bot
+#     does before adding it.
+#   - When the CLA text changes, raise its version number, change `version1`
+#     in `path-to-signatures` and the version in the signing sentence (three
+#     places below), so that everyone signs the new text. Keep the old
+#     signature file; it is the record for earlier contributions.
+
+name: CLA Assistant
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, synchronize]
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+  statuses: write
+
+jobs:
+  cla:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the CLA
+        if: >-
+          (github.event.comment.body == 'recheck' ||
+           github.event.comment.body == 'I have read the Altu Draw Individual Contributor Licence Agreement, version 1.0, and I hereby sign it') ||
+          github.event_name == 'pull_request_target'
+        uses: contributor-assistant/github-action@v2.6.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # PERSONAL_ACCESS_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
+        with:
+          path-to-signatures: signatures/version1/cla.json
+          path-to-document: ${{ github.server_url }}/${{ github.repository }}/blob/main/CLA.md
+          branch: cla-signatures
+          # remote-organization-name: <organisation>
+          # remote-repository-name: <private signatures repository>
+          allowlist: dependabot[bot],renovate[bot]
+          custom-notsigned-prcomment: >-
+            Thank you for the contribution. Before we can merge it, please read
+            the [Altu Draw Individual Contributor Licence Agreement](${{ github.server_url }}/${{ github.repository }}/blob/main/CLA.md).
+            It lets Altu release your contribution under terms other than the
+            AGPL as well, including proprietary terms, and in return Altu
+            promises that it stays open source. If your employer may own your
+            work, read section 8 first; if you are under 18, contact us
+            instead of signing. To sign, post the comment below. You only need
+            to do this once.
+          custom-pr-sign-comment: I have read the Altu Draw Individual Contributor Licence Agreement, version 1.0, and I hereby sign it
+          custom-allsigned-prcomment: All contributors have signed the CLA.
+          lock-pullrequest-aftermerge: false

@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "text",
+  "cases": [
+    {"name":"size 1","fn":"text.fontSizePx","input":{"size":1},"expected":18},
+    {"name":"size 1.5","fn":"text.fontSizePx","input":{"size":1.5},"expected":18},
+    {"name":"size 4.5","fn":"text.fontSizePx","input":{"size":4.5},"expected":18},
+    {"name":"size 4.75","fn":"text.fontSizePx","input":{"size":4.75},"expected":19},
+    {"name":"size 12","fn":"text.fontSizePx","input":{"size":12},"expected":48},
+    {"name":"size 600","fn":"text.fontSizePx","input":{"size":600},"expected":2400}
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "@altu-canvas/tools",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "codegen": "node src/codegen.ts",
+    "codegen:check": "node src/codegen.ts --check",
+    "spdx": "node src/spdx.ts",
+    "spdx:check": "node src/spdx.ts --check",
+    "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.fixtures.json",
+    "fixtures:logic": "node --experimental-transform-types --disable-warning=ExperimentalWarning --import ./src/fixtures/ts-hooks.ts src/fixtures/logic/generate.ts",
+    "fixtures:logic:check": "node --experimental-transform-types --disable-warning=ExperimentalWarning --import ./src/fixtures/ts-hooks.ts src/fixtures/logic/generate.ts --check",
+    "fixtures:golden": "node src/fixtures/golden/render.ts",
+    "fixtures:golden:check": "node src/fixtures/golden/render.ts --check",
+    "fixtures:golden:diff": "node src/fixtures/golden/diff.ts",
+    "fixtures:golden:neon": "node src/fixtures/golden/neon-webkit.ts",
+    "parity": "node src/fixtures/parity.ts",
+    "parity:check": "node src/fixtures/parity.ts --check",
+    "db:smoke": "node src/supabase-smoke.ts",
+    "purge": "node --experimental-transform-types --disable-warning=ExperimentalWarning --import ./src/fixtures/ts-hooks.ts src/purge.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "lucide-static": "1.80.0",
+    "playwright-core": "^1.56.0",
+    "typescript": "5.9.2"
+  }
+}

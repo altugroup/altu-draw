@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "text",
+  "cases": [
+    {"name":"source 1: \"\"","fn":"text.hasLatex","input":{"source":""},"expected":false},
+    {"name":"source 2: \"no math\"","fn":"text.hasLatex","input":{"source":"no math"},"expected":false},
+    {"name":"source 3: \"$x$\"","fn":"text.hasLatex","input":{"source":"$x$"},"expected":true},
+    {"name":"source 4: \"\\\\$5\"","fn":"text.hasLatex","input":{"source":"\\$5"},"expected":false},
+    {"name":"source 5: \"unclosed $x\"","fn":"text.hasLatex","input":{"source":"unclosed $x"},"expected":false},
+    {"name":"source 6: \"\\\\[a\\\\]\"","fn":"text.hasLatex","input":{"source":"\\[a\\]"},"expected":true}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "validate",
+  "cases": [
+    {"name":"valid","fn":"validate.isBoardImage","input":{"value":{"file":{"format":"png","hash":"6900000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":10,"id":"i","layer":"behind","order":0,"width":10,"x":0,"y":0}},"expected":true},
+    {"name":"front","fn":"validate.isBoardImage","input":{"value":{"file":{"format":"png","hash":"6900000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":10,"id":"i","layer":"front","order":0,"width":10,"x":0,"y":0}},"expected":true},
+    {"name":"unknown layer","fn":"validate.isBoardImage","input":{"value":{"file":{"format":"png","hash":"6900000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":10,"id":"i","layer":"middle","order":0,"width":10,"x":0,"y":0}},"expected":false},
+    {"name":"order as a string","fn":"validate.isBoardImage","input":{"value":{"file":{"format":"png","hash":"6900000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":10,"id":"i","layer":"behind","order":"1","width":10,"x":0,"y":0}},"expected":false},
+    {"name":"missing file","fn":"validate.isBoardImage","input":{"value":{"height":1,"id":"i","layer":"front","order":0,"width":1,"x":0,"y":0}},"expected":false},
+    {"name":"file hash too short","fn":"validate.isBoardImage","input":{"value":{"file":{"format":"png","hash":"abc","height":1,"width":1},"height":1,"id":"i","layer":"behind","order":0,"width":1,"x":0,"y":0}},"expected":false},
+    {"name":"file of another format","fn":"validate.isBoardImage","input":{"value":{"file":{"format":"gif","hash":"0000000000000000000000000000000000000000000000000000000000000000","height":1,"width":1},"height":1,"id":"i","layer":"behind","order":0,"width":1,"x":0,"y":0}},"expected":false}
+  ]
+}

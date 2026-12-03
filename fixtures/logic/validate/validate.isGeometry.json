@@ -1,0 +1,29 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "validate",
+  "cases": [
+    {"name":"null","fn":"validate.isGeometry","input":{"value":null},"expected":false},
+    {"name":"a string","fn":"validate.isGeometry","input":{"value":"line"},"expected":false},
+    {"name":"an array","fn":"validate.isGeometry","input":{"value":[]},"expected":false},
+    {"name":"no kind","fn":"validate.isGeometry","input":{"value":{"points":[{"x":0,"y":0}]}},"expected":false},
+    {"name":"unknown kind","fn":"validate.isGeometry","input":{"value":{"kind":"ellipse"}},"expected":false},
+    {"name":"freehand, one point","fn":"validate.isGeometry","input":{"value":{"kind":"freehand","points":[{"x":0,"y":0}]}},"expected":true},
+    {"name":"freehand, no points","fn":"validate.isGeometry","input":{"value":{"kind":"freehand","points":[]}},"expected":false},
+    {"name":"freehand, a bad point","fn":"validate.isGeometry","input":{"value":{"kind":"freehand","points":[{"x":0,"y":0},{"x":1}]}},"expected":false},
+    {"name":"freehand, NaN coordinate","fn":"validate.isGeometry","input":{"value":{"kind":"freehand","points":[{"x":0,"y":{"$num":"NaN"}}]}},"expected":false},
+    {"name":"polygon, two points","fn":"validate.isGeometry","input":{"value":{"kind":"polygon","points":[{"x":0,"y":0},{"x":1,"y":1}]}},"expected":false},
+    {"name":"polygon, three points","fn":"validate.isGeometry","input":{"value":{"kind":"polygon","points":[{"x":0,"y":0},{"x":1,"y":1},{"x":0,"y":0}]}},"expected":true},
+    {"name":"line","fn":"validate.isGeometry","input":{"value":{"from":{"x":0,"y":0},"kind":"line","to":{"x":0,"y":0}}},"expected":true},
+    {"name":"line without to","fn":"validate.isGeometry","input":{"value":{"from":{"x":0,"y":0},"kind":"line"}},"expected":false},
+    {"name":"square","fn":"validate.isGeometry","input":{"value":{"kind":"square","side":1,"x":0,"y":0}},"expected":true},
+    {"name":"square, side 0","fn":"validate.isGeometry","input":{"value":{"kind":"square","side":0,"x":0,"y":0}},"expected":false},
+    {"name":"square, negative side","fn":"validate.isGeometry","input":{"value":{"kind":"square","side":-4,"x":0,"y":0}},"expected":false},
+    {"name":"circle","fn":"validate.isGeometry","input":{"value":{"cx":0,"cy":0,"kind":"circle","r":0.001}},"expected":true},
+    {"name":"circle, r 0","fn":"validate.isGeometry","input":{"value":{"cx":0,"cy":0,"kind":"circle","r":0}},"expected":false},
+    {"name":"circle, r Infinity","fn":"validate.isGeometry","input":{"value":{"cx":0,"cy":0,"kind":"circle","r":{"$num":"Infinity"}}},"expected":false},
+    {"name":"triangle","fn":"validate.isGeometry","input":{"value":{"h":1,"kind":"triangle","w":1,"x":0,"y":0}},"expected":true},
+    {"name":"triangle, w 0","fn":"validate.isGeometry","input":{"value":{"h":1,"kind":"triangle","w":0,"x":0,"y":0}},"expected":false},
+    {"name":"rightTriangle, zero size is allowed","fn":"validate.isGeometry","input":{"value":{"kind":"rightTriangle","x0":0,"x1":0,"y0":0,"y1":0}},"expected":true},
+    {"name":"rightTriangle, a string coordinate","fn":"validate.isGeometry","input":{"value":{"kind":"rightTriangle","x0":"0","x1":0,"y0":0,"y1":0}},"expected":false}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "geometry",
+  "cases": [
+    {"name":"no points","fn":"geometry.pointsBounds","input":{"points":[]},"expected":{"maxX":{"$num":"-Infinity"},"maxY":{"$num":"-Infinity"},"minX":{"$num":"Infinity"},"minY":{"$num":"Infinity"}}},
+    {"name":"one point","fn":"geometry.pointsBounds","input":{"points":[{"x":-3,"y":9}]},"expected":{"maxX":-3,"maxY":9,"minX":-3,"minY":9}},
+    {"name":"several","fn":"geometry.pointsBounds","input":{"points":[{"x":1,"y":2},{"x":-5,"y":7},{"x":4,"y":-8},{"x":0,"y":0}]},"expected":{"maxX":4,"maxY":7,"minX":-5,"minY":-8}},
+    {"name":"repeated point","fn":"geometry.pointsBounds","input":{"points":[{"x":2,"y":2},{"x":2,"y":2},{"x":2,"y":2}]},"expected":{"maxX":2,"maxY":2,"minX":2,"minY":2}}
+  ]
+}

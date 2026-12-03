@@ -1,0 +1,24 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "validate",
+  "cases": [
+    {"name":"valid","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"valid with fill","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","fill":"#fff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"neon","fn":"validate.isStroke","input":{"value":{"brush":"neon","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"with a precision","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"precision":4,"width":2}},"expected":true},
+    {"name":"precision 24 is the upper limit","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"precision":24,"width":2}},"expected":true},
+    {"name":"precision -16 is the lower limit","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"precision":-16,"width":2}},"expected":true},
+    {"name":"precision 25","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"precision":25,"width":2}},"expected":false},
+    {"name":"precision -17","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"precision":-17,"width":2}},"expected":false},
+    {"name":"fractional precision","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"precision":2.5,"width":2}},"expected":false},
+    {"name":"eraser is not a stored brush","fn":"validate.isStroke","input":{"value":{"brush":"eraser","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"width 0","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":0}},"expected":false},
+    {"name":"opacity out of range is still valid","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":7,"width":2}},"expected":true},
+    {"name":"fill null","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","fill":null,"geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"numeric id","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":5,"opacity":1,"width":2}},"expected":false},
+    {"name":"bad geometry","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"cx":0,"cy":0,"kind":"circle","r":0},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"missing colour","fn":"validate.isStroke","input":{"value":{"brush":"pen","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"extra fields are fine","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"pressure":[1,2],"width":2}},"expected":true},
+    {"name":"not an object","fn":"validate.isStroke","input":{"value":12},"expected":false}
+  ]
+}

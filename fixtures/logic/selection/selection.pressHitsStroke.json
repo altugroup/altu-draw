@@ -1,0 +1,15 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "selection",
+  "cases": [
+    {"name":"on the ink","fn":"selection.pressHitsStroke","input":{"p":{"x":50,"y":2},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":100,"y":0}},"id":"s","opacity":1,"width":4},"zoom":1},"expected":true},
+    {"name":"at the reach limit (8 px + half width)","fn":"selection.pressHitsStroke","input":{"p":{"x":50,"y":10},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":100,"y":0}},"id":"s","opacity":1,"width":4},"zoom":1},"expected":true},
+    {"name":"just past the reach","fn":"selection.pressHitsStroke","input":{"p":{"x":50,"y":10.125},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":100,"y":0}},"id":"s","opacity":1,"width":4},"zoom":1},"expected":false},
+    {"name":"reach shrinks when zoomed in","fn":"selection.pressHitsStroke","input":{"p":{"x":50,"y":5},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":100,"y":0}},"id":"s","opacity":1,"width":4},"zoom":4},"expected":false},
+    {"name":"reach grows when zoomed out","fn":"selection.pressHitsStroke","input":{"p":{"x":50,"y":60},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":100,"y":0}},"id":"s","opacity":1,"width":4},"zoom":0.125},"expected":true},
+    {"name":"inside an unfilled square: miss","fn":"selection.pressHitsStroke","input":{"p":{"x":50,"y":50},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"square","side":100,"x":0,"y":0},"id":"s","opacity":1,"width":2},"zoom":1},"expected":false},
+    {"name":"inside a filled square: hit","fn":"selection.pressHitsStroke","input":{"p":{"x":50,"y":50},"stroke":{"brush":"pen","color":"#ffffff","fill":"#2563eb","geometry":{"kind":"square","side":100,"x":0,"y":0},"id":"filled","opacity":1,"width":2},"zoom":1},"expected":true},
+    {"name":"inside a filled circle: hit","fn":"selection.pressHitsStroke","input":{"p":{"x":5,"y":5},"stroke":{"brush":"pen","color":"#ffffff","fill":"#ffffff","geometry":{"cx":0,"cy":0,"kind":"circle","r":60},"id":"s","opacity":1,"width":2},"zoom":1},"expected":true},
+    {"name":"outside the padded box","fn":"selection.pressHitsStroke","input":{"p":{"x":300,"y":300},"stroke":{"brush":"pen","color":"#ffffff","fill":"#2563eb","geometry":{"kind":"square","side":100,"x":0,"y":0},"id":"filled","opacity":1,"width":2},"zoom":1},"expected":false}
+  ]
+}

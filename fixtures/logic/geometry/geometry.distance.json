@@ -1,0 +1,17 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "geometry",
+  "cases": [
+    {"name":"same point","fn":"geometry.distance","input":{"a":{"x":3,"y":4},"b":{"x":3,"y":4}},"expected":0},
+    {"name":"3-4-5","fn":"geometry.distance","input":{"a":{"x":0,"y":0},"b":{"x":3,"y":4}},"expected":5},
+    {"name":"negative coordinates","fn":"geometry.distance","input":{"a":{"x":-7.5,"y":-2},"b":{"x":-1.5,"y":6}},"expected":10},
+    {"name":"huge coordinates","fn":"geometry.distance","input":{"a":{"x":1000000000,"y":-1000000000},"b":{"x":-1000000000,"y":1000000000}},"expected":2828427124.74619},
+    {"name":"tiny distance","fn":"geometry.distance","input":{"a":{"x":0,"y":0},"b":{"x":1e-9,"y":0}},"expected":1e-9},
+    {"name":"random 1","fn":"geometry.distance","input":{"a":{"x":32.75,"y":129.25},"b":{"x":88.375,"y":169.875}},"expected":68.88055785198026},
+    {"name":"random 2","fn":"geometry.distance","input":{"a":{"x":-101.125,"y":133.625},"b":{"x":80.125,"y":10.125}},"expected":219.3258135742348},
+    {"name":"random 3","fn":"geometry.distance","input":{"a":{"x":-147.5,"y":-119.875},"b":{"x":184.875,"y":6.5}},"expected":355.5893435551746},
+    {"name":"random 4","fn":"geometry.distance","input":{"a":{"x":80,"y":53.125},"b":{"x":-152.875,"y":108.375}},"expected":239.33935765978816},
+    {"name":"random 5","fn":"geometry.distance","input":{"a":{"x":-151.375,"y":-58.5},"b":{"x":124.375,"y":-113}},"expected":281.08417333603114},
+    {"name":"random 6","fn":"geometry.distance","input":{"a":{"x":166.75,"y":61.5},"b":{"x":116.625,"y":-119.25}},"expected":187.57152802331166}
+  ]
+}

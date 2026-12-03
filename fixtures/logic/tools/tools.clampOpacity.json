@@ -1,0 +1,13 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"opacity -1","fn":"tools.clampOpacity","input":{"opacity":-1},"expected":0.05},
+    {"name":"opacity 0","fn":"tools.clampOpacity","input":{"opacity":0},"expected":0.05},
+    {"name":"opacity 0.049","fn":"tools.clampOpacity","input":{"opacity":0.049},"expected":0.05},
+    {"name":"opacity 0.05","fn":"tools.clampOpacity","input":{"opacity":0.05},"expected":0.05},
+    {"name":"opacity 0.5","fn":"tools.clampOpacity","input":{"opacity":0.5},"expected":0.5},
+    {"name":"opacity 1","fn":"tools.clampOpacity","input":{"opacity":1},"expected":1},
+    {"name":"opacity 1.01","fn":"tools.clampOpacity","input":{"opacity":1.01},"expected":1}
+  ]
+}

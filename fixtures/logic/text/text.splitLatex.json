@@ -1,0 +1,28 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "text",
+  "cases": [
+    {"name":"source 1: \"\"","fn":"text.splitLatex","input":{"source":""},"expected":[]},
+    {"name":"source 2: \"plain text\"","fn":"text.splitLatex","input":{"source":"plain text"},"expected":[{"text":"plain text","type":"text"}]},
+    {"name":"source 3: \"$x^2$\"","fn":"text.splitLatex","input":{"source":"$x^2$"},"expected":[{"display":false,"tex":"x^2","type":"math"}]},
+    {"name":"source 4: \"a $x$ b\"","fn":"text.splitLatex","input":{"source":"a $x$ b"},"expected":[{"text":"a ","type":"text"},{"display":false,"tex":"x","type":"math"},{"text":" b","type":"text"}]},
+    {"name":"source 5: \"$$\\\\int_0^1 x\\\\,dx$$\"","fn":"text.splitLatex","input":{"source":"$$\\int_0^1 x\\,dx$$"},"expected":[{"display":true,"tex":"\\int_0^1 x\\,dx","type":"math"}]},
+    {"name":"source 6: \"inline \\\\(a+b\\\\) and display \\\\[c\\\\]\"","fn":"text.splitLatex","input":{"source":"inline \\(a+b\\) and display \\[c\\]"},"expected":[{"text":"inline ","type":"text"},{"display":false,"tex":"a+b","type":"math"},{"text":" and display ","type":"text"},{"display":true,"tex":"c","type":"math"}]},
+    {"name":"source 7: \"$$a$$$b$\"","fn":"text.splitLatex","input":{"source":"$$a$$$b$"},"expected":[{"display":true,"tex":"a","type":"math"},{"display":false,"tex":"b","type":"math"}]},
+    {"name":"source 8: \"price \\\\$5 and \\\\$6\"","fn":"text.splitLatex","input":{"source":"price \\$5 and \\$6"},"expected":[{"text":"price \\$5 and \\$6","type":"text"}]},
+    {"name":"source 9: \"escaped backslash \\\\\\\\$x$\"","fn":"text.splitLatex","input":{"source":"escaped backslash \\\\$x$"},"expected":[{"text":"escaped backslash \\\\","type":"text"},{"display":false,"tex":"x","type":"math"}]},
+    {"name":"source 10: \"unclosed $x + 1\"","fn":"text.splitLatex","input":{"source":"unclosed $x + 1"},"expected":[{"text":"unclosed $x + 1","type":"text"}]},
+    {"name":"source 11: \"unclosed $$x$\"","fn":"text.splitLatex","input":{"source":"unclosed $$x$"},"expected":[{"text":"unclosed $$x$","type":"text"}]},
+    {"name":"source 12: \"$a$ then unclosed \\\\(b\"","fn":"text.splitLatex","input":{"source":"$a$ then unclosed \\(b"},"expected":[{"display":false,"tex":"a","type":"math"},{"text":" then unclosed \\(b","type":"text"}]},
+    {"name":"source 13: \"$$\"","fn":"text.splitLatex","input":{"source":"$$"},"expected":[{"text":"$$","type":"text"}]},
+    {"name":"source 14: \"$$$$\"","fn":"text.splitLatex","input":{"source":"$$$$"},"expected":[{"display":true,"tex":"","type":"math"}]},
+    {"name":"source 15: \"$ $\"","fn":"text.splitLatex","input":{"source":"$ $"},"expected":[{"display":false,"tex":" ","type":"math"}]},
+    {"name":"source 16: \"$a\\\\$b$\"","fn":"text.splitLatex","input":{"source":"$a\\$b$"},"expected":[{"display":false,"tex":"a\\$b","type":"math"}]},
+    {"name":"source 17: \"\\\\[x\\\\) y \\\\]\"","fn":"text.splitLatex","input":{"source":"\\[x\\) y \\]"},"expected":[{"display":true,"tex":"x\\) y ","type":"math"}]},
+    {"name":"source 18: \"line one\\n$y$\\nline three\"","fn":"text.splitLatex","input":{"source":"line one\n$y$\nline three"},"expected":[{"text":"line one\n","type":"text"},{"display":false,"tex":"y","type":"math"},{"text":"\nline three","type":"text"}]},
+    {"name":"source 19: \"$x$$y$\"","fn":"text.splitLatex","input":{"source":"$x$$y$"},"expected":[{"display":false,"tex":"x","type":"math"},{"display":false,"tex":"y","type":"math"}]},
+    {"name":"source 20: \"é $α$ 😀 $β$\"","fn":"text.splitLatex","input":{"source":"é $α$ 😀 $β$"},"expected":[{"text":"é ","type":"text"},{"display":false,"tex":"α","type":"math"},{"text":" 😀 ","type":"text"},{"display":false,"tex":"β","type":"math"}]},
+    {"name":"source 21: \"\\\\(a\\\\)\\\\(b\\\\)\"","fn":"text.splitLatex","input":{"source":"\\(a\\)\\(b\\)"},"expected":[{"display":false,"tex":"a","type":"math"},{"display":false,"tex":"b","type":"math"}]},
+    {"name":"source 22: \"a \\\\) b\"","fn":"text.splitLatex","input":{"source":"a \\) b"},"expected":[{"text":"a \\) b","type":"text"}]}
+  ]
+}

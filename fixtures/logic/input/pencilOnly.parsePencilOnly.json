@@ -1,0 +1,17 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "input",
+  "cases": [
+    {"name":"entry 1: null","fn":"pencilOnly.parsePencilOnly","input":{"raw":null},"expected":{"enabled":false,"penSeen":false,"userChose":false}},
+    {"name":"entry 2: \"\"","fn":"pencilOnly.parsePencilOnly","input":{"raw":""},"expected":{"enabled":false,"penSeen":false,"userChose":false}},
+    {"name":"entry 3: \"{}\"","fn":"pencilOnly.parsePencilOnly","input":{"raw":"{}"},"expected":{"enabled":false,"penSeen":false,"userChose":false}},
+    {"name":"entry 4: \"{\\\"enabled\\\":true,\\\"penSeen\\\":true,\\\"userChose\\\":false}\"","fn":"pencilOnly.parsePencilOnly","input":{"raw":"{\"enabled\":true,\"penSeen\":true,\"userChose\":false}"},"expected":{"enabled":true,"penSeen":true,"userChose":false}},
+    {"name":"entry 5: \"{\\\"enabled\\\":true}\"","fn":"pencilOnly.parsePencilOnly","input":{"raw":"{\"enabled\":true}"},"expected":{"enabled":true,"penSeen":false,"userChose":false}},
+    {"name":"entry 6: \"{\\\"enabled\\\":\\\"true\\\",\\\"penSeen\\\":1,\\\"userChose\\\":true}\"","fn":"pencilOnly.parsePencilOnly","input":{"raw":"{\"enabled\":\"true\",\"penSeen\":1,\"userChose\":true}"},"expected":{"enabled":false,"penSeen":false,"userChose":true}},
+    {"name":"entry 7: \"not json\"","fn":"pencilOnly.parsePencilOnly","input":{"raw":"not json"},"expected":{"enabled":false,"penSeen":false,"userChose":false}},
+    {"name":"entry 8: \"null\"","fn":"pencilOnly.parsePencilOnly","input":{"raw":"null"},"expected":{"enabled":false,"penSeen":false,"userChose":false}},
+    {"name":"entry 9: \"[true,true,true]\"","fn":"pencilOnly.parsePencilOnly","input":{"raw":"[true,true,true]"},"expected":{"enabled":false,"penSeen":false,"userChose":false}},
+    {"name":"entry 10: \"5\"","fn":"pencilOnly.parsePencilOnly","input":{"raw":"5"},"expected":{"enabled":false,"penSeen":false,"userChose":false}},
+    {"name":"entry 11: \"{\\\"enabled\\\":true,\\\"penSeen\\\":true,\\\"userChose\\\":true,\\\"extra\\\":1}\"","fn":"pencilOnly.parsePencilOnly","input":{"raw":"{\"enabled\":true,\"penSeen\":true,\"userChose\":true,\"extra\":1}"},"expected":{"enabled":true,"penSeen":true,"userChose":true}}
+  ]
+}

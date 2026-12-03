@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Copy to Config.local.xcconfig (not committed) and fill in your server.
+// "//" starts a comment in an xcconfig file, so write URLs as "https:/$()/host".
+
+SUPABASE_URL = https:/$()/supabase.example.com
+SUPABASE_ANON_KEY = your-anon-key
+
+// Optional: your fork's source, and your service's terms and privacy policy.
+// SOURCE_URL = https:/$()/example.com/your-fork
+// TERMS_URL = https:/$()/example.com/terms
+// PRIVACY_URL = https:/$()/example.com/privacy
+// TERMS_URL_SV, PRIVACY_URL_SV, SUPPORT_URL, SUPPORT_URL_SV, CONTACT_EMAIL: as above, all optional.
+
+// Optional: your web server, for account deletion from the app (and for
+// linking App Store purchases, if you sell any). Leave it out otherwise.
+// WEB_URL = https:/$()/draw.example.com
+
+// Your Apple developer team id, needed to run on a real iPad.
+DEVELOPMENT_TEAM =

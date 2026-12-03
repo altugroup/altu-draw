@@ -1,0 +1,11 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"small brush: the 6 px floor","fn":"tools.eraserRadiusPx","input":{"size":1.5,"zoom":1},"expected":6},
+    {"name":"exactly 12 px across","fn":"tools.eraserRadiusPx","input":{"size":12,"zoom":1},"expected":6},
+    {"name":"big brush","fn":"tools.eraserRadiusPx","input":{"size":40,"zoom":1},"expected":20},
+    {"name":"zoomed in","fn":"tools.eraserRadiusPx","input":{"size":4,"zoom":8},"expected":16},
+    {"name":"zoomed far out: the floor again","fn":"tools.eraserRadiusPx","input":{"size":600,"zoom":0.001},"expected":6}
+  ]
+}

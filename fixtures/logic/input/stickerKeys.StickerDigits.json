@@ -1,0 +1,20 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "input",
+  "cases": [
+    {"name":"no stickers: nothing happens","fn":"stickerKeys.StickerDigits","input":{"numbers":[],"ops":[{"at":0,"digit":1,"op":"press"},{"op":"wait","until":2000}]},"expected":{"placed":[]}},
+    {"name":"one digit, no longer number starts with it: placed at once","fn":"stickerKeys.StickerDigits","input":{"numbers":[0,1,2],"ops":[{"at":100,"digit":2,"op":"press"},{"op":"wait","until":2000}]},"expected":{"placed":[{"at":100,"number":2}]}},
+    {"name":"a digit with no such sticker","fn":"stickerKeys.StickerDigits","input":{"numbers":[0,1,2],"ops":[{"at":100,"digit":7,"op":"press"},{"op":"wait","until":2000}]},"expected":{"placed":[]}},
+    {"name":"1 could become 12: waits, then places 1","fn":"stickerKeys.StickerDigits","input":{"numbers":[1,12],"ops":[{"at":100,"digit":1,"op":"press"},{"op":"wait","until":2000}]},"expected":{"placed":[{"at":700,"number":1}]}},
+    {"name":"1 then 2 in time: places 12","fn":"stickerKeys.StickerDigits","input":{"numbers":[1,12],"ops":[{"at":100,"digit":1,"op":"press"},{"at":400,"digit":2,"op":"press"},{"op":"wait","until":2000}]},"expected":{"placed":[{"at":400,"number":12}]}},
+    {"name":"1 then 2 too late: places 1, then 2","fn":"stickerKeys.StickerDigits","input":{"numbers":[1,2,12],"ops":[{"at":100,"digit":1,"op":"press"},{"at":800,"digit":2,"op":"press"},{"op":"wait","until":3000}]},"expected":{"placed":[{"at":700,"number":1},{"at":800,"number":2}]}},
+    {"name":"1 then 5: 15 does not exist","fn":"stickerKeys.StickerDigits","input":{"numbers":[1,5,12],"ops":[{"at":100,"digit":1,"op":"press"},{"at":300,"digit":5,"op":"press"},{"op":"wait","until":3000}]},"expected":{"placed":[{"at":300,"number":1},{"at":300,"number":5}]}},
+    {"name":"three digits","fn":"stickerKeys.StickerDigits","input":{"numbers":[1,12,123],"ops":[{"at":0,"digit":1,"op":"press"},{"at":200,"digit":2,"op":"press"},{"at":400,"digit":3,"op":"press"},{"op":"wait","until":3000}]},"expected":{"placed":[{"at":400,"number":123}]}},
+    {"name":"12 exists and 123 too: 12 waits","fn":"stickerKeys.StickerDigits","input":{"numbers":[12,123],"ops":[{"at":0,"digit":1,"op":"press"},{"at":200,"digit":2,"op":"press"},{"op":"wait","until":3000}]},"expected":{"placed":[{"at":800,"number":12}]}},
+    {"name":"prefix without its own sticker","fn":"stickerKeys.StickerDigits","input":{"numbers":[10,11],"ops":[{"at":0,"digit":1,"op":"press"},{"op":"wait","until":3000},{"at":3000,"digit":1,"op":"press"},{"at":3100,"digit":0,"op":"press"},{"op":"wait","until":5000}]},"expected":{"placed":[{"at":3100,"number":10}]}},
+    {"name":"reset drops the pending digits","fn":"stickerKeys.StickerDigits","input":{"numbers":[1,12],"ops":[{"at":0,"digit":1,"op":"press"},{"at":300,"op":"reset"},{"op":"wait","until":3000}]},"expected":{"placed":[]}},
+    {"name":"leading zero","fn":"stickerKeys.StickerDigits","input":{"numbers":[0,1,10],"ops":[{"at":0,"digit":0,"op":"press"},{"at":100,"digit":1,"op":"press"},{"at":200,"digit":0,"op":"press"},{"op":"wait","until":3000}]},"expected":{"placed":[{"at":0,"number":0},{"at":200,"number":10}]}},
+    {"name":"the sticker list changes while waiting","fn":"stickerKeys.StickerDigits","input":{"numbers":[1,12],"ops":[{"at":0,"digit":1,"op":"press"},{"at":100,"numbers":[12],"op":"setNumbers"},{"op":"wait","until":3000}]},"expected":{"placed":[]}},
+    {"name":"the same digit twice","fn":"stickerKeys.StickerDigits","input":{"numbers":[1,11],"ops":[{"at":0,"digit":1,"op":"press"},{"at":100,"digit":1,"op":"press"},{"at":200,"digit":1,"op":"press"},{"op":"wait","until":3000}]},"expected":{"placed":[{"at":100,"number":11},{"at":800,"number":1}]}}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "validate",
+  "cases": [
+    {"name":"stroke as stroke","fn":"validate.isItemOfKind","input":{"kind":"stroke","value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"stroke as text","fn":"validate.isItemOfKind","input":{"kind":"text","value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"text as text","fn":"validate.isItemOfKind","input":{"kind":"text","value":{"color":"#ffffff","fontSize":18,"height":10,"id":"t","text":"Text","width":10,"x":0,"y":0}},"expected":true},
+    {"name":"image as image","fn":"validate.isItemOfKind","input":{"kind":"image","value":{"file":{"format":"png","hash":"6900000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":10,"id":"i","layer":"behind","order":0,"width":10,"x":0,"y":0}},"expected":true},
+    {"name":"text as image","fn":"validate.isItemOfKind","input":{"kind":"image","value":{"color":"#ffffff","fontSize":18,"height":10,"id":"t","text":"Text","width":10,"x":0,"y":0}},"expected":false}
+  ]
+}

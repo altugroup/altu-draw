@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "ui",
+  "cases": [
+    {"name":"content moved so its bounds start at 0,0","fn":"stickers.createSticker","input":{"bounds":{"height":120,"width":300,"x":40,"y":-20},"content":{"images":[{"file":{"format":"png","hash":"6900000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":50,"id":"i","layer":"front","order":3,"width":50,"x":60,"y":0}],"strokes":[{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":40,"y":-20},"kind":"line","to":{"x":340,"y":100}},"id":"s","opacity":1,"width":2}],"texts":[{"color":"#ffffff","fontSize":18,"height":30,"id":"t","text":"Text","width":80,"x":100,"y":10}]},"now":1764662400000,"number":0},"expected":{"createdAt":1764662400000,"height":120,"id":"new-1","images":[{"file":{"format":"png","hash":"6900000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":50,"id":"i","layer":"front","order":3,"width":50,"x":20,"y":20}],"number":0,"strokes":[{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":300,"y":120}},"id":"s","opacity":1,"width":2}],"texts":[{"color":"#ffffff","fontSize":18,"height":30,"id":"t","text":"Text","width":80,"x":60,"y":30}],"width":300}}
+  ]
+}

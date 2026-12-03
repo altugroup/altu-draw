@@ -1,0 +1,14 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "selection",
+  "cases": [
+    {"name":"pointer on the corner: 1","fn":"selection.cornerScale","input":{"corner":{"x":100,"y":50},"frame":{"maxX":100,"maxY":50,"minX":0,"minY":0},"minSide":12,"origin":{"x":0,"y":0},"pointer":{"x":100,"y":50}},"expected":1},
+    {"name":"dragged out along the diagonal","fn":"selection.cornerScale","input":{"corner":{"x":100,"y":50},"frame":{"maxX":100,"maxY":50,"minX":0,"minY":0},"minSide":12,"origin":{"x":0,"y":0},"pointer":{"x":200,"y":100}},"expected":2},
+    {"name":"dragged off the diagonal: projection","fn":"selection.cornerScale","input":{"corner":{"x":100,"y":50},"frame":{"maxX":100,"maxY":50,"minX":0,"minY":0},"minSide":12,"origin":{"x":0,"y":0},"pointer":{"x":150,"y":20}},"expected":1.28},
+    {"name":"dragged past the origin: stops at the minimum, never flips","fn":"selection.cornerScale","input":{"corner":{"x":100,"y":50},"frame":{"maxX":100,"maxY":50,"minX":0,"minY":0},"minSide":12,"origin":{"x":0,"y":0},"pointer":{"x":-80,"y":-40}},"expected":0.24},
+    {"name":"frame already smaller than the minimum is not forced bigger","fn":"selection.cornerScale","input":{"corner":{"x":10,"y":5},"frame":{"maxX":10,"maxY":5,"minX":0,"minY":0},"minSide":12,"origin":{"x":0,"y":0},"pointer":{"x":1,"y":0.5}},"expected":1},
+    {"name":"zero-size frame","fn":"selection.cornerScale","input":{"corner":{"x":5,"y":5},"frame":{"maxX":5,"maxY":5,"minX":5,"minY":5},"minSide":12,"origin":{"x":5,"y":5},"pointer":{"x":9,"y":9}},"expected":1},
+    {"name":"frame with a zero side","fn":"selection.cornerScale","input":{"corner":{"x":100,"y":0},"frame":{"maxX":100,"maxY":0,"minX":0,"minY":0},"minSide":12,"origin":{"x":0,"y":0},"pointer":{"x":-10,"y":0}},"expected":0.000001},
+    {"name":"north-west handle","fn":"selection.cornerScale","input":{"corner":{"x":0,"y":0},"frame":{"maxX":80,"maxY":60,"minX":0,"minY":0},"minSide":3,"origin":{"x":80,"y":60},"pointer":{"x":-40,"y":-30}},"expected":1.5}
+  ]
+}

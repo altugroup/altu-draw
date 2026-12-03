@@ -1,0 +1,11 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "input",
+  "cases": [
+    {"name":"pointerType \"pen\"","fn":"pointers.pointerKind","input":{"event":{"pointerType":"pen"}},"expected":"pen"},
+    {"name":"pointerType \"touch\"","fn":"pointers.pointerKind","input":{"event":{"pointerType":"touch"}},"expected":"touch"},
+    {"name":"pointerType \"mouse\"","fn":"pointers.pointerKind","input":{"event":{"pointerType":"mouse"}},"expected":"mouse"},
+    {"name":"pointerType \"\"","fn":"pointers.pointerKind","input":{"event":{"pointerType":""}},"expected":"mouse"},
+    {"name":"pointerType \"eraser\"","fn":"pointers.pointerKind","input":{"event":{"pointerType":"eraser"}},"expected":"mouse"}
+  ]
+}

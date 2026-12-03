@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"values","fn":"importLayout.constants","input":{},"expected":{"DROP_STEP_PX":48,"GAP_RATIO":0.06,"GRID_COLUMNS":4}}
+  ]
+}

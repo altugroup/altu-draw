@@ -1,0 +1,18 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "ui",
+  "cases": [
+    {"name":"trigger on the left: left edges line up","fn":"floating.placeBelow","input":{"insets":{"bottom":0,"left":0,"right":0,"top":0},"panelWidth":240,"trigger":{"bottom":50,"left":100,"right":140},"viewport":{"height":768,"width":1024}},"expected":{"left":100,"maxHeight":704,"maxWidth":1008,"top":56}},
+    {"name":"trigger on the right: right edges line up","fn":"floating.placeBelow","input":{"insets":{"bottom":0,"left":0,"right":0,"top":0},"panelWidth":240,"trigger":{"bottom":50,"left":900,"right":940},"viewport":{"height":768,"width":1024}},"expected":{"maxHeight":704,"maxWidth":1008,"right":84,"top":56}},
+    {"name":"trigger centred exactly: left","fn":"floating.placeBelow","input":{"insets":{"bottom":0,"left":0,"right":0,"top":0},"panelWidth":240,"trigger":{"bottom":50,"left":492,"right":532},"viewport":{"height":768,"width":1024}},"expected":{"left":492,"maxHeight":704,"maxWidth":1008,"top":56}},
+    {"name":"trigger at the left edge: 8 px in","fn":"floating.placeBelow","input":{"insets":{"bottom":0,"left":0,"right":0,"top":0},"panelWidth":240,"trigger":{"bottom":50,"left":0,"right":40},"viewport":{"height":768,"width":1024}},"expected":{"left":8,"maxHeight":704,"maxWidth":1008,"top":56}},
+    {"name":"trigger at the right edge: 8 px in","fn":"floating.placeBelow","input":{"insets":{"bottom":0,"left":0,"right":0,"top":0},"panelWidth":240,"trigger":{"bottom":50,"left":990,"right":1024},"viewport":{"height":768,"width":1024}},"expected":{"maxHeight":704,"maxWidth":1008,"right":8,"top":56}},
+    {"name":"wide panel from the left would overflow: pulled in","fn":"floating.placeBelow","input":{"insets":{"bottom":0,"left":0,"right":0,"top":0},"panelWidth":700,"trigger":{"bottom":50,"left":400,"right":440},"viewport":{"height":768,"width":1024}},"expected":{"left":316,"maxHeight":704,"maxWidth":1008,"top":56}},
+    {"name":"wide panel from the right would overflow: pulled in","fn":"floating.placeBelow","input":{"insets":{"bottom":0,"left":0,"right":0,"top":0},"panelWidth":700,"trigger":{"bottom":50,"left":560,"right":600},"viewport":{"height":768,"width":1024}},"expected":{"maxHeight":704,"maxWidth":1008,"right":316,"top":56}},
+    {"name":"panel wider than the window","fn":"floating.placeBelow","input":{"insets":{"bottom":0,"left":0,"right":0,"top":0},"panelWidth":2000,"trigger":{"bottom":50,"left":100,"right":140},"viewport":{"height":768,"width":1024}},"expected":{"left":8,"maxHeight":704,"maxWidth":1008,"top":56}},
+    {"name":"safe-area insets","fn":"floating.placeBelow","input":{"insets":{"bottom":21,"left":44,"right":44,"top":24},"panelWidth":240,"trigger":{"bottom":70,"left":10,"right":50},"viewport":{"height":768,"width":1024}},"expected":{"left":52,"maxHeight":663,"maxWidth":920,"top":76}},
+    {"name":"trigger near the bottom: the 80 px floor","fn":"floating.placeBelow","input":{"insets":{"bottom":0,"left":0,"right":0,"top":0},"panelWidth":240,"trigger":{"bottom":740,"left":100,"right":140},"viewport":{"height":768,"width":1024}},"expected":{"left":100,"maxHeight":80,"maxWidth":1008,"top":746}},
+    {"name":"panel width unknown yet (0)","fn":"floating.placeBelow","input":{"insets":{"bottom":0,"left":0,"right":0,"top":0},"panelWidth":0,"trigger":{"bottom":50,"left":900,"right":940},"viewport":{"height":768,"width":1024}},"expected":{"maxHeight":704,"maxWidth":1008,"right":84,"top":56}},
+    {"name":"phone-sized window","fn":"floating.placeBelow","input":{"insets":{"bottom":34,"left":0,"right":0,"top":47},"panelWidth":320,"trigger":{"bottom":100,"left":300,"right":340},"viewport":{"height":667,"width":375}},"expected":{"maxHeight":519,"maxWidth":359,"right":35,"top":106}}
+  ]
+}

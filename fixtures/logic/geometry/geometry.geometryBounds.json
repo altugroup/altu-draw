@@ -1,0 +1,23 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "geometry",
+  "cases": [
+    {"name":"freehand","fn":"geometry.geometryBounds","input":{"geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":10,"y":5},{"x":20,"y":-5},{"x":30,"y":10}]}},"expected":{"maxX":30,"maxY":10,"minX":0,"minY":-5}},
+    {"name":"freehand dot","fn":"geometry.geometryBounds","input":{"geometry":{"kind":"freehand","points":[{"x":7,"y":-3}]}},"expected":{"maxX":7,"maxY":-3,"minX":7,"minY":-3}},
+    {"name":"line","fn":"geometry.geometryBounds","input":{"geometry":{"from":{"x":-10,"y":-10},"kind":"line","to":{"x":30,"y":20}}},"expected":{"maxX":30,"maxY":20,"minX":-10,"minY":-10}},
+    {"name":"square","fn":"geometry.geometryBounds","input":{"geometry":{"kind":"square","side":40,"x":5,"y":5}},"expected":{"maxX":45,"maxY":45,"minX":5,"minY":5}},
+    {"name":"circle","fn":"geometry.geometryBounds","input":{"geometry":{"cx":10,"cy":-20,"kind":"circle","r":25}},"expected":{"maxX":35,"maxY":5,"minX":-15,"minY":-45}},
+    {"name":"triangle","fn":"geometry.geometryBounds","input":{"geometry":{"h":40,"kind":"triangle","w":60,"x":-30,"y":-30}},"expected":{"maxX":30,"maxY":10,"minX":-30,"minY":-30}},
+    {"name":"rightTriangle","fn":"geometry.geometryBounds","input":{"geometry":{"kind":"rightTriangle","x0":0,"x1":50,"y0":0,"y1":30}},"expected":{"maxX":50,"maxY":30,"minX":0,"minY":0}},
+    {"name":"rightTriangle flipped","fn":"geometry.geometryBounds","input":{"geometry":{"kind":"rightTriangle","x0":50,"x1":0,"y0":30,"y1":0}},"expected":{"maxX":50,"maxY":30,"minX":0,"minY":0}},
+    {"name":"polygon","fn":"geometry.geometryBounds","input":{"geometry":{"kind":"polygon","points":[{"x":0,"y":0},{"x":40,"y":0},{"x":40,"y":30},{"x":0,"y":30},{"x":0,"y":0}]}},"expected":{"maxX":40,"maxY":30,"minX":0,"minY":0}},
+    {"name":"random 1","fn":"geometry.geometryBounds","input":{"geometry":{"h":10.5,"kind":"triangle","w":63.75,"x":-58,"y":-83.5}},"expected":{"maxX":5.75,"maxY":-73,"minX":-58,"minY":-83.5}},
+    {"name":"random 2","fn":"geometry.geometryBounds","input":{"geometry":{"h":58.75,"kind":"triangle","w":37.25,"x":-83.125,"y":-82.25}},"expected":{"maxX":-45.875,"maxY":-23.5,"minX":-83.125,"minY":-82.25}},
+    {"name":"random 3","fn":"geometry.geometryBounds","input":{"geometry":{"from":{"x":-95.875,"y":7.875},"kind":"line","to":{"x":-66.25,"y":-56.5}}},"expected":{"maxX":-66.25,"maxY":7.875,"minX":-95.875,"minY":-56.5}},
+    {"name":"random 4","fn":"geometry.geometryBounds","input":{"geometry":{"h":14.375,"kind":"triangle","w":22.75,"x":-50.75,"y":-15.75}},"expected":{"maxX":-28,"maxY":-1.375,"minX":-50.75,"minY":-15.75}},
+    {"name":"random 5","fn":"geometry.geometryBounds","input":{"geometry":{"h":44,"kind":"triangle","w":55.5,"x":-73.5,"y":6.375}},"expected":{"maxX":-18,"maxY":50.375,"minX":-73.5,"minY":6.375}},
+    {"name":"random 6","fn":"geometry.geometryBounds","input":{"geometry":{"cx":-85,"cy":57.875,"kind":"circle","r":57.25}},"expected":{"maxX":-27.75,"maxY":115.125,"minX":-142.25,"minY":0.625}},
+    {"name":"random 7","fn":"geometry.geometryBounds","input":{"geometry":{"from":{"x":-56.375,"y":13.125},"kind":"line","to":{"x":9.625,"y":31.875}}},"expected":{"maxX":9.625,"maxY":31.875,"minX":-56.375,"minY":13.125}},
+    {"name":"random 8","fn":"geometry.geometryBounds","input":{"geometry":{"kind":"freehand","points":[{"x":-94.25,"y":-4.75},{"x":-95,"y":-8.375},{"x":-114,"y":17.25},{"x":-95,"y":21.875},{"x":-101.5,"y":45.125},{"x":-83.125,"y":70.375}]}},"expected":{"maxX":-83.125,"maxY":70.375,"minX":-114,"minY":-8.375}}
+  ]
+}

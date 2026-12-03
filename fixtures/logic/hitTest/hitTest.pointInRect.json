@@ -1,0 +1,11 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "hitTest",
+  "cases": [
+    {"name":"inside","fn":"hitTest.pointInRect","input":{"box":{"height":10,"width":20,"x":0,"y":0},"p":{"x":5,"y":5}},"expected":true},
+    {"name":"on the right edge","fn":"hitTest.pointInRect","input":{"box":{"height":10,"width":20,"x":0,"y":0},"p":{"x":20,"y":5}},"expected":true},
+    {"name":"on the corner","fn":"hitTest.pointInRect","input":{"box":{"height":10,"width":20,"x":0,"y":0},"p":{"x":0,"y":10}},"expected":true},
+    {"name":"outside","fn":"hitTest.pointInRect","input":{"box":{"height":10,"width":20,"x":0,"y":0},"p":{"x":20.125,"y":5}},"expected":false},
+    {"name":"zero-size box at the point","fn":"hitTest.pointInRect","input":{"box":{"height":0,"width":0,"x":3,"y":3},"p":{"x":3,"y":3}},"expected":true}
+  ]
+}

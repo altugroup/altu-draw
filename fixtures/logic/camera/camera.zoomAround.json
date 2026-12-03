@@ -1,0 +1,17 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "camera",
+  "cases": [
+    {"name":"zoom in around the view centre","fn":"camera.zoomAround","input":{"anchor":{"x":512,"y":384},"camera":{"x":0,"y":0,"zoom":1},"zoom":2},"expected":{"x":-512,"y":-384,"zoom":2}},
+    {"name":"zoom out around a corner","fn":"camera.zoomAround","input":{"anchor":{"x":0,"y":0},"camera":{"x":-200,"y":300,"zoom":4},"zoom":0.5},"expected":{"x":-25,"y":37.5,"zoom":0.5}},
+    {"name":"same zoom","fn":"camera.zoomAround","input":{"anchor":{"x":100,"y":100},"camera":{"x":7,"y":9,"zoom":1.5},"zoom":1.5},"expected":{"x":7,"y":9,"zoom":1.5}},
+    {"name":"clamped at the maximum: the board does not slide","fn":"camera.zoomAround","input":{"anchor":{"x":300,"y":200},"camera":{"x":-1000,"y":-500,"zoom":1024},"zoom":5000},"expected":{"x":-1000,"y":-500,"zoom":1024}},
+    {"name":"clamped at the minimum","fn":"camera.zoomAround","input":{"anchor":{"x":300,"y":200},"camera":{"x":50,"y":50,"zoom":0.001},"zoom":0.00001},"expected":{"x":50,"y":50,"zoom":0.001}},
+    {"name":"NaN zoom becomes 1","fn":"camera.zoomAround","input":{"anchor":{"x":10,"y":10},"camera":{"x":5,"y":5,"zoom":3},"zoom":{"$num":"NaN"}},"expected":{"x":8.333333333333334,"y":8.333333333333334,"zoom":1}},
+    {"name":"random 1","fn":"camera.zoomAround","input":{"anchor":{"x":112.5,"y":374.5},"camera":{"x":-1249.5,"y":-1095.5,"zoom":1},"zoom":0.01},"expected":{"x":98.88,"y":359.8,"zoom":0.01}},
+    {"name":"random 2","fn":"camera.zoomAround","input":{"anchor":{"x":117.5,"y":1000.625},"camera":{"x":1870.75,"y":142.625,"zoom":2.5},"zoom":1},"expected":{"x":818.8,"y":657.425,"zoom":1}},
+    {"name":"random 3","fn":"camera.zoomAround","input":{"anchor":{"x":60.25,"y":491.625},"camera":{"x":-1464.375,"y":1707.625,"zoom":2.5},"zoom":0.01},"expected":{"x":54.1515,"y":496.489,"zoom":0.01}},
+    {"name":"random 4","fn":"camera.zoomAround","input":{"anchor":{"x":723.25,"y":449.375},"camera":{"x":909.625,"y":-1041.625,"zoom":1},"zoom":0.01},"expected":{"x":725.11375,"y":434.465,"zoom":0.01}},
+    {"name":"random 5","fn":"camera.zoomAround","input":{"anchor":{"x":562.875,"y":272.5},"camera":{"x":370.875,"y":1135,"zoom":1},"zoom":7},"expected":{"x":-781.125,"y":6310,"zoom":7}}
+  ]
+}

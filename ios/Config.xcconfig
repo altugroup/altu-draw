@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Which Supabase server the app talks to (docs/PLAN.md §3). These defaults
+// point at the local development stack (`pnpm db:start`); the key below is
+// the Supabase CLI's public demo anon key, the same on every machine.
+//
+// To use another server (your self-hosted one, or a real device on your
+// network), copy Config.example.xcconfig to Config.local.xcconfig and set
+// the values there. Config.local.xcconfig is not committed.
+//
+// "//" starts a comment in an xcconfig file, so URLs are written "http:/$()/host".
+
+SUPABASE_URL = http:/$()/127.0.0.1:44321
+SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0
+
+// Where this build's source code is offered (AGPL-3.0 §13), and the service's
+// terms and privacy policy (empty: the sign-in page shows no terms line).
+SOURCE_URL = https:/$()/github.com/altugroup/altu-draw
+TERMS_URL =
+TERMS_URL_SV =
+PRIVACY_URL =
+PRIVACY_URL_SV =
+SUPPORT_URL =
+SUPPORT_URL_SV =
+CONTACT_EMAIL =
+
+// The web server whose own routes the app calls: linking an App Store
+// purchase to the account (/api/billing/apple/sync) and account deletion
+// (/api/account/delete). The default is the second local dev server, the one
+// that has the local stack's service key (`node web/e2e/server.mjs`, :3011).
+// Empty: the app has no such routes and says "not available".
+WEB_URL = http:/$()/127.0.0.1:3011
+
+// 1 when the web sells Plus through Stripe Managed Payments (Link is the
+// seller); empty when the operator sells directly.
+STRIPE_MANAGED =
+
+// Signing team for device builds; leave empty for the simulator.
+DEVELOPMENT_TEAM =
+
+#include? "Config.local.xcconfig"

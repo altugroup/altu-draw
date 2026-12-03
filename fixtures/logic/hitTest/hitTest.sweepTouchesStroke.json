@@ -1,0 +1,11 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "hitTest",
+  "cases": [
+    {"name":"exactly at reach (radius + half width) touches","fn":"hitTest.sweepTouchesStroke","input":{"a":{"x":50,"y":7},"b":{"x":50,"y":7},"radius":5,"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":100,"y":0}},"id":"s","opacity":1,"width":4}},"expected":true},
+    {"name":"just outside reach","fn":"hitTest.sweepTouchesStroke","input":{"a":{"x":50,"y":7.125},"b":{"x":50,"y":7.125},"radius":5,"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":100,"y":0}},"id":"s","opacity":1,"width":4}},"expected":false},
+    {"name":"centre of a big circle does not touch","fn":"hitTest.sweepTouchesStroke","input":{"a":{"x":0,"y":0},"b":{"x":0,"y":0},"radius":6,"stroke":{"brush":"pen","color":"#ffffff","geometry":{"cx":0,"cy":0,"kind":"circle","r":50},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"sweep through a ring touches","fn":"hitTest.sweepTouchesStroke","input":{"a":{"x":0,"y":0},"b":{"x":80,"y":0},"radius":1,"stroke":{"brush":"pen","color":"#ffffff","geometry":{"cx":0,"cy":0,"kind":"circle","r":50},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"zero radius on the line","fn":"hitTest.sweepTouchesStroke","input":{"a":{"x":10,"y":0},"b":{"x":10,"y":0},"radius":0,"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":100,"y":0}},"id":"s","opacity":1,"width":1}},"expected":true}
+  ]
+}

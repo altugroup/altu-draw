@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The Release configuration: the build that goes to TestFlight and the App
+// Store talks to Altu's hosted service. Everything here is public (the
+// Supabase key is the publishable one; a secret or service-role key never
+// goes into the app).
+//
+// A self-hosted Release build: copy Config.example.xcconfig to
+// Config.release.local.xcconfig (not committed) and set your own values;
+// leave WEB_URL empty if your server has no billing or deletion routes.
+//
+// "//" starts a comment in an xcconfig file, so URLs are written "https:/$()/host".
+
+SUPABASE_URL = https:/$()/inzflbiwtfdfawqhwsux.supabase.co
+SUPABASE_ANON_KEY = sb_publishable_4d5mUokAQGVo0P-Wb-P1WA__QYq_SCS
+
+// The web server whose routes link an App Store purchase to the account
+// (/api/billing/apple/sync) and delete the account (/api/account/delete).
+WEB_URL = https:/$()/draw.altu.se
+
+// 1 when the web sells Plus through Stripe Managed Payments (Link is the
+// seller), as STRIPE_MANAGED_PAYMENTS on the web deployment; empty when Altu
+// sells directly. Keep the two in step: it decides the seller's name shown
+// for a subscription bought on the web.
+STRIPE_MANAGED = 1
+
+SOURCE_URL = https:/$()/github.com/altugroup/altu-draw
+TERMS_URL = https:/$()/draw.altu.se/terms
+TERMS_URL_SV = https:/$()/draw.altu.se/sv/terms
+PRIVACY_URL = https:/$()/draw.altu.se/privacy
+PRIVACY_URL_SV = https:/$()/draw.altu.se/sv/privacy
+SUPPORT_URL = https:/$()/draw.altu.se/support
+SUPPORT_URL_SV = https:/$()/draw.altu.se/sv/support
+CONTACT_EMAIL = gustav.brochmann@altu.se
+
+DEVELOPMENT_TEAM = D7JJTK572V
+
+#include? "Config.release.local.xcconfig"

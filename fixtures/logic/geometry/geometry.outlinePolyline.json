@@ -1,0 +1,14 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "geometry",
+  "cases": [
+    {"name":"freehand","fn":"geometry.outlinePolyline","input":{"geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":10,"y":5},{"x":20,"y":-5},{"x":30,"y":10}]}},"expected":[{"x":0,"y":0},{"x":10,"y":5},{"x":20,"y":-5},{"x":30,"y":10}]},
+    {"name":"freehand dot","fn":"geometry.outlinePolyline","input":{"geometry":{"kind":"freehand","points":[{"x":7,"y":-3}]}},"expected":[{"x":7,"y":-3}]},
+    {"name":"line","fn":"geometry.outlinePolyline","input":{"geometry":{"from":{"x":-10,"y":-10},"kind":"line","to":{"x":30,"y":20}}},"expected":[{"x":-10,"y":-10},{"x":30,"y":20}]},
+    {"name":"square","fn":"geometry.outlinePolyline","input":{"geometry":{"kind":"square","side":40,"x":5,"y":5}},"expected":[{"x":5,"y":5},{"x":45,"y":5},{"x":45,"y":45},{"x":5,"y":45},{"x":5,"y":5}]},
+    {"name":"triangle","fn":"geometry.outlinePolyline","input":{"geometry":{"h":40,"kind":"triangle","w":60,"x":-30,"y":-30}},"expected":[{"x":0,"y":-30},{"x":30,"y":10},{"x":-30,"y":10},{"x":0,"y":-30}]},
+    {"name":"rightTriangle","fn":"geometry.outlinePolyline","input":{"geometry":{"kind":"rightTriangle","x0":0,"x1":50,"y0":0,"y1":30}},"expected":[{"x":0,"y":0},{"x":0,"y":30},{"x":50,"y":30},{"x":0,"y":0}]},
+    {"name":"rightTriangle flipped","fn":"geometry.outlinePolyline","input":{"geometry":{"kind":"rightTriangle","x0":50,"x1":0,"y0":30,"y1":0}},"expected":[{"x":50,"y":30},{"x":50,"y":0},{"x":0,"y":0},{"x":50,"y":30}]},
+    {"name":"polygon","fn":"geometry.outlinePolyline","input":{"geometry":{"kind":"polygon","points":[{"x":0,"y":0},{"x":40,"y":0},{"x":40,"y":30},{"x":0,"y":30},{"x":0,"y":0}]}},"expected":[{"x":0,"y":0},{"x":40,"y":0},{"x":40,"y":30},{"x":0,"y":30},{"x":0,"y":0}]}
+  ]
+}

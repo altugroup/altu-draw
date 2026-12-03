@@ -1,0 +1,15 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "camera",
+  "cases": [
+    {"name":"identity camera","fn":"camera.toBoard","input":{"camera":{"x":0,"y":0,"zoom":1},"screen":{"x":120,"y":80}},"expected":{"x":120,"y":80}},
+    {"name":"panned and zoomed in","fn":"camera.toBoard","input":{"camera":{"x":-300,"y":150,"zoom":2.5},"screen":{"x":512,"y":384}},"expected":{"x":324.8,"y":93.6}},
+    {"name":"minimum zoom","fn":"camera.toBoard","input":{"camera":{"x":10,"y":20,"zoom":0.001},"screen":{"x":100,"y":100}},"expected":{"x":90000,"y":80000}},
+    {"name":"maximum zoom","fn":"camera.toBoard","input":{"camera":{"x":-5000,"y":2500,"zoom":1024},"screen":{"x":0,"y":0}},"expected":{"x":4.8828125,"y":-2.44140625}},
+    {"name":"random 1","fn":"camera.toBoard","input":{"camera":{"x":1706.875,"y":658,"zoom":0.5},"screen":{"x":548.875,"y":14}},"expected":{"x":-2316,"y":-1288}},
+    {"name":"random 2","fn":"camera.toBoard","input":{"camera":{"x":682.125,"y":1021.25,"zoom":1},"screen":{"x":413.875,"y":696.75}},"expected":{"x":-268.25,"y":-324.5}},
+    {"name":"random 3","fn":"camera.toBoard","input":{"camera":{"x":1413.875,"y":1514.375,"zoom":1.75},"screen":{"x":899.25,"y":909.25}},"expected":{"x":-294.07142857142856,"y":-345.7857142857143}},
+    {"name":"random 4","fn":"camera.toBoard","input":{"camera":{"x":1992.25,"y":479.5,"zoom":0.125},"screen":{"x":16.875,"y":822.625}},"expected":{"x":-15803,"y":2745}},
+    {"name":"random 5","fn":"camera.toBoard","input":{"camera":{"x":-819.25,"y":812.375,"zoom":16},"screen":{"x":688,"y":818.25}},"expected":{"x":94.203125,"y":0.3671875}}
+  ]
+}

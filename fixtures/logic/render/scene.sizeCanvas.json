@@ -1,0 +1,11 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "render",
+  "cases": [
+    {"name":"dpr 2","fn":"scene.sizeCanvas","input":{"viewport":{"dpr":2,"height":300,"width":400}},"expected":{"height":600,"width":800}},
+    {"name":"dpr 1","fn":"scene.sizeCanvas","input":{"viewport":{"dpr":1,"height":768,"width":1024}},"expected":{"height":768,"width":1024}},
+    {"name":"fractional dpr rounds","fn":"scene.sizeCanvas","input":{"viewport":{"dpr":1.5,"height":333,"width":517}},"expected":{"height":500,"width":776}},
+    {"name":"dpr 3","fn":"scene.sizeCanvas","input":{"viewport":{"dpr":3,"height":834,"width":1194}},"expected":{"height":2502,"width":3582}},
+    {"name":"empty view is at least 1 px","fn":"scene.sizeCanvas","input":{"viewport":{"dpr":2,"height":0,"width":0}},"expected":{"height":1,"width":1}}
+  ]
+}

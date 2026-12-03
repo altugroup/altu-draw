@@ -1,0 +1,10 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "geometry",
+  "cases": [
+    {"name":"null first","fn":"geometry.unionRect","input":{"a":null,"b":{"maxX":3,"maxY":4,"minX":1,"minY":2}},"expected":{"maxX":3,"maxY":4,"minX":1,"minY":2}},
+    {"name":"disjoint","fn":"geometry.unionRect","input":{"a":{"maxX":1,"maxY":1,"minX":0,"minY":0},"b":{"maxX":9,"maxY":7,"minX":5,"minY":5}},"expected":{"maxX":9,"maxY":7,"minX":0,"minY":0}},
+    {"name":"nested","fn":"geometry.unionRect","input":{"a":{"maxX":10,"maxY":10,"minX":0,"minY":0},"b":{"maxX":3,"maxY":3,"minX":2,"minY":2}},"expected":{"maxX":10,"maxY":10,"minX":0,"minY":0}},
+    {"name":"overlapping","fn":"geometry.unionRect","input":{"a":{"maxX":5,"maxY":10,"minX":-5,"minY":0},"b":{"maxX":10,"maxY":5,"minX":0,"minY":-5}},"expected":{"maxX":10,"maxY":10,"minX":-5,"minY":-5}}
+  ]
+}

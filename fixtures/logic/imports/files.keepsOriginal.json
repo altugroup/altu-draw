@@ -1,0 +1,13 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"small jpeg","fn":"files.keepsOriginal","input":{"bytes":300000,"height":900,"transparent":false,"type":"image/jpeg","width":1200},"expected":true},
+    {"name":"transparent png exactly at both limits","fn":"files.keepsOriginal","input":{"bytes":1572864,"height":1600,"transparent":true,"type":"image/png","width":1600},"expected":true},
+    {"name":"opaque png is re-encoded","fn":"files.keepsOriginal","input":{"bytes":1000,"height":100,"transparent":false,"type":"image/png","width":100},"expected":false},
+    {"name":"one byte too big","fn":"files.keepsOriginal","input":{"bytes":1572865,"height":100,"transparent":true,"type":"image/png","width":100},"expected":false},
+    {"name":"one pixel too long","fn":"files.keepsOriginal","input":{"bytes":1000,"height":1601,"transparent":false,"type":"image/jpeg","width":10},"expected":false},
+    {"name":"webp is re-encoded","fn":"files.keepsOriginal","input":{"bytes":1000,"height":10,"transparent":true,"type":"image/webp","width":10},"expected":false},
+    {"name":"gif is re-encoded","fn":"files.keepsOriginal","input":{"bytes":1000,"height":10,"transparent":true,"type":"image/gif","width":10},"expected":false}
+  ]
+}

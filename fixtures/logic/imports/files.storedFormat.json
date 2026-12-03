@@ -1,0 +1,8 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"transparent","fn":"files.storedFormat","input":{"transparent":true},"expected":"png"},
+    {"name":"opaque","fn":"files.storedFormat","input":{"transparent":false},"expected":"jpeg"}
+  ]
+}

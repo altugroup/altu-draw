@@ -1,0 +1,35 @@
+{
+  "name": "altu-canvas",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "check-types": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "fixtures": "UPDATE_FIXTURES=1 vitest run src/test/fixtures"
+  },
+  "dependencies": {
+    "@apple/app-store-server-library": "^3.1.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "katex": "^0.16.47",
+    "lucide-react": "^1.16.0",
+    "next": "16.4.6",
+    "nodemailer": "^10.6.2",
+    "pdfjs-dist": "5.4.296",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "5.9.2",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@11.22.0"
+}

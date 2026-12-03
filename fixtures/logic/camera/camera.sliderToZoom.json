@@ -1,0 +1,16 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "camera",
+  "cases": [
+    {"name":"value -20","fn":"camera.sliderToZoom","input":{"value":-20},"expected":0.001},
+    {"name":"value -6.91","fn":"camera.sliderToZoom","input":{"value":-6.91},"expected":0.001},
+    {"name":"value -6.9","fn":"camera.sliderToZoom","input":{"value":-6.9},"expected":0.0010077854290485105},
+    {"name":"value -1","fn":"camera.sliderToZoom","input":{"value":-1},"expected":0.36787944117144233},
+    {"name":"value 0","fn":"camera.sliderToZoom","input":{"value":0},"expected":1},
+    {"name":"value 0.01","fn":"camera.sliderToZoom","input":{"value":0.01},"expected":1.010050167084168},
+    {"name":"value 3.3","fn":"camera.sliderToZoom","input":{"value":3.3},"expected":27.112638920657883},
+    {"name":"value 6.93","fn":"camera.sliderToZoom","input":{"value":6.93},"expected":1022.4939796226352},
+    {"name":"value 6.94","fn":"camera.sliderToZoom","input":{"value":6.94},"expected":1024},
+    {"name":"value 50","fn":"camera.sliderToZoom","input":{"value":50},"expected":1024}
+  ]
+}

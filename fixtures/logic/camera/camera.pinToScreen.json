@@ -1,0 +1,9 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "camera",
+  "cases": [
+    {"name":"origin under the origin","fn":"camera.pinToScreen","input":{"board":{"x":0,"y":0},"screen":{"x":0,"y":0},"zoom":1},"expected":{"x":0,"y":0,"zoom":1}},
+    {"name":"pinch frame","fn":"camera.pinToScreen","input":{"board":{"x":120.5,"y":-64.25},"screen":{"x":400,"y":300},"zoom":1.75},"expected":{"x":189.125,"y":412.4375,"zoom":1.75}},
+    {"name":"zoom is not clamped here","fn":"camera.pinToScreen","input":{"board":{"x":1,"y":1},"screen":{"x":10,"y":10},"zoom":5000},"expected":{"x":-4990,"y":-4990,"zoom":5000}}
+  ]
+}

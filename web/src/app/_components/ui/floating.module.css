@@ -1,0 +1,97 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Dropdowns and popovers (spec §14.8). The base panel rule has zero
+   specificity (:where), so a caller's panel class (its own width, padding
+   and gap) always wins whatever order the stylesheets load in. */
+
+:where(.panel) {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: var(--t-radius-panel);
+  background: var(--t-color-panel-background);
+  box-shadow: var(--t-shadow-panel);
+  color: var(--t-color-panel-text);
+  font-family: var(--font-ui);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.panel input,
+.panel textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* A plain trigger, for callers that don't bring their own class. */
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--t-radius-control);
+  background: transparent;
+  color: var(--t-color-panel-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--t-radius-md);
+  background: transparent;
+  color: var(--t-color-panel-text);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--t-duration-fast) ease,
+    color var(--t-duration-fast) ease;
+}
+
+@media (hover: hover) {
+  .option:hover {
+    background: var(--t-color-panel-raised);
+    color: var(--t-color-panel-text-strong);
+  }
+}
+
+.option[aria-selected="true"],
+.option[aria-selected="true"]:hover {
+  background: var(--t-color-accent-base);
+  color: var(--t-color-white);
+  font-weight: 600;
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--t-color-accent-focus);
+  outline-offset: 1px;
+}
+
+.optionLabel {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    transition: none;
+  }
+}

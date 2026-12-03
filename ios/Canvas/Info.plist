@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Keys Xcode cannot generate. The rest comes from INFOPLIST_KEY_* in project.yml. -->
+<plist version="1.0">
+<dict>
+	<key>SupabaseURL</key>
+	<string>$(SUPABASE_URL)</string>
+	<key>SupabaseAnonKey</key>
+	<string>$(SUPABASE_ANON_KEY)</string>
+	<!-- Plain http only to this machine and the local network (the local
+	     development stack, a self-hosted server at home); the internet stays https. -->
+#ifdef LOCAL_NETWORKING
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+#endif
+	<key>SourceURL</key>
+	<string>$(SOURCE_URL)</string>
+	<key>TermsURL</key>
+	<string>$(TERMS_URL)</string>
+	<key>PrivacyURL</key>
+	<string>$(PRIVACY_URL)</string>
+	<key>TermsURLSv</key>
+	<string>$(TERMS_URL_SV)</string>
+	<key>PrivacyURLSv</key>
+	<string>$(PRIVACY_URL_SV)</string>
+	<key>SupportURL</key>
+	<string>$(SUPPORT_URL)</string>
+	<key>SupportURLSv</key>
+	<string>$(SUPPORT_URL_SV)</string>
+	<key>ContactEmail</key>
+	<string>$(CONTACT_EMAIL)</string>
+	<key>WebBaseURL</key>
+	<string>$(WEB_URL)</string>
+	<key>StripeManaged</key>
+	<string>$(STRIPE_MANAGED)</string>
+	<!-- Only HTTPS/TLS from the system: no encryption of the app's own. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>se.altu.draw.library-item</string>
+			<key>UTTypeDescription</key>
+			<string>Altu Draw library item</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>HankenGrotesk.ttf</string>
+	</array>
+</dict>
+</plist>

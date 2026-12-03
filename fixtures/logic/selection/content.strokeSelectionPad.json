@@ -1,0 +1,11 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "selection",
+  "cases": [
+    {"name":"width 1","fn":"content.strokeSelectionPad","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":1}},"expected":4},
+    {"name":"width 1.5","fn":"content.strokeSelectionPad","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":1.5}},"expected":4},
+    {"name":"width 2","fn":"content.strokeSelectionPad","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":4},
+    {"name":"width 2.5","fn":"content.strokeSelectionPad","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2.5}},"expected":5},
+    {"name":"width 20","fn":"content.strokeSelectionPad","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":20}},"expected":40}
+  ]
+}

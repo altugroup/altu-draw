@@ -1,0 +1,9 @@
+{
+  "name": "canvas-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser checks against `pnpm dev -p 3010`; see README.md",
+  "dependencies": {
+    "playwright-core": "^1.56.0"
+  }
+}

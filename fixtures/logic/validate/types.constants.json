@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "validate",
+  "cases": [
+    {"name":"values","fn":"types.constants","input":{},"expected":{"BOARD_COLLECTIONS":[{"kind":"stroke","list":"strokes"},{"kind":"text","list":"texts"},{"kind":"image","list":"images"}],"BOARD_VERSION":1,"emptyBoard":{"images":[],"strokes":[],"texts":[],"version":1}}}
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "name": "altu-canvas-apps",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "packageManager": "pnpm@11.22.0",
+  "scripts": {
+    "codegen": "pnpm --filter @altu-canvas/tools run codegen",
+    "codegen:check": "pnpm --filter @altu-canvas/tools run codegen:check",
+    "spdx": "pnpm --filter @altu-canvas/tools run spdx",
+    "spdx:check": "pnpm --filter @altu-canvas/tools run spdx:check",
+    "check-types": "pnpm -r run check-types",
+    "test": "pnpm --filter altu-canvas run test",
+    "fixtures": "pnpm --filter altu-canvas run fixtures",
+    "fixtures:logic": "pnpm --filter @altu-canvas/tools run fixtures:logic",
+    "fixtures:logic:check": "pnpm --filter @altu-canvas/tools run fixtures:logic:check",
+    "fixtures:golden": "pnpm --filter @altu-canvas/tools run fixtures:golden",
+    "fixtures:golden:check": "pnpm --filter @altu-canvas/tools run fixtures:golden:check",
+    "fixtures:golden:diff": "pnpm --filter @altu-canvas/tools run fixtures:golden:diff",
+    "fixtures:golden:neon": "pnpm --filter @altu-canvas/tools run fixtures:golden:neon",
+    "parity": "pnpm --filter @altu-canvas/tools run parity",
+    "parity:check": "pnpm --filter @altu-canvas/tools run parity:check",
+    "web:dev": "pnpm --filter altu-canvas run dev",
+    "web:build": "pnpm --filter altu-canvas run build",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:smoke": "pnpm --filter @altu-canvas/tools run db:smoke",
+    "db:status": "supabase status",
+    "selfhost:build": "cd selfhost && docker compose build web",
+    "selfhost:up": "cd selfhost && docker compose up -d",
+    "selfhost:migrate": "selfhost/migrate.sh",
+    "selfhost:test-db": "selfhost/test-db.sh",
+    "selfhost:down": "cd selfhost && docker compose down",
+    "ios:generate": "node ios/katex-sync.mjs && cd ios && xcodegen generate",
+    "ios:test-engine": "node ios/katex-sync.mjs && cd ios/CanvasEngine && swift test",
+    "ios:test-app": "node ios/katex-sync.mjs && cd ios && xcodegen generate && xcodebuild -project Canvas.xcodeproj -scheme Canvas -destination \"platform=iOS Simulator,name=${IOS_SIMULATOR:-iPad Pro 13-inch (M5)}\" test"
+  },
+  "devDependencies": {
+    "supabase": "^2.58.0"
+  }
+}

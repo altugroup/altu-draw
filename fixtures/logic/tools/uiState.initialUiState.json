@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"values","fn":"uiState.initialUiState","input":{},"expected":{"activeImageId":null,"brush":"pen","canRedo":false,"canUndo":false,"color":"#ffffff","editingTextId":null,"grid":true,"hints":false,"importError":null,"importProgress":null,"importWarnings":[],"latex":true,"marquee":null,"notice":null,"opacity":1,"savedSticker":null,"selection":[],"shape":"freehand","size":1.5,"tool":"draw","zoom":1}}
+  ]
+}

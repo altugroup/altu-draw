@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"empty board","fn":"importLayout.pasteColumn","input":{"board":{"images":[],"strokes":[],"texts":[],"version":1},"fallbackWidth":720},"expected":{"pageWidth":720,"x":0,"y":0}},
+    {"name":"ink only: below the ink, at x 0","fn":"importLayout.pasteColumn","input":{"board":{"images":[],"strokes":[{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":40,"y":10},"kind":"line","to":{"x":90,"y":200}},"id":"s","opacity":1,"width":4}],"texts":[],"version":1},"fallbackWidth":720},"expected":{"pageWidth":720,"x":0,"y":245.2}},
+    {"name":"neon ink: the aura is not content","fn":"importLayout.pasteColumn","input":{"board":{"images":[],"strokes":[{"brush":"neon","color":"#ffffff","geometry":{"from":{"x":40,"y":10},"kind":"line","to":{"x":90,"y":200}},"id":"s","opacity":1,"width":10}],"texts":[],"version":1},"fallbackWidth":720},"expected":{"pageWidth":720,"x":0,"y":248.2}},
+    {"name":"images: continues the lowest image's column","fn":"importLayout.pasteColumn","input":{"board":{"images":[{"file":{"format":"png","hash":"6100000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":700,"id":"a","layer":"behind","order":0,"width":500,"x":100,"y":0},{"file":{"format":"png","hash":"6200000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":900,"id":"b","layer":"behind","order":0,"width":300,"x":700,"y":0}],"strokes":[],"texts":[],"version":1},"fallbackWidth":720},"expected":{"pageWidth":300,"x":700,"y":918}},
+    {"name":"text below the images sets the row","fn":"importLayout.pasteColumn","input":{"board":{"images":[{"file":{"format":"png","hash":"6100000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":700,"id":"a","layer":"behind","order":0,"width":500,"x":100,"y":0}],"strokes":[],"texts":[{"color":"#ffffff","fontSize":18,"height":80,"id":"t","text":"Text","width":260,"x":0,"y":1500}],"version":1},"fallbackWidth":720},"expected":{"pageWidth":500,"x":100,"y":1610}},
+    {"name":"text only","fn":"importLayout.pasteColumn","input":{"board":{"images":[],"strokes":[],"texts":[{"color":"#ffffff","fontSize":18,"height":80,"id":"t","text":"Text","width":260,"x":30,"y":40}],"version":1},"fallbackWidth":720},"expected":{"pageWidth":720,"x":0,"y":163.2}}
+  ]
+}

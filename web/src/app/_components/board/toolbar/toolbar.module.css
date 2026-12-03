@@ -1,0 +1,427 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* The floating toolbar (spec §14.1, §14.3, §14.4, §14.7). */
+
+.dock {
+  position: fixed;
+  top: max(12px, var(--safe-top));
+  left: 50%;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  transform: translateX(-50%);
+  font-family: var(--font-ui);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: var(--t-radius-panel);
+  background: var(--t-color-panel-background);
+  box-shadow: var(--t-shadow-panel);
+  color: var(--t-color-panel-text);
+  scrollbar-width: none;
+}
+
+.toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.toolbar > * {
+  flex: none;
+}
+
+/* Shared button behaviour. */
+.iconButton,
+.toolButton,
+.dropdownTrigger,
+.textButton,
+.tile {
+  border: 0;
+  border-radius: var(--t-radius-control);
+  background: transparent;
+  color: var(--t-color-panel-text);
+  cursor: pointer;
+  transition:
+    background-color var(--t-duration-base) ease,
+    color var(--t-duration-base) ease,
+    transform var(--t-duration-base) ease,
+    box-shadow var(--t-duration-base) ease;
+}
+
+.iconButton:focus-visible,
+.toolButton:focus-visible,
+.dropdownTrigger:focus-visible,
+.textButton:focus-visible,
+.tile:focus-visible,
+.swatch:focus-visible {
+  outline: 2px solid var(--t-color-accent-focus);
+  outline-offset: 1px;
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.iconButton:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.toolButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 11px;
+  font-weight: 600;
+}
+
+.toolGroup {
+  display: flex;
+  gap: 2px;
+}
+
+.dropdownTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 9px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.textButton {
+  min-height: 34px;
+  padding: 0 13px;
+  font-weight: 600;
+}
+
+.textButton:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* Hover only where there is real hover: on a touchscreen a tapped button
+   would otherwise keep its hover look until something else is tapped. */
+@media (hover: hover) {
+  .iconButton:hover:not(:disabled),
+  .toolButton:hover,
+  .dropdownTrigger:hover,
+  .textButton:hover:not(:disabled) {
+    background: var(--t-color-panel-raised);
+    color: var(--t-color-panel-text-strong);
+  }
+
+  .tile:hover {
+    background: var(--t-color-panel-hover);
+    color: var(--t-color-panel-text-strong);
+  }
+
+  .tile[data-danger]:hover {
+    background: rgba(224, 82, 82, 0.16);
+    color: var(--t-color-status-danger-text);
+  }
+}
+
+/* Active tool, open trigger. */
+.toolButton[aria-pressed="true"],
+.toolButton[aria-pressed="true"]:hover,
+.iconButton[aria-expanded="true"],
+.iconButton[aria-expanded="true"]:hover,
+.dropdownTrigger[aria-expanded="true"],
+.dropdownTrigger[aria-expanded="true"]:hover {
+  background: var(--t-color-accent-base);
+  color: var(--t-color-white);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .iconButton:hover:not(:disabled),
+  .toolButton:hover,
+  .dropdownTrigger:hover,
+  .textButton:hover:not(:disabled),
+  .tile:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.chevron {
+  transition: transform var(--t-duration-base) ease;
+}
+
+.chevron[data-open] {
+  transform: rotate(180deg);
+}
+
+.divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--t-color-panel-border);
+}
+
+/* Quick colours. */
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+}
+
+.swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 2px solid var(--t-color-panel-background);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--t-color-panel-border);
+  cursor: pointer;
+  transition: box-shadow var(--t-duration-base) ease;
+}
+
+.swatch[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--t-color-accent-base),
+    0 0 0 4px var(--t-color-accent-ring);
+}
+
+/* Key caps (spec §14.7). */
+.keyCap {
+  display: inline-block;
+  min-width: 20px;
+  padding: 2px 5px;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: var(--t-radius-sm);
+  background: var(--t-color-panel-raised);
+  color: var(--t-color-panel-text);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.toolButton[aria-pressed="true"] .keyCap {
+  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--t-color-white);
+}
+
+/* The "⋯" menu panel. */
+.morePanel {
+  gap: 4px;
+  width: 300px;
+  max-width: min(460px, calc(100vw - 96px));
+  padding: 8px;
+}
+
+.sliderRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: var(--t-radius-control);
+  color: var(--t-color-panel-text-strong);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.sliderLabel {
+  flex: none;
+  width: 4.4em;
+  opacity: 0.7;
+}
+
+.sliderRow input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--t-color-accent-base);
+  touch-action: none;
+}
+
+.sliderValue {
+  flex: none;
+  width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 8px 4px;
+  background: var(--t-color-panel-inset);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.tile[aria-pressed="true"],
+.tile[aria-pressed="true"]:hover {
+  background: var(--t-color-accent-base);
+  color: var(--t-color-white);
+}
+
+/* Inline "Clear the whole board?" confirmation. */
+.confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 5px 5px 12px;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: var(--t-radius-panel);
+  background: var(--t-color-panel-background);
+  box-shadow: var(--t-shadow-panel);
+  color: var(--t-color-panel-text-strong);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.confirmDanger {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: var(--t-radius-control);
+  background: var(--t-color-status-danger);
+  color: var(--t-color-white);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iconButton,
+  .toolButton,
+  .dropdownTrigger,
+  .textButton,
+  .tile,
+  .swatch,
+  .chevron {
+    transition: none;
+  }
+}
+
+/* Text buttons carry an optional key cap. */
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* "More colours" (spec §14.3). */
+.palettePanel {
+  padding: 12px;
+}
+
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 244px;
+}
+
+.paletteSwatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 3px solid var(--t-color-panel-background);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--t-color-panel-border);
+  cursor: pointer;
+  transition: box-shadow var(--t-duration-base) ease;
+}
+
+.paletteSwatch[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--t-color-accent-base),
+    0 0 0 4px var(--t-color-accent-ring);
+}
+
+.paletteSwatch:focus-visible {
+  outline: 2px solid var(--t-color-accent-focus);
+  outline-offset: 1px;
+}
+
+/* The sticker drawer (spec §14.5). */
+.stickerDrawer {
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paletteSwatch {
+    transition: none;
+  }
+}
+
+/* A read-only board (spec §17.8): the chip in place of the tools, and the
+   notice under the toolbar that stays for as long as the board is open. */
+.readOnlyChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--t-radius-control);
+  background: rgba(51, 59, 97, 0.1);
+  color: var(--t-color-panel-text-strong);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.readOnly {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(520px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: var(--t-radius-panel);
+  background: var(--t-color-panel-background);
+  box-shadow: var(--t-shadow-panel);
+  color: var(--t-color-panel-text-strong);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.readOnly p {
+  margin: 0;
+}
+
+.readOnlyActions {
+  display: flex;
+  gap: 6px;
+}

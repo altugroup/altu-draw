@@ -1,0 +1,394 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Altu Draw, self-hosted: Supabase's self-host stack cut down to what the
+# product uses, behind Caddy. See README.md.
+#
+#   ./init.sh                 once: writes .env with fresh secrets
+#   docker compose up -d      start (the first time also builds the web app)
+#   ./migrate.sh              apply ../supabase/migrations
+#
+# Kept:    Postgres, Auth (GoTrue), REST (PostgREST), Storage, Kong, Studio
+#          (+ postgres-meta, which Studio needs), Caddy.
+# Added:   the web app (web/Dockerfile).
+# Dropped: Realtime, Edge Functions, analytics (Logflare), Vector, the
+#          Supavisor pooler, imgproxy. Nothing kept depends on them.
+#
+# Image versions follow Supabase's self-host release of 2026-11-30
+# (github.com/supabase/supabase, docker/docker-compose.yml). Change them
+# together, from one upstream release; see README.md "Updating".
+#
+# Only Caddy publishes ports. Postgres is reachable on the Docker network
+# only.
+
+name: altu-draw
+
+# Every container: at most 3 × 10 MB of log on disk. prune-logs.sh also
+# removes entries older than LOG_RETENTION_DAYS.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  caddy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80"
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:443"
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:443/udp"
+      # Studio: this machine only. Use an SSH tunnel (README.md "Studio").
+      - "127.0.0.1:${STUDIO_PORT:-8300}:8300"
+    depends_on:
+      kong:
+        condition: service_healthy
+      # Started, not healthy: the API (and with it the iPad app) stays
+      # reachable while the web app is starting or being rebuilt.
+      web:
+        condition: service_started
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      CADDY_TLS: ${CADDY_TLS:-}
+      CADDY_GLOBAL: ${CADDY_GLOBAL:-}
+      DASHBOARD_USERNAME: ${DASHBOARD_USERNAME}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD}
+    command:
+      - /bin/sh
+      - -c
+      - |
+        HASH=$$(caddy hash-password --plaintext "$$DASHBOARD_PASSWORD") && \
+        printf '%s %s\n' "$$DASHBOARD_USERNAME" "$$HASH" > /config/dashboard-auth && \
+        unset DASHBOARD_PASSWORD && \
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    volumes:
+      - ./volumes/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The emails Auth sends: the same three files the hosted service uses.
+      - ../supabase/templates:/srv/mail-templates:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  # The web app (web/Dockerfile). Built here from this repository unless
+  # WEB_IMAGE names a published image. One image runs on any address: the
+  # container writes the two NEXT_PUBLIC_* values into its JavaScript each
+  # time it starts, so changing PUBLIC_URL or ANON_KEY needs no rebuild.
+  web:
+    image: ${WEB_IMAGE:-altu-draw-web:local}
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+      args:
+        # Where the "Source code" link points. Compiled in: set it when you
+        # run a modified copy (AGPL-3.0 §13), then `docker compose build web`.
+        NEXT_PUBLIC_SOURCE_URL: ${WEB_SOURCE_URL:-}
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    environment:
+      # What the browser uses to reach the API below.
+      NEXT_PUBLIC_SUPABASE_URL: ${PUBLIC_URL}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
+      # What the web server itself uses, for the few things a browser must
+      # not do alone (deleting an account): the API on the Docker network,
+      # with the service key. The key stays in this container.
+      SUPABASE_URL: http://kong:8000
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      # Lets purge.sh (the daily clean-up of the Trash) call
+      # /api/maintenance/purge. Empty = that address answers 404.
+      CRON_SECRET: ${CRON_SECRET:-}
+      # Not set, on purpose: ALTU_HOSTED (Altu's own landing and legal pages)
+      # and the STRIPE_* billing settings. Without them a self-hosted copy
+      # has no paid plan: everything is unlocked.
+
+  kong:
+    image: kong/kong:3.9.5
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      auth:
+        condition: service_healthy
+      rest:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    volumes:
+      - ./volumes/kong/kong.yml:/home/kong/temp.yml:ro
+      - ./volumes/kong/kong-entrypoint.sh:/home/kong/kong-entrypoint.sh:ro
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /usr/local/kong/kong.yml
+      KONG_ROUTER_FLAVOR: expressions
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_DNS_NOT_FOUND_TTL: 1
+      KONG_DNS_VALID_TTL: 5
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl,post-function
+      KONG_NGINX_WORKER_PROCESSES: 2
+      KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
+      KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
+      # Caddy already writes the access log; a second copy is not kept.
+      KONG_PROXY_ACCESS_LOG: "off"
+      # Kong is reachable from Caddy only, so the client address Caddy
+      # reports is trusted and passed on (Auth rate-limits by it).
+      KONG_TRUSTED_IPS: 0.0.0.0/0,::/0
+      KONG_REAL_IP_HEADER: X-Forwarded-For
+      KONG_REAL_IP_RECURSIVE: "on"
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+    entrypoint: ["/bin/sh", "/home/kong/kong-entrypoint.sh"]
+
+  auth:
+    image: supabase/gotrue:v2.199.0
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9999/health"]
+      timeout: 5s
+      interval: 5s
+      retries: 10
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${PUBLIC_URL}/auth/v1
+
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_DB_MAX_POOL_SIZE: 10
+      GOTRUE_DB_MAX_IDLE_POOL_SIZE: 10
+
+      GOTRUE_SITE_URL: ${SITE_URL:-${PUBLIC_URL}}
+      GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS:-}
+      GOTRUE_DISABLE_SIGNUP: ${DISABLE_SIGNUP:-false}
+
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: ${JWT_EXPIRY:-3600}
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_ISSUER: ${PUBLIC_URL}/auth/v1
+
+      # Email sign-in with a 6-digit one-time code. No phone, no anonymous
+      # accounts, no social providers. These settings mirror [auth] in
+      # ../supabase/config.toml (what the apps are developed against); the
+      # names are GoTrue v2.199.0's (internal/conf/configuration.go).
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      # false: an address is confirmed by entering the code sent to it.
+      GOTRUE_MAILER_AUTOCONFIRM: ${ENABLE_EMAIL_AUTOCONFIRM:-false}
+      GOTRUE_MAILER_OTP_LENGTH: 6
+      GOTRUE_MAILER_OTP_EXP: ${OTP_EXPIRY:-900}
+      # false: changing the address needs one code, sent to the new address
+      # (config.toml double_confirm_changes = false). GoTrue's own default
+      # is true, which would also ask for a code from the old address.
+      GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED: "false"
+      # A refresh token works once; the 10 s cover two tabs refreshing at
+      # the same moment.
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: "true"
+      GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: 10
+      GOTRUE_SMTP_MAX_FREQUENCY: ${OTP_MIN_INTERVAL:-60s}
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: ${RATE_LIMIT_EMAIL_SENT:-30}
+      GOTRUE_RATE_LIMIT_HEADER: X-Forwarded-For
+
+      GOTRUE_SMTP_HOST: ${SMTP_HOST}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT}
+      GOTRUE_SMTP_USER: ${SMTP_USER:-}
+      GOTRUE_SMTP_PASS: ${SMTP_PASS:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL}
+      GOTRUE_SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-Altu Draw}
+
+      # The emails (../supabase/templates, served to Auth by Caddy on the
+      # Docker network). Sign-in uses code.html whether the address is new
+      # (confirmation) or known (magic_link). Auth reads a template again
+      # ten minutes after it last did; restart `auth` to apply an edit now.
+      # The subject lines are in .env (they contain {{ .Token }}, which
+      # cannot be written as a default here). Empty = Auth's own English
+      # subject, without the code.
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: ${MAIL_SUBJECT:-}
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: ${MAIL_SUBJECT:-}
+      GOTRUE_MAILER_SUBJECTS_EMAIL_CHANGE: ${MAIL_SUBJECT_CONFIRM:-}
+      GOTRUE_MAILER_SUBJECTS_REAUTHENTICATION: ${MAIL_SUBJECT_CONFIRM:-}
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://caddy:8090/code.html
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://caddy:8090/code.html
+      GOTRUE_MAILER_TEMPLATES_EMAIL_CHANGE: http://caddy:8090/change-email.html
+      GOTRUE_MAILER_TEMPLATES_REAUTHENTICATION: http://caddy:8090/reauthentication.html
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
+
+  rest:
+    image: postgrest/postgrest:v14.18
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "postgrest", "--ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_MAX_ROWS: 1000
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_ADMIN_SERVER_PORT: 3001
+      PGRST_ADMIN_SERVER_HOST: localhost
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY:-3600}
+    command: ["postgrest"]
+
+  storage:
+    image: supabase/storage-api:v1.98.7
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://storage:5000/status"]
+      timeout: 5s
+      interval: 5s
+      retries: 10
+      start_period: 10s
+    environment:
+      ANON_KEY: ${ANON_KEY}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      STORAGE_PUBLIC_URL: ${PUBLIC_URL}
+      REQUEST_ALLOW_X_FORWARDED_PATH: "true"
+      FILE_SIZE_LIMIT: 52428800
+      UPLOAD_SIGNED_URL_EXPIRATION_TIME: 7200
+      # Files on local disk (the `storage-data` volume). The three names
+      # below are only directory and label names in this mode.
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      GLOBAL_S3_BUCKET: stub
+      TENANT_ID: stub
+      REGION: stub
+      # The apps resize images before upload, so imgproxy is not run.
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - storage-data:/var/lib/storage
+
+  # Studio needs it to read the schema.
+  meta:
+    image: supabase/postgres-meta:v0.100.1
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health').then((r) => {if (r.status !== 200) throw new Error(r.status)})"]
+      timeout: 5s
+      interval: 5s
+      retries: 10
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PG_META_PORT: 8080
+      PG_META_DB_HOST: db
+      PG_META_DB_PORT: 5432
+      PG_META_DB_NAME: postgres
+      PG_META_DB_USER: postgres
+      PG_META_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      CRYPTO_KEY: ${PG_META_CRYPTO_KEY}
+
+  # The Supabase dashboard (tables, users, files, SQL). It has full access
+  # to the database: published on 127.0.0.1 only, behind a password.
+  studio:
+    image: supabase/studio:2026.11.30-sha-2135b29
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/platform/profile').then((r) => {if (r.status !== 200) throw new Error(r.status)})"]
+      timeout: 10s
+      interval: 5s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      meta:
+        condition: service_healthy
+    environment:
+      HOSTNAME: "0.0.0.0"
+      STUDIO_PG_META_URL: http://meta:8080
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_USER_READ_WRITE: postgres
+      PG_META_CRYPTO_KEY: ${PG_META_CRYPTO_KEY}
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_MAX_ROWS: 1000
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      DEFAULT_ORGANIZATION_NAME: Altu Draw
+      DEFAULT_PROJECT_NAME: Altu Draw
+      SUPABASE_URL: http://kong:8000
+      SUPABASE_PUBLIC_URL: ${PUBLIC_URL}
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      ENABLED_FEATURES_LOGS_ALL: "false"
+
+  db:
+    image: supabase/postgres:17.6.1.136
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      # The two .sql files run once, when the data volume is first created.
+      - ./volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      - ./volumes/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:ro
+      - db-data:/var/lib/postgresql/data
+      # Holds the key that decrypts Vault secrets; must outlive the container.
+      - db-config:/etc/postgresql-custom
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: 5432
+      POSTGRES_PORT: 5432
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: postgres
+      POSTGRES_DB: postgres
+      JWT_EXP: ${JWT_EXPIRY:-3600}
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+
+  # Not a running service. backup.sh, restore.sh and reapply-erasures.sh
+  # start it for one command (`docker compose run --rm tools …`): it sees the
+  # storage volume and the internal network, and has tar and curl.
+  tools:
+    image: supabase/postgres:17.6.1.136
+    profiles: ["tools"]
+    logging: *logging
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["true"]
+    environment:
+      SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+    volumes:
+      - storage-data:/var/lib/storage
+
+volumes:
+  db-data:
+  db-config:
+  storage-data:
+  caddy-data:
+  caddy-config:

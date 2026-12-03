@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"typical view","fn":"importLayout.defaultPageWidth","input":{"viewWidth":1024,"zoom":1},"expected":819.2},
+    {"name":"narrow view: the 360 floor","fn":"importLayout.defaultPageWidth","input":{"viewWidth":320,"zoom":1},"expected":360},
+    {"name":"wide view: the 1000 cap","fn":"importLayout.defaultPageWidth","input":{"viewWidth":2560,"zoom":1},"expected":1000},
+    {"name":"unknown view width assumes 900","fn":"importLayout.defaultPageWidth","input":{"viewWidth":null,"zoom":1},"expected":720},
+    {"name":"zero view width assumes 900","fn":"importLayout.defaultPageWidth","input":{"viewWidth":0,"zoom":2},"expected":360},
+    {"name":"zoomed out","fn":"importLayout.defaultPageWidth","input":{"viewWidth":1024,"zoom":0.25},"expected":3276.8}
+  ]
+}

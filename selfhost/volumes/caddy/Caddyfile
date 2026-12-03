@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Caddy is the only container with published ports.
+#
+#   SITE_ADDRESS   what Caddy answers on (.env)
+#                    :80                    plain HTTP on any name or IP (testing)
+#                    draw.example.com       HTTPS with an automatic certificate
+#                    https://192.168.1.50   HTTPS on a LAN address, with CADDY_TLS
+#   CADDY_TLS      empty, or "tls internal" for a certificate from Caddy's own CA
+#   CADDY_GLOBAL   empty, or one global option. HTTPS on a bare IP address
+#                  needs "default_sni <that address>": clients send no server
+#                  name for an IP, so Caddy must be told which certificate to use.
+
+{
+	admin off
+	{$CADDY_GLOBAL}
+}
+
+{$SITE_ADDRESS} {
+	{$CADDY_TLS}
+
+	# The Supabase API: Auth, PostgREST, Storage (through Kong).
+	@api path /auth/v1/* /rest/v1/* /storage/v1/*
+	handle @api {
+		reverse_proxy kong:8000
+	}
+
+	# With "tls internal": the root certificate of Caddy's own authority, for
+	# people to install on their devices (README.md "Address and HTTPS"). The
+	# certificate only, never its key; a 404 in the other modes.
+	handle /root.crt {
+		root * /data/caddy/pki/authorities/local
+		header Content-Type application/x-x509-ca-cert
+		file_server
+	}
+
+	# The web app's compiled scripts and styles. The web container writes the
+	# server address and anon key into some of them when it starts, under an
+	# unchanged file name, so browsers must ask whether their copy is still
+	# current (a cheap "not modified" answer) instead of keeping it for a year.
+	@built path /_next/static/*
+	handle @built {
+		reverse_proxy web:3000 {
+			header_down Cache-Control "no-cache"
+		}
+	}
+
+	# Everything else is the web app.
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header -Server
+
+	# Access log (client IP, path, status) to the container log. Docker caps
+	# its size and prune-logs.sh removes entries older than LOG_RETENTION_DAYS.
+	log
+}
+
+# Supabase Studio. docker-compose.yml publishes this port on 127.0.0.1 only;
+# reach it through an SSH tunnel. Never add it to SITE_ADDRESS.
+http://:8300 {
+	basic_auth {
+		# Written at start-up from DASHBOARD_USERNAME / DASHBOARD_PASSWORD.
+		import /config/dashboard-auth
+	}
+	reverse_proxy studio:3000
+}
+
+# Email templates, fetched by the auth container. Not published.
+http://:8090 {
+	root * /srv/mail-templates
+	file_server
+}

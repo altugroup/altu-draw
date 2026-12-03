@@ -1,0 +1,13 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"pdf by type","fn":"files.fileKind","input":{"file":{"name":"notes","type":"application/pdf"}},"expected":"pdf"},
+    {"name":"pdf by name, upper case","fn":"files.fileKind","input":{"file":{"name":"NOTES.PDF","type":""}},"expected":"pdf"},
+    {"name":"png","fn":"files.fileKind","input":{"file":{"name":"a.png","type":"image/png"}},"expected":"image"},
+    {"name":"svg","fn":"files.fileKind","input":{"file":{"name":"a.svg","type":"image/svg+xml"}},"expected":"image"},
+    {"name":"an image named .pdf is a pdf","fn":"files.fileKind","input":{"file":{"name":"scan.pdf","type":"image/jpeg"}},"expected":"pdf"},
+    {"name":"word document","fn":"files.fileKind","input":{"file":{"name":"a.docx","type":"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}},"expected":"other"},
+    {"name":"no type, no extension","fn":"files.fileKind","input":{"file":{"name":"README","type":""}},"expected":"other"}
+  ]
+}

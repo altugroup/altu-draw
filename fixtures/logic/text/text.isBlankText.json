@@ -1,0 +1,13 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "text",
+  "cases": [
+    {"name":"text 1: \"\"","fn":"text.isBlankText","input":{"box":{"color":"#ffffff","fontSize":18,"height":10,"id":"t","text":"","width":10,"x":0,"y":0}},"expected":true},
+    {"name":"text 2: \"   \"","fn":"text.isBlankText","input":{"box":{"color":"#ffffff","fontSize":18,"height":10,"id":"t","text":"   ","width":10,"x":0,"y":0}},"expected":true},
+    {"name":"text 3: \"\\n\\t \"","fn":"text.isBlankText","input":{"box":{"color":"#ffffff","fontSize":18,"height":10,"id":"t","text":"\n\t ","width":10,"x":0,"y":0}},"expected":true},
+    {"name":"text 4: \"a\"","fn":"text.isBlankText","input":{"box":{"color":"#ffffff","fontSize":18,"height":10,"id":"t","text":"a","width":10,"x":0,"y":0}},"expected":false},
+    {"name":"text 5: \" a \"","fn":"text.isBlankText","input":{"box":{"color":"#ffffff","fontSize":18,"height":10,"id":"t","text":" a ","width":10,"x":0,"y":0}},"expected":false},
+    {"name":"text 6: \" \"","fn":"text.isBlankText","input":{"box":{"color":"#ffffff","fontSize":18,"height":10,"id":"t","text":" ","width":10,"x":0,"y":0}},"expected":true},
+    {"name":"text 7: \"​\"","fn":"text.isBlankText","input":{"box":{"color":"#ffffff","fontSize":18,"height":10,"id":"t","text":"​","width":10,"x":0,"y":0}},"expected":false}
+  ]
+}

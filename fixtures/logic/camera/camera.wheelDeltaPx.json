@@ -1,0 +1,10 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "camera",
+  "cases": [
+    {"name":"pixels","fn":"camera.wheelDeltaPx","input":{"event":{"deltaMode":0,"deltaX":3.5,"deltaY":-120},"pageSize":{"height":768,"width":1024}},"expected":{"dx":3.5,"dy":-120}},
+    {"name":"lines (16 px each)","fn":"camera.wheelDeltaPx","input":{"event":{"deltaMode":1,"deltaX":1,"deltaY":-3},"pageSize":{"height":768,"width":1024}},"expected":{"dx":16,"dy":-48}},
+    {"name":"pages (90% of the view)","fn":"camera.wheelDeltaPx","input":{"event":{"deltaMode":2,"deltaX":-1,"deltaY":1},"pageSize":{"height":768,"width":1024}},"expected":{"dx":-921.6,"dy":691.2}},
+    {"name":"unknown mode is pixels","fn":"camera.wheelDeltaPx","input":{"event":{"deltaMode":7,"deltaX":4,"deltaY":5},"pageSize":{"height":768,"width":1024}},"expected":{"dx":4,"dy":5}}
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "text",
+  "cases": [
+    {"name":"values","fn":"text.constants","input":{},"expected":{"MIN_BOX_PX":{"height":44,"width":130},"NEW_BOX_PX":{"height":80,"width":260},"TEXT_LINE_HEIGHT":1.25,"TEXT_PADDING":{"x":10,"y":6}}}
+  ]
+}

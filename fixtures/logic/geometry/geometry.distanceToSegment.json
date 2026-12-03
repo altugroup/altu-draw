@@ -1,0 +1,22 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "geometry",
+  "cases": [
+    {"name":"degenerate segment (a = b)","fn":"geometry.distanceToSegment","input":{"a":{"x":5,"y":5},"b":{"x":5,"y":5},"p":{"x":8,"y":9}},"expected":5},
+    {"name":"projects inside","fn":"geometry.distanceToSegment","input":{"a":{"x":0,"y":0},"b":{"x":10,"y":0},"p":{"x":4,"y":3}},"expected":3},
+    {"name":"before the start: clamps to a","fn":"geometry.distanceToSegment","input":{"a":{"x":0,"y":0},"b":{"x":10,"y":0},"p":{"x":-3,"y":4}},"expected":5},
+    {"name":"past the end: clamps to b","fn":"geometry.distanceToSegment","input":{"a":{"x":0,"y":0},"b":{"x":10,"y":0},"p":{"x":13,"y":-4}},"expected":5},
+    {"name":"on the segment","fn":"geometry.distanceToSegment","input":{"a":{"x":-10,"y":-10},"b":{"x":10,"y":10},"p":{"x":2,"y":2}},"expected":0},
+    {"name":"at an end point","fn":"geometry.distanceToSegment","input":{"a":{"x":1,"y":2},"b":{"x":7,"y":9},"p":{"x":7,"y":9}},"expected":0},
+    {"name":"projects exactly onto b (t = 1)","fn":"geometry.distanceToSegment","input":{"a":{"x":0,"y":0},"b":{"x":4,"y":0},"p":{"x":4,"y":7}},"expected":7},
+    {"name":"vertical segment","fn":"geometry.distanceToSegment","input":{"a":{"x":2,"y":-5},"b":{"x":2,"y":5},"p":{"x":-1,"y":0}},"expected":3},
+    {"name":"random 1","fn":"geometry.distanceToSegment","input":{"a":{"x":-157.125,"y":-85.5},"b":{"x":136.25,"y":-117.25},"p":{"x":-86.125,"y":32.25}},"expected":124.70568402283654},
+    {"name":"random 2","fn":"geometry.distanceToSegment","input":{"a":{"x":-73.875,"y":32.5},"b":{"x":-16.5,"y":-38.75},"p":{"x":-191.875,"y":-178.5}},"expected":224.2434767239598},
+    {"name":"random 3","fn":"geometry.distanceToSegment","input":{"a":{"x":-191.25,"y":-180.25},"b":{"x":69.75,"y":-176.5},"p":{"x":-100.125,"y":120}},"expected":298.9098817486376},
+    {"name":"random 4","fn":"geometry.distanceToSegment","input":{"a":{"x":-135.25,"y":-161.875},"b":{"x":109.25,"y":111.125},"p":{"x":-91.875,"y":-60.25}},"expected":35.4885864042869},
+    {"name":"random 5","fn":"geometry.distanceToSegment","input":{"a":{"x":-61.75,"y":-153},"b":{"x":70.125,"y":-33.75},"p":{"x":181.875,"y":-177.125}},"expected":181.29588849471122},
+    {"name":"random 6","fn":"geometry.distanceToSegment","input":{"a":{"x":-2.625,"y":-4.125},"b":{"x":-176,"y":-117.75},"p":{"x":-103.625,"y":85}},"expected":129.90520799376952},
+    {"name":"random 7","fn":"geometry.distanceToSegment","input":{"a":{"x":153.75,"y":-105.25},"b":{"x":-103.625,"y":32.5},"p":{"x":-84.125,"y":50.375}},"expected":24.961350280112573},
+    {"name":"random 8","fn":"geometry.distanceToSegment","input":{"a":{"x":-139.75,"y":38.375},"b":{"x":80.375,"y":125.5},"p":{"x":-114,"y":142.125}},"expected":86.99209476999877}
+  ]
+}

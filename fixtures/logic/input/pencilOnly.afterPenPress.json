@@ -1,0 +1,14 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "input",
+  "cases": [
+    {"name":"enabled false, penSeen false, userChose false","fn":"pencilOnly.afterPenPress","input":{"state":{"enabled":false,"penSeen":false,"userChose":false}},"expected":{"armed":true,"state":{"enabled":true,"penSeen":true,"userChose":false}}},
+    {"name":"enabled false, penSeen false, userChose true","fn":"pencilOnly.afterPenPress","input":{"state":{"enabled":false,"penSeen":false,"userChose":true}},"expected":{"armed":false,"state":{"enabled":false,"penSeen":true,"userChose":true}}},
+    {"name":"enabled false, penSeen true, userChose false","fn":"pencilOnly.afterPenPress","input":{"state":{"enabled":false,"penSeen":true,"userChose":false}},"expected":{"armed":false,"state":{"enabled":false,"penSeen":true,"userChose":false}}},
+    {"name":"enabled false, penSeen true, userChose true","fn":"pencilOnly.afterPenPress","input":{"state":{"enabled":false,"penSeen":true,"userChose":true}},"expected":{"armed":false,"state":{"enabled":false,"penSeen":true,"userChose":true}}},
+    {"name":"enabled true, penSeen false, userChose false","fn":"pencilOnly.afterPenPress","input":{"state":{"enabled":true,"penSeen":false,"userChose":false}},"expected":{"armed":true,"state":{"enabled":true,"penSeen":true,"userChose":false}}},
+    {"name":"enabled true, penSeen false, userChose true","fn":"pencilOnly.afterPenPress","input":{"state":{"enabled":true,"penSeen":false,"userChose":true}},"expected":{"armed":false,"state":{"enabled":true,"penSeen":true,"userChose":true}}},
+    {"name":"enabled true, penSeen true, userChose false","fn":"pencilOnly.afterPenPress","input":{"state":{"enabled":true,"penSeen":true,"userChose":false}},"expected":{"armed":false,"state":{"enabled":true,"penSeen":true,"userChose":false}}},
+    {"name":"enabled true, penSeen true, userChose true","fn":"pencilOnly.afterPenPress","input":{"state":{"enabled":true,"penSeen":true,"userChose":true}},"expected":{"armed":false,"state":{"enabled":true,"penSeen":true,"userChose":true}}}
+  ]
+}

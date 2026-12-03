@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"values","fn":"files.constants","input":{},"expected":{"JPEG_QUALITY":0.85,"PASSTHROUGH_MAX_BYTES":1572864,"PASSTHROUGH_MAX_EDGE":1600,"PASSTHROUGH_TYPES":["image/jpeg","image/png"],"PDF_MAX_UPSCALE":4,"PDF_PAGE_LIMIT":80,"PDF_RENDER_EDGE":1600,"REENCODE_MAX_EDGE":1600}}
+  ]
+}

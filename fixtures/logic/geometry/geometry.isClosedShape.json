@@ -1,0 +1,15 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "geometry",
+  "cases": [
+    {"name":"freehand","fn":"geometry.isClosedShape","input":{"geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":10,"y":5},{"x":20,"y":-5},{"x":30,"y":10}]}},"expected":false},
+    {"name":"freehand dot","fn":"geometry.isClosedShape","input":{"geometry":{"kind":"freehand","points":[{"x":7,"y":-3}]}},"expected":false},
+    {"name":"line","fn":"geometry.isClosedShape","input":{"geometry":{"from":{"x":-10,"y":-10},"kind":"line","to":{"x":30,"y":20}}},"expected":false},
+    {"name":"square","fn":"geometry.isClosedShape","input":{"geometry":{"kind":"square","side":40,"x":5,"y":5}},"expected":true},
+    {"name":"circle","fn":"geometry.isClosedShape","input":{"geometry":{"cx":10,"cy":-20,"kind":"circle","r":25}},"expected":true},
+    {"name":"triangle","fn":"geometry.isClosedShape","input":{"geometry":{"h":40,"kind":"triangle","w":60,"x":-30,"y":-30}},"expected":true},
+    {"name":"rightTriangle","fn":"geometry.isClosedShape","input":{"geometry":{"kind":"rightTriangle","x0":0,"x1":50,"y0":0,"y1":30}},"expected":true},
+    {"name":"rightTriangle flipped","fn":"geometry.isClosedShape","input":{"geometry":{"kind":"rightTriangle","x0":50,"x1":0,"y0":30,"y1":0}},"expected":true},
+    {"name":"polygon","fn":"geometry.isClosedShape","input":{"geometry":{"kind":"polygon","points":[{"x":0,"y":0},{"x":40,"y":0},{"x":40,"y":30},{"x":0,"y":30},{"x":0,"y":0}]}},"expected":true}
+  ]
+}

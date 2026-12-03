@@ -1,0 +1,26 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "geometry",
+  "cases": [
+    {"name":"freehand × 1.5","fn":"geometry.scaleGeometry","input":{"factor":1.5,"geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":10,"y":5},{"x":20,"y":-5},{"x":30,"y":10}]},"origin":{"x":10,"y":-5}},"expected":{"kind":"freehand","points":[{"x":-5,"y":2.5},{"x":10,"y":10},{"x":25,"y":-5},{"x":40,"y":17.5}]}},
+    {"name":"freehand dot × 1.5","fn":"geometry.scaleGeometry","input":{"factor":1.5,"geometry":{"kind":"freehand","points":[{"x":7,"y":-3}]},"origin":{"x":10,"y":-5}},"expected":{"kind":"freehand","points":[{"x":5.5,"y":-2}]}},
+    {"name":"line × 1.5","fn":"geometry.scaleGeometry","input":{"factor":1.5,"geometry":{"from":{"x":-10,"y":-10},"kind":"line","to":{"x":30,"y":20}},"origin":{"x":10,"y":-5}},"expected":{"from":{"x":-20,"y":-12.5},"kind":"line","to":{"x":40,"y":32.5}}},
+    {"name":"square × 1.5","fn":"geometry.scaleGeometry","input":{"factor":1.5,"geometry":{"kind":"square","side":40,"x":5,"y":5},"origin":{"x":10,"y":-5}},"expected":{"kind":"square","side":60,"x":2.5,"y":10}},
+    {"name":"circle × 1.5","fn":"geometry.scaleGeometry","input":{"factor":1.5,"geometry":{"cx":10,"cy":-20,"kind":"circle","r":25},"origin":{"x":10,"y":-5}},"expected":{"cx":10,"cy":-27.5,"kind":"circle","r":37.5}},
+    {"name":"triangle × 1.5","fn":"geometry.scaleGeometry","input":{"factor":1.5,"geometry":{"h":40,"kind":"triangle","w":60,"x":-30,"y":-30},"origin":{"x":10,"y":-5}},"expected":{"h":60,"kind":"triangle","w":90,"x":-50,"y":-42.5}},
+    {"name":"rightTriangle × 1.5","fn":"geometry.scaleGeometry","input":{"factor":1.5,"geometry":{"kind":"rightTriangle","x0":0,"x1":50,"y0":0,"y1":30},"origin":{"x":10,"y":-5}},"expected":{"kind":"rightTriangle","x0":-5,"x1":70,"y0":2.5,"y1":47.5}},
+    {"name":"rightTriangle flipped × 1.5","fn":"geometry.scaleGeometry","input":{"factor":1.5,"geometry":{"kind":"rightTriangle","x0":50,"x1":0,"y0":30,"y1":0},"origin":{"x":10,"y":-5}},"expected":{"kind":"rightTriangle","x0":70,"x1":-5,"y0":47.5,"y1":2.5}},
+    {"name":"polygon × 1.5","fn":"geometry.scaleGeometry","input":{"factor":1.5,"geometry":{"kind":"polygon","points":[{"x":0,"y":0},{"x":40,"y":0},{"x":40,"y":30},{"x":0,"y":30},{"x":0,"y":0}]},"origin":{"x":10,"y":-5}},"expected":{"kind":"polygon","points":[{"x":-5,"y":2.5},{"x":55,"y":2.5},{"x":55,"y":47.5},{"x":-5,"y":47.5},{"x":-5,"y":2.5}]}},
+    {"name":"freehand × 0.25","fn":"geometry.scaleGeometry","input":{"factor":0.25,"geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":10,"y":5},{"x":20,"y":-5},{"x":30,"y":10}]},"origin":{"x":-40,"y":60}},"expected":{"kind":"freehand","points":[{"x":-30,"y":45},{"x":-27.5,"y":46.25},{"x":-25,"y":43.75},{"x":-22.5,"y":47.5}]}},
+    {"name":"freehand dot × 0.25","fn":"geometry.scaleGeometry","input":{"factor":0.25,"geometry":{"kind":"freehand","points":[{"x":7,"y":-3}]},"origin":{"x":-40,"y":60}},"expected":{"kind":"freehand","points":[{"x":-28.25,"y":44.25}]}},
+    {"name":"line × 0.25","fn":"geometry.scaleGeometry","input":{"factor":0.25,"geometry":{"from":{"x":-10,"y":-10},"kind":"line","to":{"x":30,"y":20}},"origin":{"x":-40,"y":60}},"expected":{"from":{"x":-32.5,"y":42.5},"kind":"line","to":{"x":-22.5,"y":50}}},
+    {"name":"square × 0.25","fn":"geometry.scaleGeometry","input":{"factor":0.25,"geometry":{"kind":"square","side":40,"x":5,"y":5},"origin":{"x":-40,"y":60}},"expected":{"kind":"square","side":10,"x":-28.75,"y":46.25}},
+    {"name":"circle × 0.25","fn":"geometry.scaleGeometry","input":{"factor":0.25,"geometry":{"cx":10,"cy":-20,"kind":"circle","r":25},"origin":{"x":-40,"y":60}},"expected":{"cx":-27.5,"cy":40,"kind":"circle","r":6.25}},
+    {"name":"triangle × 0.25","fn":"geometry.scaleGeometry","input":{"factor":0.25,"geometry":{"h":40,"kind":"triangle","w":60,"x":-30,"y":-30},"origin":{"x":-40,"y":60}},"expected":{"h":10,"kind":"triangle","w":15,"x":-37.5,"y":37.5}},
+    {"name":"rightTriangle × 0.25","fn":"geometry.scaleGeometry","input":{"factor":0.25,"geometry":{"kind":"rightTriangle","x0":0,"x1":50,"y0":0,"y1":30},"origin":{"x":-40,"y":60}},"expected":{"kind":"rightTriangle","x0":-30,"x1":-17.5,"y0":45,"y1":52.5}},
+    {"name":"rightTriangle flipped × 0.25","fn":"geometry.scaleGeometry","input":{"factor":0.25,"geometry":{"kind":"rightTriangle","x0":50,"x1":0,"y0":30,"y1":0},"origin":{"x":-40,"y":60}},"expected":{"kind":"rightTriangle","x0":-17.5,"x1":-30,"y0":52.5,"y1":45}},
+    {"name":"polygon × 0.25","fn":"geometry.scaleGeometry","input":{"factor":0.25,"geometry":{"kind":"polygon","points":[{"x":0,"y":0},{"x":40,"y":0},{"x":40,"y":30},{"x":0,"y":30},{"x":0,"y":0}]},"origin":{"x":-40,"y":60}},"expected":{"kind":"polygon","points":[{"x":-30,"y":45},{"x":-20,"y":45},{"x":-20,"y":52.5},{"x":-30,"y":52.5},{"x":-30,"y":45}]}},
+    {"name":"factor 1","fn":"geometry.scaleGeometry","input":{"factor":1,"geometry":{"cx":3,"cy":4,"kind":"circle","r":5},"origin":{"x":0,"y":0}},"expected":{"cx":3,"cy":4,"kind":"circle","r":5}},
+    {"name":"tiny factor","fn":"geometry.scaleGeometry","input":{"factor":0.000001,"geometry":{"kind":"square","side":40,"x":10,"y":10},"origin":{"x":10,"y":10}},"expected":{"kind":"square","side":0.000039999999999999996,"x":10,"y":10}}
+  ]
+}

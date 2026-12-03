@@ -1,0 +1,17 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "fill",
+  "cases": [
+    {"name":"freehand","fn":"fill.regionArea","input":{"geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":10,"y":5},{"x":20,"y":-5},{"x":30,"y":10}]}},"expected":100},
+    {"name":"freehand dot","fn":"fill.regionArea","input":{"geometry":{"kind":"freehand","points":[{"x":7,"y":-3}]}},"expected":0},
+    {"name":"line","fn":"fill.regionArea","input":{"geometry":{"from":{"x":-10,"y":-10},"kind":"line","to":{"x":30,"y":20}}},"expected":0},
+    {"name":"square","fn":"fill.regionArea","input":{"geometry":{"kind":"square","side":40,"x":5,"y":5}},"expected":1600},
+    {"name":"circle","fn":"fill.regionArea","input":{"geometry":{"cx":10,"cy":-20,"kind":"circle","r":25}},"expected":1963.4954084936207},
+    {"name":"triangle","fn":"fill.regionArea","input":{"geometry":{"h":40,"kind":"triangle","w":60,"x":-30,"y":-30}},"expected":1200},
+    {"name":"rightTriangle","fn":"fill.regionArea","input":{"geometry":{"kind":"rightTriangle","x0":0,"x1":50,"y0":0,"y1":30}},"expected":750},
+    {"name":"rightTriangle flipped","fn":"fill.regionArea","input":{"geometry":{"kind":"rightTriangle","x0":50,"x1":0,"y0":30,"y1":0}},"expected":750},
+    {"name":"polygon","fn":"fill.regionArea","input":{"geometry":{"kind":"polygon","points":[{"x":0,"y":0},{"x":40,"y":0},{"x":40,"y":30},{"x":0,"y":30},{"x":0,"y":0}]}},"expected":1200},
+    {"name":"figure eight cancels out: falls back to its box","fn":"fill.regionArea","input":{"geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":10,"y":10},{"x":10,"y":0},{"x":0,"y":10},{"x":0,"y":0}]}},"expected":100},
+    {"name":"clockwise and counter-clockwise give the same area","fn":"fill.regionArea","input":{"geometry":{"kind":"polygon","points":[{"x":0,"y":0},{"x":0,"y":30},{"x":40,"y":30},{"x":40,"y":0},{"x":0,"y":0}]}},"expected":1200}
+  ]
+}

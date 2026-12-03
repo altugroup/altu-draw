@@ -1,0 +1,14 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "merge",
+  "cases": [
+    {"name":"higher clock","fn":"lww.isNewer","input":{"a":{"c":5,"p":"a"},"b":{"c":4,"p":"z"}},"expected":true},
+    {"name":"lower clock","fn":"lww.isNewer","input":{"a":{"c":4,"p":"z"},"b":{"c":5,"p":"a"}},"expected":false},
+    {"name":"same clock: higher device id wins","fn":"lww.isNewer","input":{"a":{"c":5,"p":"dev-b"},"b":{"c":5,"p":"dev-a"}},"expected":true},
+    {"name":"same clock: lower device id loses","fn":"lww.isNewer","input":{"a":{"c":5,"p":"dev-a"},"b":{"c":5,"p":"dev-b"}},"expected":false},
+    {"name":"identical stamps: not newer","fn":"lww.isNewer","input":{"a":{"c":5,"p":"dev-a"},"b":{"c":5,"p":"dev-a"}},"expected":false},
+    {"name":"device ids compare by code unit: Z < a","fn":"lww.isNewer","input":{"a":{"c":1,"p":"a"},"b":{"c":1,"p":"Z"}},"expected":true},
+    {"name":"a longer id with the same prefix is higher","fn":"lww.isNewer","input":{"a":{"c":1,"p":"dev-10"},"b":{"c":1,"p":"dev-1"}},"expected":true},
+    {"name":"digits compare as text: 9 > 10","fn":"lww.isNewer","input":{"a":{"c":1,"p":"9"},"b":{"c":1,"p":"10"}},"expected":true}
+  ]
+}

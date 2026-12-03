@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+packages:
+  - web
+  - web/e2e
+  - tools
+allowBuilds:
+  supabase: true
+  sharp: true
+  unrs-resolver: true

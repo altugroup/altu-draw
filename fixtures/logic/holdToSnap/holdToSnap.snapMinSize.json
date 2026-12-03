@@ -1,0 +1,11 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "holdToSnap",
+  "cases": [
+    {"name":"zoom 1","fn":"holdToSnap.snapMinSize","input":{"zoom":1},"expected":24},
+    {"name":"zoom 0.25","fn":"holdToSnap.snapMinSize","input":{"zoom":0.25},"expected":96},
+    {"name":"zoom 4","fn":"holdToSnap.snapMinSize","input":{"zoom":4},"expected":6},
+    {"name":"zoom 0.001","fn":"holdToSnap.snapMinSize","input":{"zoom":0.001},"expected":24000},
+    {"name":"zoom 1024","fn":"holdToSnap.snapMinSize","input":{"zoom":1024},"expected":0.0234375}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "layers",
+  "cases": [
+    {"name":"above the frontmost","fn":"layers.frontOrder","input":{"images":[{"file":{"format":"png","hash":"6232000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":10,"id":"b2","layer":"behind","order":1,"width":10,"x":0,"y":0},{"file":{"format":"png","hash":"6631000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":10,"id":"f1","layer":"front","order":0,"width":10,"x":0,"y":0},{"file":{"format":"png","hash":"6231000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":10,"id":"b1","layer":"behind","order":0,"width":10,"x":0,"y":0},{"file":{"format":"png","hash":"6633000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":10,"id":"f3","layer":"front","order":2,"width":10,"x":0,"y":0},{"file":{"format":"png","hash":"6632000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":10,"id":"f2","layer":"front","order":1,"width":10,"x":0,"y":0},{"file":{"format":"png","hash":"6233000000000000000000000000000000000000000000000000000000000000","height":600,"width":800},"height":10,"id":"b3","layer":"behind","order":2,"width":10,"x":0,"y":0}],"layer":"front"},"expected":3},
+    {"name":"empty layer: 0","fn":"layers.frontOrder","input":{"images":[],"layer":"front"},"expected":0}
+  ]
+}

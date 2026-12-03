@@ -1,0 +1,517 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* The library: folders and canvases. Light page, with the canvas toolbar's
+   navy for the header so the account button sits on what it was drawn for. */
+
+.page {
+  --ink: var(--t-color-brand-navy);
+  --ink-soft: var(--t-color-library-ink-soft);
+  --line: var(--t-color-library-line);
+  --navy: var(--t-color-panel-background);
+  --navy-raised: var(--t-color-panel-raised);
+  --accent: var(--t-color-accent-base);
+  --danger: var(--t-color-library-danger);
+
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--background);
+  color: var(--ink);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(12px + var(--safe-top)) calc(20px + var(--safe-right)) 12px
+    calc(20px + var(--safe-left));
+  background: var(--navy);
+  color: var(--t-color-panel-text-strong);
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--t-color-panel-text-muted);
+}
+
+.crumbGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.crumb {
+  max-width: 40vw;
+  padding: 6px 8px;
+  border-radius: var(--t-radius-control);
+  overflow: hidden;
+  color: var(--t-color-panel-text);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crumb:hover,
+.crumb[data-drop] {
+  background: var(--navy-raised);
+  color: var(--t-color-white);
+}
+
+.crumb[aria-current="page"] {
+  color: var(--t-color-white);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.syncSlot {
+  display: inline-flex;
+  padding-left: 4px;
+  border-left: 1px solid rgba(148, 222, 222, 0.25);
+}
+
+.primary,
+.secondary,
+.destructive {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--t-radius-control);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--t-color-white);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--t-color-accent-hover-library);
+}
+
+.secondary {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1px currentColor;
+  opacity: 0.85;
+}
+
+.secondary:hover:not(:disabled) {
+  opacity: 1;
+}
+
+.destructive {
+  background: var(--danger);
+  color: var(--t-color-white);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.destructive:focus-visible,
+.cardLink:focus-visible,
+.crumb:focus-visible {
+  outline: 2px solid var(--t-color-accent-focus);
+  outline-offset: 2px;
+}
+
+.main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px calc(20px + var(--safe-right)) calc(32px + var(--safe-bottom))
+    calc(20px + var(--safe-left));
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 18px;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--t-radius-card);
+  background: var(--t-color-white);
+  box-shadow: var(--t-shadow-card);
+  transition:
+    box-shadow var(--t-duration-fast) ease,
+    transform var(--t-duration-fast) ease;
+}
+
+.card:hover {
+  box-shadow: var(--t-shadow-card-hover);
+}
+
+.card[data-drop] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cardLink {
+  display: block;
+  border-radius: 13px 13px 0 0;
+}
+
+.preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  border-radius: 13px 13px 0 0;
+  /* The board itself is black with light ink, so the preview is too. */
+  background: var(--t-color-black);
+}
+
+.card[data-kind="folder"] .preview {
+  background: var(--t-color-library-folder-preview);
+}
+
+.folderIcon {
+  color: var(--accent);
+}
+
+.thumbnail {
+  position: absolute;
+  inset: 0;
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 46px;
+  padding: 6px 6px 6px 12px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.renameInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--accent);
+  border-radius: var(--t-radius-md);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.renameInput:focus {
+  outline: 2px solid rgba(43, 68, 183, 0.25);
+}
+
+/* The "⋯" row menu: its trigger and its items. */
+.menu > div > button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--t-radius-control);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.menu > div > button:hover,
+.menu > div > button[aria-expanded="true"] {
+  background: rgba(51, 59, 97, 0.08);
+  color: var(--ink);
+}
+
+.menu > div > div button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menu > div > div button:hover {
+  background: rgba(51, 59, 97, 0.06);
+}
+
+.menu > div > div button.danger {
+  color: var(--danger);
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-top: 12vh;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(560px, calc(100dvh - 48px));
+  margin: auto;
+  padding: 20px;
+  border: 0;
+  border-radius: var(--t-radius-card);
+  background: var(--t-color-white);
+  box-shadow: var(--t-shadow-dialog);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgba(14, 16, 32, 0.45);
+}
+
+.dialogTitle {
+  margin-bottom: 12px;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.dialogText {
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.moveList {
+  display: grid;
+  gap: 2px;
+  max-height: 340px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.moveList button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--t-radius-control);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.moveList button:hover:not(:disabled) {
+  background: rgba(51, 59, 97, 0.06);
+}
+
+.moveList button:disabled {
+  color: var(--ink-soft);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.notice {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  height: 100dvh;
+  padding: 24px;
+  background: var(--background);
+  color: var(--primary);
+  text-align: center;
+}
+
+.notice p {
+  max-width: 360px;
+  color: var(--t-color-library-ink-soft);
+  line-height: 1.45;
+}
+
+.notice a {
+  color: var(--t-color-accent-base);
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  .actions .primary span,
+  .actions .secondary span {
+    display: none;
+  }
+
+  .actions .primary,
+  .actions .secondary {
+    padding: 0 10px;
+  }
+}
+
+/* ── Recently deleted ── */
+
+.trashLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--t-radius-control);
+  color: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  opacity: 0.85;
+}
+
+.trashLink:hover,
+.trashLink[aria-current="page"] {
+  background: var(--navy-raised);
+  opacity: 1;
+}
+
+.trashCount {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--navy-raised);
+  font-size: 0.75rem;
+  line-height: 20px;
+  text-align: center;
+}
+
+.trash {
+  display: grid;
+  gap: 18px;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.trashHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.trashTitle {
+  font-size: 1.3rem;
+}
+
+.trashIntro {
+  margin-top: 4px;
+  color: var(--ink-soft);
+}
+
+.trashList {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+
+.trashRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--t-radius-card);
+  background: var(--t-color-white);
+}
+
+.trashName {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trashDays {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 720px) {
+  .trashLink span:not(.trashCount) {
+    display: none;
+  }
+}
+
+/* A board that is read-only on the free plan (spec §17.8). */
+.readOnlyBadge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(51, 59, 97, 0.1);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Old boards the free plan's limit held back (spec §17.6). */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.notice p {
+  flex: 1 1 320px;
+  margin: 0;
+}

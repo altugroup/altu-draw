@@ -1,0 +1,14 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "validate",
+  "cases": [
+    {"name":"jpeg","fn":"validate.isFileRef","input":{"value":{"format":"jpeg","hash":"0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f","height":600,"width":800}},"expected":true},
+    {"name":"png","fn":"validate.isFileRef","input":{"value":{"format":"png","hash":"0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f","height":1,"width":1}},"expected":true},
+    {"name":"upper-case hash","fn":"validate.isFileRef","input":{"value":{"format":"png","hash":"0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F","height":1,"width":1}},"expected":false},
+    {"name":"63 characters","fn":"validate.isFileRef","input":{"value":{"format":"png","hash":"000000000000000000000000000000000000000000000000000000000000000","height":1,"width":1}},"expected":false},
+    {"name":"webp","fn":"validate.isFileRef","input":{"value":{"format":"webp","hash":"0000000000000000000000000000000000000000000000000000000000000000","height":1,"width":1}},"expected":false},
+    {"name":"zero width","fn":"validate.isFileRef","input":{"value":{"format":"png","hash":"0000000000000000000000000000000000000000000000000000000000000000","height":1,"width":0}},"expected":false},
+    {"name":"fractional height","fn":"validate.isFileRef","input":{"value":{"format":"png","hash":"0000000000000000000000000000000000000000000000000000000000000000","height":1.5,"width":1}},"expected":false},
+    {"name":"a string","fn":"validate.isFileRef","input":{"value":"0000000000000000000000000000000000000000000000000000000000000000"},"expected":false}
+  ]
+}

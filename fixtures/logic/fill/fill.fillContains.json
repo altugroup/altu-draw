@@ -1,0 +1,15 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "fill",
+  "cases": [
+    {"name":"circle: on the rim counts","fn":"fill.fillContains","input":{"p":{"x":30,"y":40},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"cx":0,"cy":0,"kind":"circle","r":50},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"circle: outside","fn":"fill.fillContains","input":{"p":{"x":31,"y":40},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"cx":0,"cy":0,"kind":"circle","r":50},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"line: never","fn":"fill.fillContains","input":{"p":{"x":5,"y":0},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":10,"y":0}},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"triangle: under the apex","fn":"fill.fillContains","input":{"p":{"x":0,"y":20},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"h":40,"kind":"triangle","w":60,"x":-30,"y":0},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"triangle: beside the apex","fn":"fill.fillContains","input":{"p":{"x":-25,"y":5},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"h":40,"kind":"triangle","w":60,"x":-30,"y":0},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"right triangle: inside","fn":"fill.fillContains","input":{"p":{"x":10,"y":25},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"rightTriangle","x0":0,"x1":50,"y0":0,"y1":30},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"right triangle: beyond the hypotenuse","fn":"fill.fillContains","input":{"p":{"x":40,"y":5},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"rightTriangle","x0":0,"x1":50,"y0":0,"y1":30},"id":"s","opacity":1,"width":2}},"expected":false},
+    {"name":"open freehand loop is closed with a straight line","fn":"fill.fillContains","input":{"p":{"x":50,"y":50},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":100,"y":0},{"x":100,"y":100},{"x":0,"y":100},{"x":20,"y":0}]},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"figure eight lobe","fn":"fill.fillContains","input":{"p":{"x":8,"y":5},"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":10,"y":10},{"x":10,"y":0},{"x":0,"y":10},{"x":0,"y":0}]},"id":"s","opacity":1,"width":2}},"expected":true}
+  ]
+}

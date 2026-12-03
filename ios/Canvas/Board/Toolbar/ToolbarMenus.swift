@@ -1,0 +1,462 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import CanvasEngine
+import CanvasRender
+import GameController
+import SwiftUI
+
+/// The shape dropdown's list (§14.2 item 6, §14.8).
+struct ShapeMenu: View {
+    @ObservedObject var session: BoardSession
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ToolbarMetrics.panelGap) {
+            ForEach(ShapeChoice.allCases, id: \.self) { shape in
+                ShapeOption(session: session, shape: shape)
+            }
+        }
+        .fixedSize()
+        .modifier(PanelLook(minWidth: ToolbarMetrics.panelMinWidth, probe: "shape-menu"))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Shape")
+        .accessibilityIdentifier("shape-menu")
+    }
+}
+
+/// One row of the shape dropdown; the rows are as wide as the widest.
+private struct ShapeOption: View {
+    @ObservedObject var session: BoardSession
+    let shape: ShapeChoice
+
+    var body: some View {
+        let current = session.ui.shape == shape
+        let identifier = "shape-option-\(shape.rawValue)"
+        let weight = current ? ToolbarMetrics.weight : ToolbarMetrics.optionWeight
+        LookProbe.note(identifier, [
+            "paddingX": ToolbarMetrics.optionPaddingX, "paddingY": ToolbarMetrics.optionPaddingY, "gap": ToolbarMetrics.optionGap,
+            "font": ToolbarMetrics.triggerFont, "weight": weight, "key": session.ui.hints ? shape.keyName : "",
+            "iconSize": ToolbarMetrics.shapeIcon,
+        ])
+        return Button {
+            session.guarded {
+                session.engine.setShape(shape)
+                session.closeMenus()
+            }
+        } label: {
+            HStack(spacing: ToolbarMetrics.optionGap) {
+                ShapeGlyph(shape: shape)
+                Text(shape.title)
+                    .font(.canvas(size: ToolbarMetrics.triggerFont, weight: Font.Weight(css: weight)))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if session.ui.hints { KeyCap(text: shape.keyName, onActive: current, probe: identifier) }
+            }
+            .padding(.horizontal, ToolbarMetrics.optionPaddingX)
+            .padding(.vertical, ToolbarMetrics.optionPaddingY)
+            .frame(
+                minWidth: ToolbarMetrics.panelMinWidth - 2 * (ToolbarMetrics.panelPadding + ToolbarMetrics.border), maxWidth: .infinity,
+                alignment: .leading
+            )
+            .modifier(ControlLook(on: current, radius: Tokens.Radius.md, lift: false, duration: Tokens.Duration.fast, probe: identifier))
+        }
+        .buttonStyle(PlainPress())
+        .accessibilityLabel(shape.title)
+        .accessibilityIdentifier(identifier)
+        .accessibilityAddTraits(current ? .isSelected : [])
+    }
+}
+
+/// The 15-colour palette (§14.2 item 8): 24 px swatches wrapping within
+/// 244 px. Picking a colour keeps it open.
+struct PaletteMenu: View {
+    @ObservedObject var session: BoardSession
+
+    private var columns: Int {
+        Int((ToolbarMetrics.paletteWrap + ToolbarMetrics.paletteGap) / (ToolbarMetrics.paletteSwatch + ToolbarMetrics.paletteGap))
+    }
+
+    var body: some View {
+        let rows = stride(from: 0, to: PALETTE.count, by: columns).map { Array(PALETTE[$0..<min($0 + columns, PALETTE.count)]) }
+        LookProbe.note("palette-menu", [
+            "gap": ToolbarMetrics.paletteGap, "wrap": ToolbarMetrics.paletteWrap, "swatch": ToolbarMetrics.paletteSwatch,
+            "swatchBorder": ToolbarMetrics.paletteSwatchBorder,
+        ])
+        return VStack(alignment: .leading, spacing: ToolbarMetrics.paletteGap) {
+            ForEach(rows, id: \.self) { row in
+                HStack(spacing: ToolbarMetrics.paletteGap) {
+                    ForEach(row, id: \.self) { colour in
+                        Swatch(
+                            colour: colour, active: session.ui.color.lowercased() == colour.lowercased(), size: ToolbarMetrics.paletteSwatch,
+                            border: ToolbarMetrics.paletteSwatchBorder, identifier: "palette-\(colour)"
+                        ) { session.guarded { session.engine.setColor(colour) } }
+                    }
+                }
+            }
+        }
+        .frame(width: ToolbarMetrics.paletteWrap, alignment: .leading)
+        .modifier(PanelLook(padding: ToolbarMetrics.palettePadding, probe: "palette-menu"))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("More colours")
+        .accessibilityIdentifier("palette-menu")
+    }
+}
+
+/// The "⋯" menu (§14.4): the Size, Opacity and Zoom sliders, then the tiles.
+struct MoreMenu: View {
+    @ObservedObject var session: BoardSession
+    /// The widest the panel may be: min(460, window − 96).
+    let maxWidth: CGFloat
+    /// Read-only on the free plan (spec §17.8): Size, Opacity and the tiles
+    /// that change the board (Add photo, Add file, Clear board) are hidden.
+    var readOnly = false
+
+    private var ui: BoardUiState { session.ui }
+    private var engine: BoardEngine { session.engine }
+
+    /// "Shortcuts" is for a hardware keyboard; without one it is hidden,
+    /// as on the web's touch devices.
+    private var hasKeyboard: Bool {
+        #if DEBUG
+        // `-uiTestKeyboard YES`: a simulator does not always report the Mac's keyboard.
+        if UserDefaults.standard.bool(forKey: "uiTestKeyboard") { return true }
+        #endif
+        return GCKeyboard.coalesced != nil
+    }
+
+    /// The tiles in order. "Add photo" and "Add file" are the iPad's own
+    /// (spec/platforms.md): the web takes pictures and PDFs by paste and
+    /// drag only; an iPad also has its photo library and the Files app.
+    private var tiles: [TileSpec] {
+        var list = [
+            TileSpec(icon: .locateFixed, label: "Back to start", identifier: "tile-back-to-start", hint: ui.hints ? "O" : nil) {
+                engine.resetCamera()
+            },
+            TileSpec(icon: .grid3x3, label: "Grid", identifier: "tile-grid", on: ui.grid) { engine.toggleGrid() },
+            TileSpec(icon: .sigma, label: "LaTeX", identifier: "tile-latex", on: ui.latex, tooltip: "Show LaTeX as formulas") {
+                engine.toggleLatex()
+            },
+            TileSpec(
+                icon: .pencilLine, label: "Pencil only", identifier: "tile-pencil-only", on: session.pencil.enabled,
+                tooltip: "Only an Apple Pencil draws — one finger pans the board, two fingers zoom"
+            ) { session.setPencilOnly(!session.pencil.enabled) },
+        ]
+        if hasKeyboard {
+            list.append(TileSpec(icon: .keyboard, label: "Shortcuts", identifier: "tile-shortcuts", on: ui.hints) {
+                session.closeMenus()
+                engine.toggleHints()
+            })
+        }
+        if readOnly { return list }
+        list += [
+            TileSpec(icon: .plus, label: "Add photo", identifier: "tile-add-photo", tooltip: "Add pictures from your photo library") {
+                session.closeMenus()
+                session.presentPhotos()
+            },
+            TileSpec(icon: .folderInput, label: "Add file", identifier: "tile-add-file", tooltip: "Add a picture or a PDF from Files") {
+                session.closeMenus()
+                session.presentFiles()
+            },
+            TileSpec(icon: .trash2, label: "Clear board", identifier: "tile-clear-board", danger: true) {
+                session.closeMenus()
+                session.confirmClear = true
+            },
+        ]
+        return list
+    }
+
+    var body: some View {
+        let tiles = self.tiles
+        let rows = stride(from: 0, to: tiles.count, by: MoreMenu.columns).map { Array(tiles[$0..<min($0 + MoreMenu.columns, tiles.count)]) }
+        LookProbe.note("more-menu", ["gap": ToolbarMetrics.moreGap, "columns": MoreMenu.columns, "tiles": tiles.map(\.label)])
+        return VStack(spacing: ToolbarMetrics.moreGap) {
+            if !readOnly {
+                SliderRow(
+                    label: "Size", name: "Brush size", identifier: "more-size", value: jsNumberString(ui.size), hint: ui.hints ? "⌥ scroll" : nil,
+                    position: Binding(get: { ui.size }, set: { next in session.guarded { engine.setSize(next) } }),
+                    range: SIZE.min...SIZE.max, step: SIZE.step
+                ) { editing in engine.setSliderPreview(editing) }
+                SliderRow(
+                    label: "Opacity", name: "Brush opacity", identifier: "more-opacity", value: "\(Int((ui.opacity * 100).rounded()))%",
+                    position: Binding(
+                        get: { (ui.opacity * 100).rounded() }, set: { next in session.guarded { engine.setOpacity(next / 100) } }
+                    ),
+                    range: (OPACITY.min * 100)...(OPACITY.max * 100), step: OPACITY.step * 100
+                ) { editing in engine.setSliderPreview(editing) }
+            }
+            SliderRow(
+                label: "Zoom", name: "Board zoom", identifier: "more-zoom", value: formatZoom(ui.zoom),
+                position: Binding(
+                    get: { zoomToSlider(ui.zoom) }, set: { next in session.guarded { engine.zoomAtCenter(sliderToZoom(next)) } }
+                ),
+                range: ZOOM_SLIDER.min...ZOOM_SLIDER.max, step: ZOOM_SLIDER.step
+            ) { _ in }
+
+            // Three to a row; the tiles of a row are as tall as its tallest
+            // (a CSS grid row), and a short last row keeps the column width.
+            VStack(spacing: ToolbarMetrics.tileGap) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    HStack(spacing: ToolbarMetrics.tileGap) {
+                        ForEach(row, id: \.identifier) { tile in
+                            Tile(spec: tile) { session.guarded(tile.action) }
+                        }
+                        ForEach(0..<(MoreMenu.columns - row.count), id: \.self) { _ in
+                            Color.clear.frame(maxWidth: .infinity).frame(height: 1).accessibilityHidden(true)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .modifier(PanelLook(
+            padding: ToolbarMetrics.morePadding, width: min(ToolbarMetrics.moreWidth, maxWidth), probe: "more-menu"
+        ))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("More tools")
+        .accessibilityIdentifier("more-menu")
+    }
+
+    private static let columns = 3
+}
+
+private struct SliderRow: View {
+    let label: String
+    let name: String
+    let identifier: String
+    let value: String
+    var hint: String?
+    @Binding var position: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    let onEditing: (Bool) -> Void
+
+    var body: some View {
+        LookProbe.note("\(identifier)-row", [
+            "border": Tokens.Color.panelBorder.css, "borderWidth": ToolbarMetrics.border, "radius": Tokens.Radius.control,
+            "minHeight": ToolbarMetrics.sliderRowMinHeight, "paddingX": ToolbarMetrics.sliderRowPaddingX,
+            "paddingY": ToolbarMetrics.sliderRowPaddingY, "gap": ToolbarMetrics.sliderRowGap, "font": ToolbarMetrics.sliderFont,
+            "weight": ToolbarMetrics.weight, "text": Tokens.Color.panelTextStrong.css, "labelEm": ToolbarMetrics.sliderLabelEm,
+            "labelOpacity": ToolbarMetrics.sliderLabelOpacity, "valueWidth": ToolbarMetrics.sliderValueWidth, "valueAlign": "center",
+            "figures": "tabular", "accent": Tokens.Color.accentBase.css, "hint": hint ?? "", "name": name,
+        ])
+        return HStack(spacing: ToolbarMetrics.sliderRowGap) {
+            Text(label)
+                .opacity(ToolbarMetrics.sliderLabelOpacity)
+                .frame(width: ToolbarMetrics.sliderLabelEm * ToolbarMetrics.sliderFont, alignment: .leading)
+                // An element the size of the column, not of the word.
+                .contentShape(.accessibility, Rectangle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(label)
+                .accessibilityIdentifier("\(identifier)-label")
+            Slider(value: $position, in: range, step: step, onEditingChanged: onEditing)
+                .tint(Color(Tokens.Color.accentBase))
+                .accessibilityLabel(name)
+                .accessibilityIdentifier(identifier)
+            Text(value)
+                .monospacedDigit()
+                .multilineTextAlignment(.center)
+                .frame(width: ToolbarMetrics.sliderValueWidth, alignment: .center)
+                .contentShape(.accessibility, Rectangle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(value)
+                .accessibilityIdentifier("\(identifier)-value")
+            if let hint {
+                KeyCap(text: hint, probe: "\(identifier)-row", spoken: true)
+                    .accessibilityLabel(hint)
+                    .accessibilityIdentifier("\(identifier)-hint")
+            }
+        }
+        .font(.canvas(size: ToolbarMetrics.sliderFont, weight: Font.Weight(css: ToolbarMetrics.weight)))
+        .foregroundStyle(Color(Tokens.Color.panelTextStrong))
+        .padding(.horizontal, ToolbarMetrics.sliderRowPaddingX + ToolbarMetrics.border)
+        .padding(.vertical, ToolbarMetrics.sliderRowPaddingY + ToolbarMetrics.border)
+        .frame(minHeight: ToolbarMetrics.sliderRowMinHeight)
+        .overlay(
+            RoundedRectangle(cornerRadius: Tokens.Radius.control).strokeBorder(Color(Tokens.Color.panelBorder), lineWidth: ToolbarMetrics.border)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("\(identifier)-row")
+    }
+}
+
+/// What a tile of the "⋯" menu shows and does.
+private struct TileSpec {
+    let icon: CanvasIcon
+    let label: String
+    let identifier: String
+    var on: Bool?
+    var hint: String?
+    var tooltip: String?
+    var danger = false
+    let action: () -> Void
+}
+
+/// A tile: an 18 px icon above a caption and, with hints on, its key.
+private struct Tile: View {
+    let spec: TileSpec
+    let action: () -> Void
+
+    var body: some View {
+        LookProbe.note(spec.identifier, [
+            "icon": spec.icon.rawValue, "iconSize": Tokens.Size.icon, "tooltip": spec.tooltip ?? spec.label, "key": spec.hint ?? "",
+            "minHeight": ToolbarMetrics.tileHeight, "paddingX": ToolbarMetrics.tilePaddingX, "paddingY": ToolbarMetrics.tilePaddingY,
+            "font": ToolbarMetrics.tileFont, "weight": ToolbarMetrics.weight, "danger": spec.danger,
+            "hoverFill": (spec.danger ? ToolbarMetrics.dangerHover : Tokens.Color.panelHover).css,
+            "hoverText": (spec.danger ? Tokens.Color.statusDangerText : Tokens.Color.panelTextStrong).css,
+        ])
+        return Button(action: action) {
+            VStack(spacing: ToolbarMetrics.tileGap) {
+                IconGlyph(icon: spec.icon)
+                Text(spec.label)
+                    .font(.canvas(size: ToolbarMetrics.tileFont, weight: Font.Weight(css: ToolbarMetrics.weight)))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if let hint = spec.hint { KeyCap(text: hint, probe: spec.identifier) }
+            }
+            .padding(.vertical, ToolbarMetrics.tilePaddingY)
+            .padding(.horizontal, ToolbarMetrics.tilePaddingX)
+            .frame(maxWidth: .infinity, minHeight: ToolbarMetrics.tileHeight, maxHeight: .infinity)
+            .modifier(ControlLook(
+                on: spec.on == true,
+                hoverFill: spec.danger ? ToolbarMetrics.dangerHover : Tokens.Color.panelHover,
+                hoverText: spec.danger ? Tokens.Color.statusDangerText : Tokens.Color.panelTextStrong,
+                restFill: Tokens.Color.panelInset,
+                probe: spec.identifier
+            ))
+        }
+        .buttonStyle(PlainPress())
+        .accessibilityLabel(spec.label)
+        .accessibilityIdentifier(spec.identifier)
+        .accessibilityValue(spec.on.map { $0 ? "on" : "off" } ?? "")
+        .accessibilityHint(spec.tooltip ?? "")
+    }
+}
+
+/// The sticker drawer (§14.5): save the selection, or place a saved one.
+/// The twin of web/src/app/_components/StickerPanel.tsx.
+struct StickerMenu: View {
+    @ObservedObject var session: BoardSession
+
+    private var canSave: Bool { !session.ui.selection.isEmpty }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { session.guarded { session.saveSelectionAsSticker() } } label: {
+                HStack(spacing: 6) {
+                    IconGlyph(icon: .plus, size: 14)
+                    Text("Save selection as sticker").font(.canvas(size: 0.78 * 16, weight: .semibold))
+                }
+                .foregroundStyle(Color(canSave ? Tokens.Color.white : Tokens.Color.panelTextDisabled))
+                .frame(maxWidth: .infinity, minHeight: 34)
+                .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color(canSave ? Tokens.Color.accentBase : Tokens.Color.panelInset)))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PlainPress())
+            .disabled(!canSave)
+            .accessibilityIdentifier("sticker-save")
+            .accessibilityHint(canSave ? "Save the selection as a sticker" : "Select part of the board first (V)")
+
+            if session.stickerList.isEmpty {
+                Text("No stickers yet. Select part of the board with the Select tool and save it here.")
+                    .font(.canvas(size: 0.74 * 16))
+                    .lineSpacing(0.74 * 16 * 0.2)
+                    .foregroundStyle(Color(Tokens.Color.panelTextMuted))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("sticker-empty")
+            } else {
+                Text("Press a sticker's number on the board to place it at the pointer.")
+                    .font(.canvas(size: 0.7 * 16))
+                    .lineSpacing(0.7 * 16 * 0.2)
+                    .foregroundStyle(Color(Tokens.Color.panelTextMuted))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("sticker-hint")
+                ScrollView {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
+                        ForEach(session.stickerList, id: \.id) { sticker in
+                            StickerTile(session: session, sticker: sticker)
+                        }
+                    }
+                    .padding(.top, 6)
+                    .padding(.trailing, 6)
+                }
+                .frame(maxHeight: 320)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .modifier(PanelLook(padding: ToolbarMetrics.morePadding, width: ToolbarMetrics.moreWidth, probe: "sticker-drawer"))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Stickers")
+        .accessibilityIdentifier("sticker-drawer")
+    }
+}
+
+/// One sticker: its number, a picture of it on black, and its delete button.
+private struct StickerTile: View {
+    @ObservedObject var session: BoardSession
+    let sticker: Sticker
+
+    var body: some View {
+        Button { session.guarded { session.placeFromDrawer(sticker) } } label: {
+            ZStack(alignment: .topLeading) {
+                StickerThumbnail(sticker: sticker, images: session.images)
+                    .padding(4)
+                Text("\(sticker.number)")
+                    .font(.canvas(size: 0.68 * 16, weight: .bold))
+                    .foregroundStyle(Color(Tokens.Color.white))
+                    .padding(.horizontal, 5)
+                    .frame(minWidth: 18, minHeight: 18)
+                    .background(Capsule().fill(Color(Tokens.Color.accentBase)))
+                    .padding(4)
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: Tokens.Radius.control)
+                    .fill(Color(Tokens.Color.black))
+                    .strokeBorder(Color(Tokens.Color.panelBorder), lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainPress())
+        .accessibilityLabel("Place sticker \(sticker.number) on the board")
+        .accessibilityIdentifier("sticker-place-\(sticker.number)")
+        .overlay(alignment: .topTrailing) {
+            // Always shown: there is no hover on a touch screen.
+            Button { session.guarded { session.stickers.remove(sticker.id) } } label: {
+                IconGlyph(icon: .x, size: 12)
+                    .foregroundStyle(Color(Tokens.Color.panelText))
+                    .frame(width: 20, height: 20)
+                    .background(Circle().fill(Color(Tokens.Color.panelBackground)).strokeBorder(Color(Tokens.Color.panelBorder), lineWidth: 1))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(PlainPress())
+            .offset(x: 5, y: -5)
+            .accessibilityLabel("Delete sticker")
+            .accessibilityIdentifier("sticker-delete-\(sticker.number)")
+        }
+    }
+}
+
+/// A sticker's content fitted into its tile (the web's `BoardThumbnail`).
+private struct StickerThumbnail: View {
+    let sticker: Sticker
+    let images: ImageStore
+
+    var body: some View {
+        GeometryReader { proxy in
+            if let picture = Self.render(sticker, images, side: min(proxy.size.width, proxy.size.height)) {
+                Image(decorative: picture, scale: UIScreen.main.scale).resizable().frame(width: proxy.size.width, height: proxy.size.height)
+            }
+        }
+    }
+
+    static func render(_ sticker: Sticker, _ images: ImageStore, side: Double) -> CGImage? {
+        guard side > 0, let bounds = contentBounds(sticker.content) else { return nil }
+        let dpr = Double(UIScreen.main.scale)
+        let viewport = Viewport(dpr: dpr, height: side, width: side)
+        let camera = fitRect(bounds, side, side, THUMBNAIL_MARGIN, THUMBNAIL_MAX_ZOOM)
+        let board = Board(images: sticker.images, strokes: sticker.strokes, texts: sticker.texts)
+        guard let surface = BoardRenderer(images: images).renderFlat(BoardScene(board: board, camera: camera, grid: false, viewport: viewport))
+        else { return nil }
+        TextBoxPainter().draw(sticker.texts, camera: camera, dpr: dpr, in: surface.context, height: surface.height) { layoutTextBox($0) }
+        return surface.makeImage()
+    }
+}

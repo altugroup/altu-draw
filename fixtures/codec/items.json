@@ -1,0 +1,1114 @@
+{
+ "about": "spec/board-format.md §6. `hex` is the item's `kind, length, payload`; decoding it with the item's id gives `decoded`; encoding `item` or `decoded` gives `hex`.",
+ "items": [
+  {
+   "name": "a dot",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "opacity": 1,
+     "width": 1.5,
+     "id": "1111111111111111",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       }
+      ]
+     },
+     "precision": 3
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "01080000c86006010000",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       }
+      ]
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": 3,
+     "width": 1.5
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "freehand, values between grid steps",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "opacity": 1,
+     "width": 1.5,
+     "id": "1111111111111111",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 10.03,
+        "y": -4.96
+       },
+       {
+        "x": 10.9,
+        "y": -4.1
+       },
+       {
+        "x": 12.0625,
+        "y": -3.0625
+       },
+       {
+        "x": 11.9375,
+        "y": -3.1875
+       },
+       {
+        "x": 300.5,
+        "y": 200.25
+       }
+      ]
+     },
+     "precision": 3
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "01130000c8600605a0014f0e0e141201018824b619",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 10,
+        "y": -5
+       },
+       {
+        "x": 10.875,
+        "y": -4.125
+       },
+       {
+        "x": 12.125,
+        "y": -3
+       },
+       {
+        "x": 12,
+        "y": -3.125
+       },
+       {
+        "x": 300.5,
+        "y": 200.25
+       }
+      ]
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": 3,
+     "width": 1.5
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "neon, filled, custom colours, half opacity",
+   "item": {
+    "d": {
+     "brush": "neon",
+     "color": "#ff0066",
+     "opacity": 0.5,
+     "width": 12,
+     "id": "2222222222222222",
+     "fill": "#12345678",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 1,
+        "y": 1
+       },
+       {
+        "x": 2,
+        "y": 1
+       },
+       {
+        "x": 2,
+        "y": 2
+       },
+       {
+        "x": 1,
+        "y": 1.1
+       }
+      ]
+     },
+     "precision": 5
+    },
+    "id": "2222222222222222",
+    "k": "stroke"
+   },
+   "hex": "011818ffff0066ffff123456786480060a044040400000403f39",
+   "decoded": {
+    "d": {
+     "brush": "neon",
+     "color": "#ff0066",
+     "fill": "#12345678",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 1,
+        "y": 1
+       },
+       {
+        "x": 2,
+        "y": 1
+       },
+       {
+        "x": 2,
+        "y": 2
+       },
+       {
+        "x": 1,
+        "y": 1.09375
+       }
+      ]
+     },
+     "id": "2222222222222222",
+     "opacity": 0.5,
+     "precision": 5,
+     "width": 12
+    },
+    "id": "2222222222222222",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "drawn at 1024x",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#f5c542",
+     "opacity": 1,
+     "width": 1,
+     "id": "1111111111111111",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 40.09814453125,
+        "y": -19.70703125
+       },
+       {
+        "x": 40.0989,
+        "y": -19.7064
+       },
+       {
+        "x": 40.1001,
+        "y": -19.7059
+       }
+      ]
+     },
+     "precision": 13
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "01100008c8401a03c88c28bfda130c0a1408",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#f5c542",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 40.09814453125,
+        "y": -19.70703125
+       },
+       {
+        "x": 40.098876953125,
+        "y": -19.7064208984375
+       },
+       {
+        "x": 40.10009765625,
+        "y": -19.7059326171875
+       }
+      ]
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": 13,
+     "width": 1
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "drawn at 0.001x",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "opacity": 1,
+     "width": 600,
+     "id": "1111111111111111",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": -310200,
+        "y": -400
+       },
+       {
+        "x": -309450,
+        "y": 110
+       },
+       {
+        "x": -308700.5,
+        "y": 700
+       }
+      ]
+     },
+     "precision": -6
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "010f0000c880ac020b03dd4b0b18101812",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": -310208,
+        "y": -384
+       },
+       {
+        "x": -309440,
+        "y": 128
+       },
+       {
+        "x": -308672,
+        "y": 704
+       }
+      ]
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": -6,
+     "width": 600
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "far away: precision lowered to fit",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "opacity": 1,
+     "width": 1.5,
+     "id": "1111111111111111",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 987654321000,
+        "y": -123456789000
+       },
+       {
+        "x": 987654321000.01,
+        "y": -123456789000.01
+       }
+      ]
+     },
+     "precision": 13
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "01170000c86014028080edbce4f4cb03ffffc0c6ccbe391413",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 987654321000,
+        "y": -123456789000
+       },
+       {
+        "x": 987654321000.0098,
+        "y": -123456789000.00977
+       }
+      ]
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": 10,
+     "width": 1.5
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "no precision: inferred from the point spacing",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "opacity": 1,
+     "width": 1.5,
+     "id": "1111111111111111",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 5.2,
+        "y": 7.1
+       },
+       {
+        "x": 5.58,
+        "y": 7.3
+       },
+       {
+        "x": 5.96,
+        "y": 7.7
+       }
+      ]
+     }
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "010e0000c8600a03cc02c6031a0e1818",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 5.1875,
+        "y": 7.09375
+       },
+       {
+        "x": 5.59375,
+        "y": 7.3125
+       },
+       {
+        "x": 5.96875,
+        "y": 7.6875
+       }
+      ]
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": 5,
+     "width": 1.5
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "line",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "opacity": 1,
+     "width": 2.7182818284590455,
+     "id": "1111111111111111",
+     "geometry": {
+      "from": {
+       "x": -50,
+       "y": -50
+      },
+      "kind": "line",
+      "to": {
+       "x": 50.3,
+       "y": 49.7
+      }
+     },
+     "precision": 3
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "01150100c8006a57148b0abf0540069f069f06c40cbc0c",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "geometry": {
+      "from": {
+       "x": -50,
+       "y": -50
+      },
+      "kind": "line",
+      "to": {
+       "x": 50.25,
+       "y": 49.75
+      }
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": 3,
+     "width": 2.7182818284590455
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "square",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "opacity": 1,
+     "width": 1.5,
+     "id": "1111111111111111",
+     "fill": "#2563eb",
+     "geometry": {
+      "kind": "square",
+      "side": 61.3,
+      "x": 210.05,
+      "y": 40.95
+     },
+     "precision": 4
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "010c12000dc86008c2349e0ad507",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "fill": "#2563eb",
+     "geometry": {
+      "kind": "square",
+      "side": 61.3125,
+      "x": 210.0625,
+      "y": 40.9375
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": 4,
+     "width": 1.5
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "circle",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#00a6a6",
+     "opacity": 1,
+     "width": 2.5,
+     "id": "1111111111111111",
+     "geometry": {
+      "cx": 960.2,
+      "cy": 300.7,
+      "kind": "circle",
+      "r": 70.33
+     },
+     "precision": 3
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "010c0304c8a001068478cc25b304",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#00a6a6",
+     "geometry": {
+      "cx": 960.25,
+      "cy": 300.75,
+      "kind": "circle",
+      "r": 70.375
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": 3,
+     "width": 2.5
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "circle smaller than a grid step",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "opacity": 1,
+     "width": 1.5,
+     "id": "1111111111111111",
+     "geometry": {
+      "cx": 0,
+      "cy": 0,
+      "kind": "circle",
+      "r": 0.01
+     },
+     "precision": 3
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "01080300c86006000001",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "geometry": {
+      "cx": 0,
+      "cy": 0,
+      "kind": "circle",
+      "r": 0.125
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": 3,
+     "width": 1.5
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "triangle",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "opacity": 1,
+     "width": 1.5,
+     "id": "1111111111111111",
+     "fill": "#FFDE59",
+     "geometry": {
+      "h": 55,
+      "kind": "triangle",
+      "w": 60,
+      "x": 170,
+      "y": 850
+     },
+     "precision": 3
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "010e140002c86006a015a06ae003b803",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "fill": "#FFDE59",
+     "geometry": {
+      "h": 55,
+      "kind": "triangle",
+      "w": 60,
+      "x": 170,
+      "y": 850
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": 3,
+     "width": 1.5
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "right triangle, dragged up and left",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "opacity": 1,
+     "width": 1.5,
+     "id": "1111111111111111",
+     "geometry": {
+      "kind": "rightTriangle",
+      "x0": 145,
+      "x1": 75,
+      "y0": 115,
+      "y1": 65
+     },
+     "precision": 3
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "010d0500c860069012b00edf089f06",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "geometry": {
+      "kind": "rightTriangle",
+      "x0": 145,
+      "x1": 75,
+      "y0": 115,
+      "y1": 65
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": 3,
+     "width": 1.5
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "snapped rectangle (closed polygon)",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#7ac943",
+     "opacity": 1,
+     "width": 3,
+     "id": "1111111111111111",
+     "geometry": {
+      "kind": "polygon",
+      "points": [
+       {
+        "x": 880.4,
+        "y": 600.9
+       },
+       {
+        "x": 1060.1,
+        "y": 630.2
+       },
+       {
+        "x": 1044.6,
+        "y": 720.3
+       },
+       {
+        "x": 864.9,
+        "y": 691
+       },
+       {
+        "x": 880.4,
+        "y": 600.9
+       }
+      ]
+     },
+     "precision": 3
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "011b060ac8c0010605866e8e4bbc16d603f701a00bbb16d303f801a10b",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#7ac943",
+     "geometry": {
+      "kind": "polygon",
+      "points": [
+       {
+        "x": 880.375,
+        "y": 600.875
+       },
+       {
+        "x": 1060.125,
+        "y": 630.25
+       },
+       {
+        "x": 1044.625,
+        "y": 720.25
+       },
+       {
+        "x": 864.875,
+        "y": 691
+       },
+       {
+        "x": 880.375,
+        "y": 600.875
+       }
+      ]
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": 3,
+     "width": 3
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "opacity 5%, hairline width",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "opacity": 0.05,
+     "width": 1e-7,
+     "id": "1111111111111111",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 1,
+        "y": 2
+       }
+      ]
+     },
+     "precision": 3
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   },
+   "hex": "011000000a0048afbc9af2d77a3e06011020",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 1,
+        "y": 2
+       }
+      ]
+     },
+     "id": "1111111111111111",
+     "opacity": 0.05,
+     "precision": 3,
+     "width": 1e-7
+    },
+    "id": "1111111111111111",
+    "k": "stroke"
+   }
+  },
+  {
+   "name": "stroke with bytes appended by a newer version",
+   "item": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "opacity": 1,
+     "width": 1.5,
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 1,
+        "y": 2
+       }
+      ]
+     },
+     "id": "1111111111111111",
+     "precision": 3
+    },
+    "id": "1111111111111111",
+    "k": "stroke",
+    "extra": "deadbeef"
+   },
+   "hex": "010c0000c86006011020deadbeef",
+   "decoded": {
+    "d": {
+     "brush": "pen",
+     "color": "#ffffff",
+     "geometry": {
+      "kind": "freehand",
+      "points": [
+       {
+        "x": 1,
+        "y": 2
+       }
+      ]
+     },
+     "id": "1111111111111111",
+     "opacity": 1,
+     "precision": 3,
+     "width": 1.5
+    },
+    "id": "1111111111111111",
+    "k": "stroke",
+    "extra": "deadbeef"
+   }
+  },
+  {
+   "name": "text",
+   "item": {
+    "d": {
+     "color": "#ffffff",
+     "fontSize": 18,
+     "height": 80,
+     "id": "2222222222222222",
+     "text": "Plain text",
+     "width": 260,
+     "x": 40,
+     "y": 40
+    },
+    "id": "2222222222222222",
+    "k": "text"
+   },
+   "hex": "023400000000000000444000000000000044400000000000407040000000000000544000000000000032400a506c61696e2074657874",
+   "decoded": {
+    "d": {
+     "color": "#ffffff",
+     "fontSize": 18,
+     "height": 80,
+     "id": "2222222222222222",
+     "text": "Plain text",
+     "width": 260,
+     "x": 40,
+     "y": 40
+    },
+    "id": "2222222222222222",
+    "k": "text"
+   }
+  },
+  {
+   "name": "text with LaTeX, a newline and several scripts",
+   "item": {
+    "d": {
+     "color": "#66bfbf",
+     "fontSize": 24,
+     "height": 110,
+     "id": "2222222222222222",
+     "text": "$$\\int_0^\\infty e^{-x^2}\\,dx$$\nRäksmörgås 日本語 🎨 é",
+     "width": 380.5,
+     "x": -400.125,
+     "y": 160.1
+    },
+    "id": "2222222222222222",
+    "k": "text"
+   },
+   "hex": "02690500000000000279c033333333330364400000000000c877400000000000805b4000000000000038403f24245c696e745f305e5c696e66747920655e7b2d785e327d5c2c647824240a52c3a46b736dc3b67267c3a57320e697a5e69cace8aa9e20f09f8ea82065cc81",
+   "decoded": {
+    "d": {
+     "color": "#66bfbf",
+     "fontSize": 24,
+     "height": 110,
+     "id": "2222222222222222",
+     "text": "$$\\int_0^\\infty e^{-x^2}\\,dx$$\nRäksmörgås 日本語 🎨 é",
+     "width": 380.5,
+     "x": -400.125,
+     "y": 160.1
+    },
+    "id": "2222222222222222",
+    "k": "text"
+   }
+  },
+  {
+   "name": "empty text, custom colour, negative zero x",
+   "item": {
+    "d": {
+     "color": "#8a2be2",
+     "fontSize": 0.017578125,
+     "height": 0,
+     "id": "2222222222222222",
+     "text": "",
+     "width": 0,
+     "x": 0,
+     "y": 1e+300
+    },
+    "id": "2222222222222222",
+    "k": "text"
+   },
+   "hex": "022eff8a2be2ff00000000000000009c7500883ce4377e00000000000000000000000000000000000000000000923f00",
+   "decoded": {
+    "d": {
+     "color": "#8a2be2",
+     "fontSize": 0.017578125,
+     "height": 0,
+     "id": "2222222222222222",
+     "text": "",
+     "width": 0,
+     "x": 0,
+     "y": 1e+300
+    },
+    "id": "2222222222222222",
+    "k": "text"
+   }
+  },
+  {
+   "name": "text starting with a byte order mark",
+   "item": {
+    "d": {
+     "color": "#ffffff",
+     "fontSize": 18,
+     "height": 80,
+     "id": "2222222222222222",
+     "text": "﻿starts with U+FEFF, has a NUL \u0000",
+     "width": 260,
+     "x": 0,
+     "y": 0
+    },
+    "id": "2222222222222222",
+    "k": "text"
+   },
+   "hex": "024c000000000000000000000000000000000000000000004070400000000000005440000000000000324022efbbbf737461727473207769746820552b464546462c206861732061204e554c2000",
+   "decoded": {
+    "d": {
+     "color": "#ffffff",
+     "fontSize": 18,
+     "height": 80,
+     "id": "2222222222222222",
+     "text": "﻿starts with U+FEFF, has a NUL \u0000",
+     "width": 260,
+     "x": 0,
+     "y": 0
+    },
+    "id": "2222222222222222",
+    "k": "text"
+   }
+  },
+  {
+   "name": "image behind the ink",
+   "item": {
+    "d": {
+     "file": {
+      "format": "jpeg",
+      "hash": "3a07e9fa34ae22a164db2c4592a9c14706aa843613c0fa6572176950883e0633",
+      "height": 64,
+      "width": 96
+     },
+     "height": 160,
+     "id": "3333333333333333",
+     "layer": "behind",
+     "order": 1.25,
+     "width": 240,
+     "x": 300,
+     "y": 420
+    },
+    "id": "3333333333333333",
+    "k": "image"
+   },
+   "hex": "034c00003a07e9fa34ae22a164db2c4592a9c14706aa843613c0fa6572176950883e063360400000000000c072400000000000407a400000000000006e400000000000006440000000000000f43f",
+   "decoded": {
+    "d": {
+     "file": {
+      "format": "jpeg",
+      "hash": "3a07e9fa34ae22a164db2c4592a9c14706aa843613c0fa6572176950883e0633",
+      "height": 64,
+      "width": 96
+     },
+     "height": 160,
+     "id": "3333333333333333",
+     "layer": "behind",
+     "order": 1.25,
+     "width": 240,
+     "x": 300,
+     "y": 420
+    },
+    "id": "3333333333333333",
+    "k": "image"
+   }
+  },
+  {
+   "name": "image in front, PNG, fractional order",
+   "item": {
+    "d": {
+     "file": {
+      "format": "png",
+      "hash": "909033c80e74508fb90f80bc893c5df9a3280a23893aa3cba724a2d75e938e1f",
+      "height": 1600,
+      "width": 1131
+     },
+     "height": 0.05,
+     "id": "3333333333333333",
+     "layer": "front",
+     "order": -123456789.125,
+     "width": 0.05,
+     "x": 40.4,
+     "y": -19.6
+    },
+    "id": "3333333333333333",
+    "k": "image"
+   },
+   "hex": "034e0101909033c80e74508fb90f80bc893c5df9a3280a23893aa3cba724a2d75e938e1feb08c00c33333333333344409a999999999933c09a9999999999a93f9a9999999999a93f00008054346f9dc1",
+   "decoded": {
+    "d": {
+     "file": {
+      "format": "png",
+      "hash": "909033c80e74508fb90f80bc893c5df9a3280a23893aa3cba724a2d75e938e1f",
+      "height": 1600,
+      "width": 1131
+     },
+     "height": 0.05,
+     "id": "3333333333333333",
+     "layer": "front",
+     "order": -123456789.125,
+     "width": 0.05,
+     "x": 40.4,
+     "y": -19.6
+    },
+    "id": "3333333333333333",
+    "k": "image"
+   }
+  },
+  {
+   "name": "an item kind from a newer version",
+   "item": {
+    "id": "3333333333333333",
+    "k": "unknown",
+    "kind": 4,
+    "raw": "0102030405"
+   },
+   "hex": "04050102030405",
+   "decoded": {
+    "id": "3333333333333333",
+    "k": "unknown",
+    "kind": 4,
+    "raw": "0102030405"
+   }
+  },
+  {
+   "name": "an unknown kind with an empty payload",
+   "item": {
+    "id": "3333333333333333",
+    "k": "unknown",
+    "kind": 300,
+    "raw": ""
+   },
+   "hex": "ac0200",
+   "decoded": {
+    "id": "3333333333333333",
+    "k": "unknown",
+    "kind": 300,
+    "raw": ""
+   }
+  }
+ ]
+}

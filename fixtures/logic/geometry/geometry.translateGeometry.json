@@ -1,0 +1,16 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "geometry",
+  "cases": [
+    {"name":"freehand","fn":"geometry.translateGeometry","input":{"dx":12.5,"dy":-7.25,"geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":10,"y":5},{"x":20,"y":-5},{"x":30,"y":10}]}},"expected":{"kind":"freehand","points":[{"x":12.5,"y":-7.25},{"x":22.5,"y":-2.25},{"x":32.5,"y":-12.25},{"x":42.5,"y":2.75}]}},
+    {"name":"freehand dot","fn":"geometry.translateGeometry","input":{"dx":12.5,"dy":-7.25,"geometry":{"kind":"freehand","points":[{"x":7,"y":-3}]}},"expected":{"kind":"freehand","points":[{"x":19.5,"y":-10.25}]}},
+    {"name":"line","fn":"geometry.translateGeometry","input":{"dx":12.5,"dy":-7.25,"geometry":{"from":{"x":-10,"y":-10},"kind":"line","to":{"x":30,"y":20}}},"expected":{"from":{"x":2.5,"y":-17.25},"kind":"line","to":{"x":42.5,"y":12.75}}},
+    {"name":"square","fn":"geometry.translateGeometry","input":{"dx":12.5,"dy":-7.25,"geometry":{"kind":"square","side":40,"x":5,"y":5}},"expected":{"kind":"square","side":40,"x":17.5,"y":-2.25}},
+    {"name":"circle","fn":"geometry.translateGeometry","input":{"dx":12.5,"dy":-7.25,"geometry":{"cx":10,"cy":-20,"kind":"circle","r":25}},"expected":{"cx":22.5,"cy":-27.25,"kind":"circle","r":25}},
+    {"name":"triangle","fn":"geometry.translateGeometry","input":{"dx":12.5,"dy":-7.25,"geometry":{"h":40,"kind":"triangle","w":60,"x":-30,"y":-30}},"expected":{"h":40,"kind":"triangle","w":60,"x":-17.5,"y":-37.25}},
+    {"name":"rightTriangle","fn":"geometry.translateGeometry","input":{"dx":12.5,"dy":-7.25,"geometry":{"kind":"rightTriangle","x0":0,"x1":50,"y0":0,"y1":30}},"expected":{"kind":"rightTriangle","x0":12.5,"x1":62.5,"y0":-7.25,"y1":22.75}},
+    {"name":"rightTriangle flipped","fn":"geometry.translateGeometry","input":{"dx":12.5,"dy":-7.25,"geometry":{"kind":"rightTriangle","x0":50,"x1":0,"y0":30,"y1":0}},"expected":{"kind":"rightTriangle","x0":62.5,"x1":12.5,"y0":22.75,"y1":-7.25}},
+    {"name":"polygon","fn":"geometry.translateGeometry","input":{"dx":12.5,"dy":-7.25,"geometry":{"kind":"polygon","points":[{"x":0,"y":0},{"x":40,"y":0},{"x":40,"y":30},{"x":0,"y":30},{"x":0,"y":0}]}},"expected":{"kind":"polygon","points":[{"x":12.5,"y":-7.25},{"x":52.5,"y":-7.25},{"x":52.5,"y":22.75},{"x":12.5,"y":22.75},{"x":12.5,"y":-7.25}]}},
+    {"name":"zero move","fn":"geometry.translateGeometry","input":{"dx":0,"dy":0,"geometry":{"kind":"square","side":3,"x":1,"y":2}},"expected":{"kind":"square","side":3,"x":1,"y":2}}
+  ]
+}

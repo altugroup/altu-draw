@@ -1,0 +1,13 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "hitTest",
+  "cases": [
+    {"name":"a dot","fn":"hitTest.isClickArtifact","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":5,"y":5}]},"id":"s","opacity":1,"width":2},"zoomWhenDrawn":1},"expected":true},
+    {"name":"exactly 8 × 8 px","fn":"hitTest.isClickArtifact","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":8,"y":8}]},"id":"s","opacity":1,"width":2},"zoomWhenDrawn":1},"expected":true},
+    {"name":"8.125 px wide","fn":"hitTest.isClickArtifact","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":8.125,"y":2}]},"id":"s","opacity":1,"width":2},"zoomWhenDrawn":1},"expected":false},
+    {"name":"small on screen at zoom 0.25","fn":"hitTest.isClickArtifact","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":30,"y":30}]},"id":"s","opacity":1,"width":2},"zoomWhenDrawn":0.25},"expected":true},
+    {"name":"large on screen at zoom 4","fn":"hitTest.isClickArtifact","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":0,"y":0},{"x":3,"y":3}]},"id":"s","opacity":1,"width":2},"zoomWhenDrawn":4},"expected":false},
+    {"name":"tall and thin","fn":"hitTest.isClickArtifact","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":40}},"id":"s","opacity":1,"width":2},"zoomWhenDrawn":1},"expected":false},
+    {"name":"tiny circle","fn":"hitTest.isClickArtifact","input":{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"cx":0,"cy":0,"kind":"circle","r":4},"id":"s","opacity":1,"width":2},"zoomWhenDrawn":1},"expected":true}
+  ]
+}

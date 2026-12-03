@@ -1,0 +1,14 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"adding","fn":"files.messages","input":{"args":["photo.jpg"],"key":"adding"},"expected":"Adding photo.jpg…"},
+    {"name":"addingPage","fn":"files.messages","input":{"args":[3,12],"key":"addingPage"},"expected":"Adding page 3 of 12…"},
+    {"name":"noPages","fn":"files.messages","input":{"args":["empty.pdf"],"key":"noPages"},"expected":"empty.pdf had no pages to add."},
+    {"name":"notDecodable","fn":"files.messages","input":{"args":["broken.heic"],"key":"notDecodable"},"expected":"broken.heic is not an image this browser can open"},
+    {"name":"pageLimit","fn":"files.messages","input":{"args":[80,213],"key":"pageLimit"},"expected":"Only the first 80 of 213 pages were added."},
+    {"name":"reading","fn":"files.messages","input":{"args":["big.pdf"],"key":"reading"},"expected":"Reading big.pdf…"},
+    {"name":"rendering","fn":"files.messages","input":{"args":[4,80],"key":"rendering"},"expected":"Rendering pages 4/80…"},
+    {"name":"unsupported","fn":"files.messages","input":{"args":["notes.docx"],"key":"unsupported"},"expected":"notes.docx is not an image or a PDF. Export it to PDF to add it."}
+  ]
+}

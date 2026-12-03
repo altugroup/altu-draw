@@ -1,0 +1,13 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "geometry",
+  "cases": [
+    {"name":"apart","fn":"geometry.rectsOverlap","input":{"a":{"maxX":1,"maxY":1,"minX":0,"minY":0},"b":{"maxX":3,"maxY":3,"minX":2,"minY":2}},"expected":false},
+    {"name":"overlap","fn":"geometry.rectsOverlap","input":{"a":{"maxX":5,"maxY":5,"minX":0,"minY":0},"b":{"maxX":9,"maxY":9,"minX":4,"minY":4}},"expected":true},
+    {"name":"touching edge counts","fn":"geometry.rectsOverlap","input":{"a":{"maxX":5,"maxY":5,"minX":0,"minY":0},"b":{"maxX":9,"maxY":5,"minX":5,"minY":0}},"expected":true},
+    {"name":"touching corner counts","fn":"geometry.rectsOverlap","input":{"a":{"maxX":5,"maxY":5,"minX":0,"minY":0},"b":{"maxX":9,"maxY":9,"minX":5,"minY":5}},"expected":true},
+    {"name":"nested","fn":"geometry.rectsOverlap","input":{"a":{"maxX":10,"maxY":10,"minX":0,"minY":0},"b":{"maxX":3,"maxY":3,"minX":2,"minY":2}},"expected":true},
+    {"name":"overlap in x only","fn":"geometry.rectsOverlap","input":{"a":{"maxX":5,"maxY":5,"minX":0,"minY":0},"b":{"maxX":4,"maxY":9,"minX":2,"minY":6}},"expected":false},
+    {"name":"zero-size rect inside","fn":"geometry.rectsOverlap","input":{"a":{"maxX":3,"maxY":3,"minX":3,"minY":3},"b":{"maxX":10,"maxY":10,"minX":0,"minY":0}},"expected":true}
+  ]
+}

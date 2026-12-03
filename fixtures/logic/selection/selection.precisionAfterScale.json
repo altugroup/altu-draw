@@ -1,0 +1,16 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "selection",
+  "cases": [
+    {"name":"enlarging: unchanged","fn":"selection.precisionAfterScale","input":{"factor":2,"precision":2},"expected":2},
+    {"name":"factor 1: unchanged","fn":"selection.precisionAfterScale","input":{"factor":1,"precision":2},"expected":2},
+    {"name":"half: one more bit","fn":"selection.precisionAfterScale","input":{"factor":0.5,"precision":2},"expected":3},
+    {"name":"just under a half: two more","fn":"selection.precisionAfterScale","input":{"factor":0.49,"precision":2},"expected":4},
+    {"name":"a quarter","fn":"selection.precisionAfterScale","input":{"factor":0.25,"precision":0},"expected":2},
+    {"name":"a tenth: four more","fn":"selection.precisionAfterScale","input":{"factor":0.1,"precision":5},"expected":9},
+    {"name":"capped at 24","fn":"selection.precisionAfterScale","input":{"factor":0.001,"precision":20},"expected":24},
+    {"name":"zero factor: unchanged","fn":"selection.precisionAfterScale","input":{"factor":0,"precision":2},"expected":2},
+    {"name":"negative factor: unchanged","fn":"selection.precisionAfterScale","input":{"factor":-0.5,"precision":2},"expected":2},
+    {"name":"a negative precision rises too","fn":"selection.precisionAfterScale","input":{"factor":0.5,"precision":-6},"expected":-5}
+  ]
+}

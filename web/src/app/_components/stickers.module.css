@@ -1,0 +1,151 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* The sticker drawer's content (spec §14.5); the toolbar popover gives it
+   its 300 px width and 8 px padding. */
+
+.stickerPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.stickerSave {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 34px;
+  border: 0;
+  border-radius: var(--t-radius-control);
+  background: var(--t-color-accent-base);
+  color: var(--t-color-white);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stickerSave:hover:not(:disabled) {
+  background: var(--t-color-accent-hover-sticker);
+}
+
+.stickerSave:disabled {
+  background: var(--t-color-panel-inset);
+  color: var(--t-color-panel-text-disabled);
+  cursor: not-allowed;
+}
+
+.stickerEmpty,
+.stickerHint {
+  margin: 0;
+  color: var(--t-color-panel-text-muted);
+  line-height: 1.4;
+}
+
+.stickerEmpty {
+  font-size: 0.74rem;
+}
+
+.stickerHint {
+  font-size: 0.7rem;
+}
+
+.stickerGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-height: 320px;
+  padding: 6px 6px 0 0;
+  overflow-y: auto;
+}
+
+.stickerTile {
+  position: relative;
+}
+
+.stickerPlace {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 4px;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: var(--t-radius-control);
+  background: var(--t-color-black);
+  cursor: pointer;
+}
+
+.stickerPlace:hover,
+.stickerPlace:focus-visible {
+  border-color: var(--t-color-accent-focus);
+  outline: none;
+}
+
+.stickerNumber {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 1;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--t-color-accent-base);
+  color: var(--t-color-white);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.stickerThumb {
+  width: 100%;
+  height: 100%;
+}
+
+.stickerRemove {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: 50%;
+  background: var(--t-color-panel-background);
+  color: var(--t-color-panel-text);
+  cursor: pointer;
+}
+
+.stickerTile:hover .stickerRemove,
+.stickerTile:focus-within .stickerRemove {
+  display: grid;
+}
+
+.stickerRemove:hover {
+  background: var(--t-color-status-danger);
+  color: var(--t-color-white);
+}
+
+@media (hover: none) {
+  .stickerRemove {
+    display: grid;
+  }
+}
+
+.stickerSave,
+.stickerPlace,
+.stickerRemove {
+  transition: background-color var(--t-duration-base) ease, border-color var(--t-duration-base) ease, color var(--t-duration-base) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stickerSave,
+  .stickerPlace,
+  .stickerRemove {
+    transition: none;
+  }
+}

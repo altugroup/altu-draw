@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["arn1"],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "altu-draw.vercel.app" }],
+      "destination": "https://draw.altu.se/:path*",
+      "statusCode": 308
+    }
+  ],
+  "crons": [
+    { "path": "/api/maintenance/purge", "schedule": "17 3 * * *" },
+    { "path": "/api/billing/renewal-reminders", "schedule": "23 6 * * *" }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "render",
+  "cases": [
+    {"name":"values","fn":"render.constants","input":{},"expected":{"THUMBNAIL_MARGIN":0.08,"THUMBNAIL_MAX_ZOOM":4}}
+  ]
+}

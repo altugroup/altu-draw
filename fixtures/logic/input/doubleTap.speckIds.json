@@ -1,0 +1,8 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "input",
+  "cases": [
+    {"name":"specks inside the box go; bigger ink and specks outside stay","fn":"doubleTap.speckIds","input":{"candidates":[{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":10,"y":10},{"x":11,"y":11}]},"id":"in1","opacity":1,"width":2},"zoom":1},{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":500,"y":500},{"x":501,"y":501}]},"id":"out","opacity":1,"width":2},"zoom":1},{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":10,"y":10},"kind":"line","to":{"x":90,"y":10}},"id":"big","opacity":1,"width":2},"zoom":1},{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":99,"y":49},{"x":100,"y":50}]},"id":"in0","opacity":1,"width":2},"zoom":1},{"stroke":{"brush":"pen","color":"#ffffff","geometry":{"kind":"freehand","points":[{"x":100,"y":50},{"x":101,"y":51}]},"id":"edge","opacity":1,"width":2},"zoom":1}],"rect":{"height":50,"width":100,"x":0,"y":0}},"expected":["edge","in0","in1"]},
+    {"name":"no candidates","fn":"doubleTap.speckIds","input":{"candidates":[],"rect":{"height":50,"width":100,"x":0,"y":0}},"expected":[]}
+  ]
+}

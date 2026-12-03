@@ -1,0 +1,312 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* The account button and panel, and the sign-in page (spec §14.6). */
+
+/* Stand-alone trigger (library header); the toolbar passes its own. */
+.accountButton {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--t-radius-control);
+  background: transparent;
+  color: var(--t-color-panel-text);
+  cursor: pointer;
+  transition:
+    background-color var(--t-duration-base) ease,
+    color var(--t-duration-base) ease;
+}
+
+.accountButton:hover {
+  background: var(--t-color-panel-raised);
+  color: var(--t-color-panel-text-strong);
+}
+
+.accountButton[aria-expanded="true"] {
+  background: var(--t-color-accent-base);
+  color: var(--t-color-white);
+}
+
+.accountButton:focus-visible {
+  outline: 2px solid var(--t-color-accent-focus);
+  outline-offset: 1px;
+}
+
+.accountTrigger {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+
+/* 7 px; its top-right corner 2 px above and 3 px right of the icon's. */
+.accountDot {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--t-color-panel-text-muted);
+  box-shadow: 0 0 0 2px var(--t-color-panel-background);
+}
+
+.accountDot[data-state="saved"] {
+  background: var(--t-color-status-success);
+}
+
+.accountDot[data-state="offline"] {
+  background: var(--t-color-status-danger);
+}
+
+.accountDot[data-state="waiting"] {
+  background: var(--t-color-brand-yellow);
+}
+
+.accountPanel {
+  gap: 10px;
+  width: min(300px, calc(100vw - 32px));
+  padding: 14px;
+}
+
+.accountHeading {
+  margin: 0;
+  color: var(--t-color-panel-text-strong);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.accountEmail {
+  margin: 0;
+  color: var(--t-color-white);
+  font-size: 0.95rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.accountHint {
+  margin: 0;
+  color: var(--t-color-panel-text-muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.accountStatus {
+  margin: 0;
+  color: var(--t-color-status-danger-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.accountStatus[data-state="saved"] {
+  color: var(--t-color-status-success);
+}
+
+.accountStatus[data-state="waiting"] {
+  color: var(--t-color-brand-yellow);
+}
+
+.accountLink {
+  color: var(--t-color-panel-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.accountLink:hover {
+  color: var(--t-color-white);
+}
+
+.accountPrimary,
+.accountSecondary {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--t-radius-control);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--t-duration-base) ease, color var(--t-duration-base) ease;
+}
+
+.accountPrimary {
+  background: var(--t-color-accent-base);
+  color: var(--t-color-white);
+}
+
+.accountPrimary:hover {
+  background: var(--t-color-accent-hover);
+}
+
+.accountSecondary {
+  background: var(--t-color-panel-inset);
+  color: var(--t-color-panel-text);
+}
+
+.accountSecondary:disabled,
+.accountPrimary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.accountRow {
+  display: flex;
+  gap: 8px;
+}
+
+/* ── Sign-in page: the library's light page with its navy header ── */
+
+.signPage {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow-y: auto;
+  background: var(--background);
+  color: var(--t-color-brand-navy);
+}
+
+.signHeader {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  padding: calc(12px + var(--safe-top)) calc(20px + var(--safe-right)) 12px calc(20px + var(--safe-left));
+  background: var(--t-color-panel-background);
+  color: var(--t-color-white);
+  font-weight: 700;
+}
+
+.signMain {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 24px calc(16px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(16px + var(--safe-left));
+}
+
+.signCard {
+  display: grid;
+  gap: 14px;
+  width: min(400px, 100%);
+  padding: 24px;
+  border: 1px solid var(--t-color-library-line);
+  border-radius: var(--t-radius-card);
+  background: var(--t-color-white);
+  box-shadow: var(--t-shadow-dialog);
+}
+
+.signTitle {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.signText {
+  margin: 0;
+  color: var(--t-color-library-ink-soft);
+  line-height: 1.45;
+}
+
+.signText strong {
+  color: var(--t-color-brand-navy);
+  overflow-wrap: anywhere;
+}
+
+.signLabel {
+  display: grid;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.signInput {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--t-color-library-line);
+  border-radius: var(--t-radius-control);
+  background: var(--t-color-white);
+  color: var(--t-color-brand-navy);
+  font-size: 1rem;
+}
+
+.signInput:focus {
+  border-color: var(--t-color-accent-base);
+  outline: 2px solid var(--t-color-accent-ring);
+}
+
+.signCode {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.signSubmit {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--t-radius-control);
+  background: var(--t-color-accent-base);
+  color: var(--t-color-white);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.signSubmit:hover:not(:disabled) {
+  background: var(--t-color-accent-hover-library);
+}
+
+.signSubmit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.signBack {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t-color-accent-base);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.signError {
+  margin: 0;
+  color: var(--t-color-library-danger);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.signTerms {
+  margin: 0;
+  color: var(--t-color-library-ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.signTerms a {
+  color: var(--t-color-accent-base);
+  font-weight: 700;
+}
+
+.signFooter {
+  color: var(--t-color-library-ink-soft);
+  font-size: 0.8rem;
+}
+
+.signFooter a {
+  color: var(--t-color-accent-base);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accountButton,
+  .accountPrimary,
+  .accountSecondary {
+    transition: none;
+  }
+}

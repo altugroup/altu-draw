@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Build context of web/Dockerfile (the repository root). Everything is left
+# out except what the web app's build reads.
+
+*
+
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+
+# Workspace members: pnpm wants every package.json the lockfile names.
+!tools/package.json
+!web
+
+# The legal pages are rendered from these files.
+!docs/legal/public
+
+# Never in the build: installed packages and build output of the host,
+# local settings (a .env could hold keys), tests, test data, screenshots.
+web/node_modules
+web/.next
+web/.next-*
+web/.vercel
+web/.canvas-data
+web/.env
+web/.env.*
+web/**/.env
+web/**/.env.*
+web/*.tsbuildinfo
+web/next-env.d.ts
+web/docs
+web/scripts
+web/README.md
+web/vercel.json
+web/vitest.config.ts
+web/src/test
+web/**/*.test.ts
+web/**/*.test.tsx
+web/**/fixtures
+# The browser tests: only the package.json the lockfile names.
+web/e2e/*
+!web/e2e/package.json
+**/.DS_Store

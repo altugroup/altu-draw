@@ -1,0 +1,9 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "geometry",
+  "cases": [
+    {"name":"grow","fn":"geometry.padRect","input":{"pad":5,"rect":{"maxX":10,"maxY":20,"minX":0,"minY":0}},"expected":{"maxX":15,"maxY":25,"minX":-5,"minY":-5}},
+    {"name":"zero","fn":"geometry.padRect","input":{"pad":0,"rect":{"maxX":3,"maxY":4,"minX":-1,"minY":-2}},"expected":{"maxX":3,"maxY":4,"minX":-1,"minY":-2}},
+    {"name":"negative pad inverts a small rect","fn":"geometry.padRect","input":{"pad":-8,"rect":{"maxX":10,"maxY":10,"minX":0,"minY":0}},"expected":{"maxX":2,"maxY":2,"minX":8,"minY":8}}
+  ]
+}

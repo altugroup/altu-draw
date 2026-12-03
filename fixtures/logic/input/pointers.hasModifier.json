@@ -1,0 +1,11 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "input",
+  "cases": [
+    {"name":"none","fn":"pointers.hasModifier","input":{"event":{"altKey":false,"ctrlKey":false,"metaKey":false,"shiftKey":false}},"expected":false},
+    {"name":"altKey","fn":"pointers.hasModifier","input":{"event":{"altKey":true,"ctrlKey":false,"metaKey":false,"shiftKey":false}},"expected":true},
+    {"name":"ctrlKey","fn":"pointers.hasModifier","input":{"event":{"altKey":false,"ctrlKey":true,"metaKey":false,"shiftKey":false}},"expected":true},
+    {"name":"metaKey","fn":"pointers.hasModifier","input":{"event":{"altKey":false,"ctrlKey":false,"metaKey":true,"shiftKey":false}},"expected":true},
+    {"name":"shiftKey","fn":"pointers.hasModifier","input":{"event":{"altKey":false,"ctrlKey":false,"metaKey":false,"shiftKey":true}},"expected":true}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"A4 in points","fn":"files.pdfScale","input":{"height":842,"width":595},"expected":1.9002375296912113},
+    {"name":"US letter landscape","fn":"files.pdfScale","input":{"height":612,"width":792},"expected":2.0202020202020203},
+    {"name":"tiny page: capped at 4×","fn":"files.pdfScale","input":{"height":100,"width":80},"expected":4},
+    {"name":"huge page: scaled down","fn":"files.pdfScale","input":{"height":4000,"width":6400},"expected":0.25}
+  ]
+}

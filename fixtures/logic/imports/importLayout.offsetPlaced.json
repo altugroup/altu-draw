@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"shift","fn":"importLayout.offsetPlaced","input":{"dx":-25,"dy":40.5,"pages":[{"height":10,"width":20,"x":0,"y":0},{"height":10,"width":20,"x":21.2,"y":0}]},"expected":[{"height":10,"width":20,"x":-25,"y":40.5},{"height":10,"width":20,"x":-3.8000000000000007,"y":40.5}]}
+  ]
+}

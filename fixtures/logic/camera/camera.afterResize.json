@@ -1,0 +1,8 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "camera",
+  "cases": [
+    {"name":"view grew","fn":"camera.afterResize","input":{"camera":{"x":100,"y":50,"zoom":1.5},"dh":80,"dw":200},"expected":{"x":200,"y":90,"zoom":1.5}},
+    {"name":"view shrank by an odd number of pixels","fn":"camera.afterResize","input":{"camera":{"x":0,"y":0,"zoom":1},"dh":-1,"dw":-301},"expected":{"x":-150.5,"y":-0.5,"zoom":1}}
+  ]
+}

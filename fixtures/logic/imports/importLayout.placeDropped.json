@@ -1,0 +1,8 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"one page centred on the drop","fn":"importLayout.placeDropped","input":{"center":{"x":500,"y":300},"pageWidth":800,"pages":[{"height":1100,"width":850}]},"expected":[{"height":1035.2941176470588,"width":800,"x":100,"y":-217.6470588235294}]},
+    {"name":"six pages centred on the drop","fn":"importLayout.placeDropped","input":{"center":{"x":-120,"y":64},"pageWidth":400,"pages":[{"height":1100,"width":850},{"height":800,"width":1200},{"height":1600,"width":900},{"height":600,"width":600},{"height":1100,"width":850},{"height":800,"width":1200}]},"expected":[{"height":517.6470588235294,"width":400,"x":-956,"y":-562.3790849673203},{"height":266.6666666666667,"width":400,"x":-532,"y":-562.3790849673203},{"height":711.1111111111111,"width":400,"x":-108,"y":-562.3790849673203},{"height":400,"width":400,"x":316,"y":-562.3790849673203},{"height":517.6470588235294,"width":400,"x":-956,"y":172.7320261437908},{"height":266.6666666666667,"width":400,"x":-532,"y":172.7320261437908}]}
+  ]
+}

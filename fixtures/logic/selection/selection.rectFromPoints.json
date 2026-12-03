@@ -1,0 +1,9 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "selection",
+  "cases": [
+    {"name":"down-right","fn":"selection.rectFromPoints","input":{"a":{"x":0,"y":0},"b":{"x":10,"y":20}},"expected":{"maxX":10,"maxY":20,"minX":0,"minY":0}},
+    {"name":"up-left","fn":"selection.rectFromPoints","input":{"a":{"x":10,"y":20},"b":{"x":-5,"y":-7}},"expected":{"maxX":10,"maxY":20,"minX":-5,"minY":-7}},
+    {"name":"same point","fn":"selection.rectFromPoints","input":{"a":{"x":3,"y":3},"b":{"x":3,"y":3}},"expected":{"maxX":3,"maxY":3,"minX":3,"minY":3}}
+  ]
+}

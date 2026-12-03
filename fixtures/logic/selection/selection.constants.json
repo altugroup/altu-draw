@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "selection",
+  "cases": [
+    {"name":"values","fn":"selection.constants","input":{},"expected":{"MIN_SELECTION_SIDE_PX":12,"SELECT_REACH_PX":8}}
+  ]
+}

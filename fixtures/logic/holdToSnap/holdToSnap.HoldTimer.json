@@ -1,0 +1,16 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "holdToSnap",
+  "cases": [
+    {"name":"never updated","fn":"holdToSnap.HoldTimer","input":{"ops":[{"op":"wait","until":5000}]},"expected":{"fired":[]}},
+    {"name":"one update, then stillness","fn":"holdToSnap.HoldTimer","input":{"ops":[{"at":0,"op":"update","screen":{"x":100,"y":100}},{"op":"wait","until":2000}]},"expected":{"fired":[500]}},
+    {"name":"small jitter does not restart the wait","fn":"holdToSnap.HoldTimer","input":{"ops":[{"at":0,"op":"update","screen":{"x":100,"y":100}},{"at":200,"op":"update","screen":{"x":101,"y":101}},{"at":400,"op":"update","screen":{"x":99,"y":100}},{"at":590,"op":"update","screen":{"x":102,"y":100}},{"op":"wait","until":2000}]},"expected":{"fired":[500]}},
+    {"name":"real movement restarts the wait","fn":"holdToSnap.HoldTimer","input":{"ops":[{"at":0,"op":"update","screen":{"x":100,"y":100}},{"at":300,"op":"update","screen":{"x":130,"y":100}},{"at":500,"op":"update","screen":{"x":160,"y":100}},{"op":"wait","until":3000}]},"expected":{"fired":[1000]}},
+    {"name":"slow drift","fn":"holdToSnap.HoldTimer","input":{"ops":[{"at":0,"op":"update","screen":{"x":100,"y":100}},{"at":100,"op":"update","screen":{"x":101.5,"y":100}},{"at":200,"op":"update","screen":{"x":103,"y":100}},{"at":300,"op":"update","screen":{"x":104.5,"y":100}},{"at":400,"op":"update","screen":{"x":106,"y":100}},{"at":500,"op":"update","screen":{"x":107.5,"y":100}},{"at":600,"op":"update","screen":{"x":109,"y":100}},{"at":700,"op":"update","screen":{"x":110.5,"y":100}},{"at":800,"op":"update","screen":{"x":112,"y":100}},{"at":900,"op":"update","screen":{"x":113.5,"y":100}},{"at":1000,"op":"update","screen":{"x":115,"y":100}},{"at":1100,"op":"update","screen":{"x":116.5,"y":100}},{"op":"wait","until":4000}]},"expected":{"fired":[500,1000,1500]}},
+    {"name":"cancelled before it fires","fn":"holdToSnap.HoldTimer","input":{"ops":[{"at":0,"op":"update","screen":{"x":100,"y":100}},{"at":400,"op":"cancel"},{"op":"wait","until":3000}]},"expected":{"fired":[]}},
+    {"name":"cancel, then a new hold","fn":"holdToSnap.HoldTimer","input":{"ops":[{"at":0,"op":"update","screen":{"x":100,"y":100}},{"at":400,"op":"cancel"},{"at":1000,"op":"update","screen":{"x":100,"y":100}},{"op":"wait","until":4000}]},"expected":{"fired":[1500]}},
+    {"name":"fires once per stillness; moving after starts another","fn":"holdToSnap.HoldTimer","input":{"ops":[{"at":0,"op":"update","screen":{"x":100,"y":100}},{"op":"wait","until":1500},{"at":1500,"op":"update","screen":{"x":100.5,"y":100}},{"op":"wait","until":3000},{"at":3000,"op":"update","screen":{"x":300,"y":300}},{"op":"wait","until":6000}]},"expected":{"fired":[500,3500]}},
+    {"name":"an update just before the deadline, inside the radius","fn":"holdToSnap.HoldTimer","input":{"ops":[{"at":0,"op":"update","screen":{"x":0,"y":0}},{"at":1,"op":"update","screen":{"x":0,"y":0}},{"op":"wait","until":10000}]},"expected":{"fired":[500]}},
+    {"name":"distance at the limit","fn":"holdToSnap.HoldTimer","input":{"ops":[{"at":0,"op":"update","screen":{"x":0,"y":0}},{"at":100,"op":"update","screen":{"x":3,"y":4}},{"at":200,"op":"update","screen":{"x":6,"y":8}},{"at":300,"op":"update","screen":{"x":9,"y":12}},{"at":400,"op":"update","screen":{"x":15,"y":20}},{"op":"wait","until":5000}]},"expected":{"fired":[900]}}
+  ]
+}

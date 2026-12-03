@@ -1,0 +1,20 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "geometry",
+  "cases": [
+    {"name":"segment outside the circle","fn":"geometry.segmentToRingDistance","input":{"a":{"x":20,"y":0},"b":{"x":30,"y":0},"center":{"x":0,"y":0},"r":10},"expected":10},
+    {"name":"segment wholly inside","fn":"geometry.segmentToRingDistance","input":{"a":{"x":-2,"y":0},"b":{"x":3,"y":0},"center":{"x":0,"y":0},"r":10},"expected":7},
+    {"name":"segment crosses the ring","fn":"geometry.segmentToRingDistance","input":{"a":{"x":0,"y":0},"b":{"x":20,"y":0},"center":{"x":0,"y":0},"r":10},"expected":0},
+    {"name":"tangent","fn":"geometry.segmentToRingDistance","input":{"a":{"x":-10,"y":10},"b":{"x":10,"y":10},"center":{"x":0,"y":0},"r":10},"expected":0},
+    {"name":"press at the centre","fn":"geometry.segmentToRingDistance","input":{"a":{"x":0,"y":0},"b":{"x":0,"y":0},"center":{"x":0,"y":0},"r":10},"expected":10},
+    {"name":"press on the ring","fn":"geometry.segmentToRingDistance","input":{"a":{"x":6,"y":8},"b":{"x":6,"y":8},"center":{"x":0,"y":0},"r":10},"expected":0},
+    {"name":"chord through both sides","fn":"geometry.segmentToRingDistance","input":{"a":{"x":-20,"y":3},"b":{"x":20,"y":3},"center":{"x":0,"y":0},"r":10},"expected":0},
+    {"name":"zero radius","fn":"geometry.segmentToRingDistance","input":{"a":{"x":3,"y":4},"b":{"x":6,"y":8},"center":{"x":0,"y":0},"r":0},"expected":5},
+    {"name":"random 1","fn":"geometry.segmentToRingDistance","input":{"a":{"x":-7.625,"y":-58.25},"b":{"x":35.25,"y":32.125},"center":{"x":3.625,"y":14.125},"r":2.75},"expected":18.107435197882605},
+    {"name":"random 2","fn":"geometry.segmentToRingDistance","input":{"a":{"x":24.5,"y":19.5},"b":{"x":40.625,"y":-32},"center":{"x":5.375,"y":-11},"r":27},"expected":0.3647501675844538},
+    {"name":"random 3","fn":"geometry.segmentToRingDistance","input":{"a":{"x":-15.5,"y":-30.75},"b":{"x":13.625,"y":57},"center":{"x":-4.25,"y":-9},"r":24.375},"expected":0},
+    {"name":"random 4","fn":"geometry.segmentToRingDistance","input":{"a":{"x":-13.875,"y":37},"b":{"x":-0.625,"y":-21},"center":{"x":17.25,"y":-17.375},"r":26.75},"expected":0},
+    {"name":"random 5","fn":"geometry.segmentToRingDistance","input":{"a":{"x":-14.75,"y":-51.25},"b":{"x":-12.5,"y":-36},"center":{"x":18.75,"y":0.5},"r":3.5},"expected":44.55010405815995},
+    {"name":"random 6","fn":"geometry.segmentToRingDistance","input":{"a":{"x":-16.375,"y":-34.5},"b":{"x":-4,"y":32.625},"center":{"x":18.25,"y":-12.375},"r":23.375},"expected":6.6648618673782885}
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "input",
+  "cases": [
+    {"name":"values","fn":"stickerKeys.constants","input":{},"expected":{"RECENT_WINDOW_MS":800,"STICKER_DIGIT_WAIT_MS":600}}
+  ]
+}

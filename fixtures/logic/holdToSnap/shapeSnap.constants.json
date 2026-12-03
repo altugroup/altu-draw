@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "holdToSnap",
+  "cases": [
+    {"name":"values","fn":"shapeSnap.constants","input":{},"expected":{"SHAPE_SNAP_HOLD_MS":500,"SHAPE_SNAP_HOLD_TOLERANCE_PX":6}}
+  ]
+}

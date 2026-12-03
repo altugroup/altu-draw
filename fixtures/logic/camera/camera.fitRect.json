@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "camera",
+  "cases": [
+    {"name":"wide content in a 4:3 view","fn":"camera.fitRect","input":{"height":768,"margin":0.08,"maxZoom":4,"rect":{"maxX":2000,"maxY":500,"minX":0,"minY":0},"width":1024},"expected":{"x":81.92000000000002,"y":276.48,"zoom":0.43007999999999996}},
+    {"name":"tall content","fn":"camera.fitRect","input":{"height":768,"margin":0.08,"maxZoom":4,"rect":{"maxX":100,"maxY":900,"minX":-100,"minY":-900},"width":1024},"expected":{"x":512,"y":384,"zoom":0.3584}},
+    {"name":"small content stops at maxZoom","fn":"camera.fitRect","input":{"height":768,"margin":0.08,"maxZoom":4,"rect":{"maxX":30,"maxY":20,"minX":10,"minY":10},"width":1024},"expected":{"x":432,"y":324,"zoom":4}},
+    {"name":"zero-size content counts as 1 × 1","fn":"camera.fitRect","input":{"height":200,"margin":0.08,"maxZoom":4,"rect":{"maxX":50,"maxY":50,"minX":50,"minY":50},"width":300},"expected":{"x":-50,"y":-100,"zoom":4}},
+    {"name":"no margin, no zoom limit","fn":"camera.fitRect","input":{"height":100,"margin":0,"maxZoom":1024,"rect":{"maxX":10,"maxY":10,"minX":0,"minY":0},"width":100},"expected":{"x":0,"y":0,"zoom":10}},
+    {"name":"thumbnail tile","fn":"camera.fitRect","input":{"height":120,"margin":0.08,"maxZoom":4,"rect":{"maxX":812,"maxY":990,"minX":-340.5,"minY":120.25},"width":180},"expected":{"x":62.67766599597586,"y":-4.336418511066398,"zoom":0.11589537223340039}}
+  ]
+}

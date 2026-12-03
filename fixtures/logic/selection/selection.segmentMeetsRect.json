@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "selection",
+  "cases": [
+    {"name":"end point inside","fn":"selection.segmentMeetsRect","input":{"a":{"x":5,"y":5},"b":{"x":50,"y":50},"r":{"maxX":10,"maxY":10,"minX":0,"minY":0}},"expected":true},
+    {"name":"passes through, both ends outside","fn":"selection.segmentMeetsRect","input":{"a":{"x":-5,"y":5},"b":{"x":15,"y":5},"r":{"maxX":10,"maxY":10,"minX":0,"minY":0}},"expected":true},
+    {"name":"misses","fn":"selection.segmentMeetsRect","input":{"a":{"x":-5,"y":-5},"b":{"x":15,"y":-1},"r":{"maxX":10,"maxY":10,"minX":0,"minY":0}},"expected":false},
+    {"name":"clips a corner region without crossing an edge properly: touches the corner point","fn":"selection.segmentMeetsRect","input":{"a":{"x":-5,"y":5},"b":{"x":5,"y":-5},"r":{"maxX":10,"maxY":10,"minX":0,"minY":0}},"expected":true},
+    {"name":"runs along an edge from outside","fn":"selection.segmentMeetsRect","input":{"a":{"x":-5,"y":0},"b":{"x":-1,"y":0},"r":{"maxX":10,"maxY":10,"minX":0,"minY":0}},"expected":false},
+    {"name":"diagonal through opposite corners","fn":"selection.segmentMeetsRect","input":{"a":{"x":-10,"y":-10},"b":{"x":20,"y":20},"r":{"maxX":10,"maxY":10,"minX":0,"minY":0}},"expected":true}
+  ]
+}

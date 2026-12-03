@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "session",
+  "cases": [
+    {"name":"values","fn":"boardEngine.constants","input":{},"expected":{"IDLE_COMMIT_MS":1000,"LIVE_GROUP_SEND_MS":150,"PENCIL_NOTICE":"Pencil detected — a finger now pans the board instead of drawing. Turn “Pencil only” off in the toolbar to go back."}}
+  ]
+}

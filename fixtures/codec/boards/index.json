@@ -1,0 +1,14 @@
+[
+ {"name":"custom-colours","strokes":13,"texts":2,"images":0,"tombstones":0,"points":4034,"jsonBytes":190761,"canonicalBytes":8619,"decoded":true},
+ {"name":"empty","strokes":0,"texts":0,"images":0,"tombstones":0,"points":0,"jsonBytes":49,"canonicalBytes":14,"decoded":true},
+ {"name":"eraser-undo","strokes":6,"texts":1,"images":1,"tombstones":5,"points":2676,"jsonBytes":126131,"canonicalBytes":5755,"decoded":true},
+ {"name":"extremes","strokes":12,"texts":2,"images":2,"tombstones":0,"points":4695,"jsonBytes":226610,"canonicalBytes":10074,"decoded":true},
+ {"name":"handwriting-page","strokes":1311,"texts":0,"images":0,"tombstones":0,"points":51051,"jsonBytes":2530560,"canonicalBytes":131381,"decoded":false},
+ {"name":"images-layers","strokes":56,"texts":1,"images":8,"tombstones":0,"points":2425,"jsonBytes":121100,"canonicalBytes":6989,"decoded":true},
+ {"name":"mixed-notes","strokes":330,"texts":2,"images":2,"tombstones":0,"points":15147,"jsonBytes":746356,"canonicalBytes":38249,"decoded":false},
+ {"name":"neon","strokes":11,"texts":0,"images":0,"tombstones":0,"points":4281,"jsonBytes":200661,"canonicalBytes":8861,"decoded":true},
+ {"name":"pen-basics","strokes":44,"texts":0,"images":0,"tombstones":0,"points":16471,"jsonBytes":772174,"canonicalBytes":34054,"decoded":false},
+ {"name":"shapes","strokes":28,"texts":0,"images":0,"tombstones":0,"points":9,"jsonBytes":5191,"canonicalBytes":817,"decoded":true},
+ {"name":"stickers-placed","strokes":10,"texts":2,"images":2,"tombstones":0,"points":185,"jsonBytes":10336,"canonicalBytes":1075,"decoded":true},
+ {"name":"text-latex","strokes":1,"texts":12,"images":0,"tombstones":0,"points":261,"jsonBytes":14431,"canonicalBytes":1934,"decoded":true}
+]
