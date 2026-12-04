@@ -6,12 +6,12 @@
 Every browser check of [spec/parity.md](../spec/parity.md) against its
 XCUITest twin in `ios/CanvasUITests` (a test whose name carries the id).
 
-- Checks in spec/parity.md: **680** (601 shared, 79 web only).
-- With an XCUITest twin: **591** — 461 passed, 15 failed, 115 not in the log.
+- Checks in spec/parity.md: **701** (621 shared, 80 web only).
+- With an XCUITest twin: **611** — 481 passed, 15 failed, 115 not in the log.
 - Covered at engine level instead (pointer-device checks, by logic vectors): **6**.
 - Not applicable on the iPad (the import of boards from before accounts, `plan-088`…`plan-091`): **4**.
 - Deferred: **0**.
-- XCUITest methods: 160.
+- XCUITest methods: 162.
 
 | Id | Check | Applies to | iPad | Twin, or what covers it instead |
 |---|---|---|---|---|
@@ -695,3 +695,24 @@ XCUITest twin in `ios/CanvasUITests` (a test whose name carries the id).
 | `teaching-021` | resolved, the pin is hidden for Vic | Shared | passed | `test_teaching_003_teaching_005_teaching_006_teaching_008_teaching_009_teaching_014_teaching_017_to_teaching_019_teaching_021_teaching_022_vicFollows` |
 | `teaching-022` | Show resolved comments shows it, marked resolved; off again hides it | Shared | passed | `test_teaching_003_teaching_005_teaching_006_teaching_008_teaching_009_teaching_014_teaching_017_to_teaching_019_teaching_021_teaching_022_vicFollows` |
 | `teaching-023` | no page errors | Web only | web only |  |
+| `safety-001` | Report board… is in the More menu of a board shared with you | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-002` | Report board… is not on your own board | Shared | passed | `test_safety_002_safety_019_safety_020_ownerBlocks` |
+| `safety-003` | the sheet lists the six reasons in order | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-004` | Send is disabled until a reason is chosen | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-005` | the details field stops at 1000 characters | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-006` | sent: “Thanks. We review reports within 24 hours and may remove content or accounts.” | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-007` | the board report is stored with its reason and details, by the reporter | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-008` | Report comment… is on someone else's comment, not on your own | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-009` | the comment report names the comment and its author | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-010` | in Swedish the sheet is “Rapportera tavlan” with “Skicka” | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-011` | the 21st report in 24 hours shows “You've sent many reports today. Try again tomorrow.” | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-012` | the presence menu has Report user… and Block user beside each person | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-013` | after Report user, “Also block Ann Lind” is offered | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-014` | Also block: the owner's board closes and leaves Shared with me | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-015` | the block is stored and the membership is gone | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-016` | an invite from the blocked owner does not make a member | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-017` | Settings lists Ann Lind under Blocked users | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-018` | Unblock empties the list | Shared | passed | `test_safety_001_safety_003_to_safety_018_vicReportsAndBlocks` |
+| `safety-019` | Block asks first: “Block Vic Viewer?” | Shared | passed | `test_safety_002_safety_019_safety_020_ownerBlocks` |
+| `safety-020` | an owner blocking a member removes them from the board | Shared | passed | `test_safety_002_safety_019_safety_020_ownerBlocks` |
+| `safety-021` | no page errors | Web only | web only |  |

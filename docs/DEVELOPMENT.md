@@ -174,6 +174,7 @@ CANVAS_BASE=http://localhost:3014 OFF_BASE=http://localhost:3010 node social.mjs
 # stack; it turns `app_config.sharing_enabled` on and restores it at the end.
 node server.mjs 3347                                 # terminal 3
 CANVAS_BASE=http://localhost:3347 node teaching.mjs  # 23  follow, Bring everyone here, laser and ping, reactions, comment pins, show resolved
+CANVAS_BASE=http://localhost:3347 node safety.mjs    # 21  reporting and blocking (§13): report board, comment and user, the 20-a-day limit, block and unblock, owner blocks a member
 ```
 
 `plan.mjs` switches `app_config.billing_enabled` on and off for the whole

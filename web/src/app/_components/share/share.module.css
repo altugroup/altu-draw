@@ -428,3 +428,42 @@
   opacity: 0.7;
   font-size: 0.82rem;
 }
+
+/* Reporting and blocking (collaboration §13) */
+
+.reasons {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.reason {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.details {
+  min-height: 84px;
+  padding: 8px 10px;
+  resize: vertical;
+  font-weight: 400;
+}
+
+.blockedList {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blockedRow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}

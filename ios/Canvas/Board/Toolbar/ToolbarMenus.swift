@@ -182,6 +182,13 @@ struct MoreMenu: View {
                 comments.setShowResolved(!comments.showResolved)
             })
         }
+        // Report board… (collaboration §13.1): a board someone else shares with this account.
+        if let id = session.link?.id, let account = AppModel.shared.account, account.shared.isShared(id), account.library.get(id) == nil {
+            list.append(TileSpec(icon: .flag, label: Strings.current.reportBoardAction, identifier: "report-board") {
+                session.closeMenus()
+                SafetyModel.shared.ask(report: ReportTarget(kind: .board, boardId: id))
+            })
+        }
         if hasKeyboard {
             list.append(TileSpec(icon: .keyboard, label: "Shortcuts", identifier: "tile-shortcuts", on: ui.hints) {
                 session.closeMenus()

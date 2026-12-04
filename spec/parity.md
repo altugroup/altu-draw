@@ -131,7 +131,8 @@ counted towards the total.
 | `math.mjs` | 7 | 5 | 0 | 2 |
 | `autocomplete.mjs` | 16 | 14 | 0 | 2 |
 | `teaching.mjs` | 23 | 22 | 0 | 1 |
-| **Total** | **680** | **589** | **12** | **79** |
+| `safety.mjs` | 21 | 20 | 0 | 1 |
+| **Total** | **701** | **609** | **12** | **80** |
 
 | Id | Check | Applies to | Why not shared |
 |---|---|---|---|
@@ -815,6 +816,27 @@ counted towards the total.
 | `teaching-021` | resolved, the pin is hidden for Vic | Shared |  |
 | `teaching-022` | Show resolved comments shows it, marked resolved; off again hides it | Shared |  |
 | `teaching-023` | no page errors | Web only | browser console |
+| `safety-001` | Report board… is in the More menu of a board shared with you | Shared |  |
+| `safety-002` | Report board… is not on your own board | Shared |  |
+| `safety-003` | the sheet lists the six reasons in order | Shared |  |
+| `safety-004` | Send is disabled until a reason is chosen | Shared |  |
+| `safety-005` | the details field stops at 1000 characters | Shared |  |
+| `safety-006` | sent: “Thanks. We review reports within 24 hours and may remove content or accounts.” | Shared |  |
+| `safety-007` | the board report is stored with its reason and details, by the reporter | Shared |  |
+| `safety-008` | Report comment… is on someone else's comment, not on your own | Shared |  |
+| `safety-009` | the comment report names the comment and its author | Shared |  |
+| `safety-010` | in Swedish the sheet is “Rapportera tavlan” with “Skicka” | Shared |  |
+| `safety-011` | the 21st report in 24 hours shows “You've sent many reports today. Try again tomorrow.” | Shared |  |
+| `safety-012` | the presence menu has Report user… and Block user beside each person | Shared |  |
+| `safety-013` | after Report user, “Also block Ann Lind” is offered | Shared |  |
+| `safety-014` | Also block: the owner's board closes and leaves Shared with me | Shared |  |
+| `safety-015` | the block is stored and the membership is gone | Shared |  |
+| `safety-016` | an invite from the blocked owner does not make a member | Shared |  |
+| `safety-017` | Settings lists Ann Lind under Blocked users | Shared |  |
+| `safety-018` | Unblock empties the list | Shared |  |
+| `safety-019` | Block asks first: “Block Vic Viewer?” | Shared |  |
+| `safety-020` | an owner blocking a member removes them from the board | Shared |  |
+| `safety-021` | no page errors | Web only | browser console |
 
 <!-- parity:checks:end -->
 

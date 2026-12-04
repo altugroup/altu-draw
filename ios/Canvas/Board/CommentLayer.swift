@@ -289,6 +289,16 @@ private struct CommentItem: View {
                         .foregroundStyle(Color.red)
                         .accessibilityIdentifier("comment-delete")
                     }
+                    // Report comment… (collaboration §13.1): someone else's comment on a shared board.
+                    if let store, let board = store.boardId, store.canReport(author: comment.d.author) {
+                        Button(strings.reportCommentAction) {
+                            let user = store.authorUserId(comment.d.author)
+                            SafetyModel.shared.ask(report: ReportTarget(
+                                kind: .comment, boardId: board, itemId: comment.id, userId: user, name: user == nil ? nil : name
+                            ))
+                        }
+                        .accessibilityIdentifier("comment-report")
+                    }
                 }
                 .font(.system(size: 13, weight: .semibold))
             }

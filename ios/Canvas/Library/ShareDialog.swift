@@ -215,11 +215,27 @@ struct ShareDialog: View {
                     textButton(strings.cancelInvite, identifier: "share-cancel-invite") { run { try await account?.remote.cancelInvite(invite) } }
                 }
             }
+            safetyButtons(row)
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(isOwnerRow ? "share-owner" : "share-person")
         .accessibilityValue(row?.status ?? "")
+    }
+
+    /// Report user… and Block user (collaboration §13): anyone listed but this account and invites.
+    @ViewBuilder
+    private func safetyButtons(_ row: SharePerson?) -> some View {
+        if let row, let user = row.userId, user != account?.user.id, row.status != "invited" {
+            let shown = row.displayName ?? strings.someone
+            // A report needs a board (§13.3): not offered in a folder's dialog.
+            if target.kind == .canvas {
+                textButton(strings.reportUserAction, identifier: "people-report") {
+                    SafetyModel.shared.ask(report: ReportTarget(kind: .user, boardId: target.id, userId: user, name: shown))
+                }
+            }
+            textButton(strings.blockUserAction, identifier: "people-block") { SafetyModel.shared.ask(block: user, name: shown) }
+        }
     }
 
     private func textButton(_ title: String, identifier: String, disabled: Bool = false, action: @escaping () -> Void) -> some View {

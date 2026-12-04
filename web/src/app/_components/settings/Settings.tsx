@@ -17,6 +17,7 @@ import { closeSettings, openPaywall, openSettings, type SettingsSection } from "
 import { SOURCE_URL } from "../AccountButton";
 import { ProviderButton } from "../ProviderButton";
 import { DeleteShared } from "../share/DeleteShared";
+import { BlockedUsers } from "../share/Safety";
 import { NameOthersSee } from "../share/ShareBits";
 import { CodeField, Modal } from "./Modal";
 import styles from "./settings.module.css";
@@ -72,6 +73,7 @@ export function Settings({ section }: { section: SettingsSection }) {
           </p>
         ) : null}
         <NameOthersSee />
+        <BlockedUsers />
         <ChangeEmail t={t} />
         {providers.length > 0 ? (
           <p className={styles.text} data-testid="change-email-hint">

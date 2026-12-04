@@ -10,6 +10,7 @@ import SwiftUI
 struct SharedOverlays: View {
     @ObservedObject private var share = ShareModel.shared
     @ObservedObject private var model = AppModel.shared
+    @ObservedObject private var safety = SafetyModel.shared
     private var strings: Strings { Strings.current }
 
     var body: some View {
@@ -24,6 +25,9 @@ struct SharedOverlays: View {
             }
             if let target = share.sheet { ShareDialog(target: target) { share.sheet = nil } }
             if share.askingProfile { ProfilePrompt() }
+            // Reporting and blocking (§13), above the share dialog they may open from.
+            if let report = safety.report { ReportSheet(target: report).id(report.id) }
+            if let ask = safety.blockAsk { BlockConfirm(target: ask) }
             if let toast = share.toast {
                 VStack {
                     Spacer()

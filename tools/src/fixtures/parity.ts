@@ -40,6 +40,7 @@ const SUITES: [string, number][] = [
   ["math", 7],
   ["autocomplete", 16],
   ["teaching", 23],
+  ["safety", 21],
 ];
 
 /** Suites about the web deployment itself: every check is the web app's only. */

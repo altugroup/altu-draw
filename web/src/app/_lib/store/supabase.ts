@@ -154,6 +154,19 @@ export type UserPreferencesDbRow = {
   user_id: string;
 };
 
+/** A report a client sends (spec/collaboration.md §13.1); everything else is the server's. */
+export type ReportReason = "spam" | "harassment" | "sexual" | "violence" | "illegal" | "other";
+export type AbuseReportInsert = {
+  board_id: string;
+  details: string | null;
+  item_id: string | null;
+  reason: ReportReason;
+  reported_user_id: string | null;
+};
+
+/** `blocked_users()` (§13.3). */
+export type BlockedUserRow = { blocked_at: string; colour: number | null; display_name: string | null; user_id: string };
+
 type Table<Row, Required extends keyof Row> = {
   Insert: Pick<Row, Required> & Partial<Row>;
   Relationships: [];
@@ -207,6 +220,10 @@ export type Database = {
       owned_share_counts: { Args: Record<string, never>; Returns: { node_id: string; people: number }[] };
       get_or_create_author_token: { Args: { p_board_id: string }; Returns: string };
       comment_authors: { Args: { p_board_id: string }; Returns: { colour: number | null; display_name: string | null; token: string; user_id: string }[] };
+      // ── Reporting and blocking (spec/collaboration.md §13) ──
+      block_user: { Args: { p_user: string }; Returns: undefined };
+      unblock_user: { Args: { p_user: string }; Returns: undefined };
+      blocked_users: { Args: Record<string, never>; Returns: BlockedUserRow[] };
     };
     Tables: {
       app_config: Table<AppConfigDbRow & { id: boolean }, never>;
@@ -216,6 +233,8 @@ export type Database = {
       profiles: Table<ProfileDbRow, "display_name" | "colour">;
       /** Readable by the node's owner only; written through the functions. */
       node_invites: Table<NodeInviteDbRow, never>;
+      /** Insert only (no select): the columns a client may name (§13.1). */
+      abuse_reports: Table<AbuseReportInsert, "board_id" | "reason">;
       stickers: Table<StickerDbRow, "id" | "number" | "width" | "height" | "body">;
       user_preferences: Table<UserPreferencesDbRow, "quick_colours">;
     };

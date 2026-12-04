@@ -323,6 +323,13 @@ public protocol Remote: AnyObject, Sendable {
     /// The account's own `profiles` row, or nil when it has none yet.
     func getProfile() async throws -> Profile?
     func saveProfile(_ profile: Profile) async throws
+
+    // ── Reporting and blocking (spec/collaboration.md §13) ──────────────
+    /// Insert into `abuse_reports` (no answer comes back).
+    func reportAbuse(_ report: AbuseReport) async throws
+    func blockUser(_ user: String) async throws
+    func unblockUser(_ user: String) async throws
+    func blockedUsers() async throws -> [BlockedUser]
 }
 
 /// A server without sharing (an older fake): every sharing call is refused
@@ -350,6 +357,10 @@ extension Remote {
     public func commentAuthors(_ boardId: String) async throws -> [CommentAuthorRow] { [] }
     public func getProfile() async throws -> Profile? { nil }
     public func saveProfile(_ profile: Profile) async throws { throw unsupported }
+    public func reportAbuse(_ report: AbuseReport) async throws { throw unsupported }
+    public func blockUser(_ user: String) async throws { throw unsupported }
+    public func unblockUser(_ user: String) async throws { throw unsupported }
+    public func blockedUsers() async throws -> [BlockedUser] { [] }
 }
 
 /// PostgREST answers at most this many rows per request (`max_rows`).
