@@ -40,28 +40,29 @@ struct PeopleStack: View {
                 Button { session.toggleMenu(.people) } label: {
                     HStack(spacing: -6) {
                         ForEach(stack.shown) { person in
-                            InitialsAvatar(name: person.displayName.isEmpty ? strings.someone : person.displayName, colour: person.colour, size: 28)
-                                .overlay(Circle().stroke(Color(Tokens.Color.white), lineWidth: 2))
-                                .overlay {
-                                    // A reaction shows on the sender's avatar for 3 s (collaboration §7.5).
-                                    if let id = session.link?.id, let reaction = session.link?.live?.reaction(id, userId: person.userId) {
-                                        ReactionBubble(reaction: reaction)
-                                    }
+                            ZStack {
+                                InitialsAvatar(name: person.displayName.isEmpty ? strings.someone : person.displayName, colour: person.colour, size: 28)
+                                    .overlay(Circle().stroke(Color(Tokens.Color.white), lineWidth: 2))
+                                    .accessibilityIdentifier("presence-avatar")
+                                // A reaction shows on the sender's avatar for REACTION_MS (collaboration §7.5).
+                                if let id = session.link?.id, let reaction = session.link?.live?.reaction(id, userId: person.userId) {
+                                    ReactionBubble(reaction: reaction)
                                 }
-                                .accessibilityIdentifier("presence-avatar")
+                            }
                         }
                         if stack.more > 0 {
-                            let hidden = moreBubble(stack.shown)
-                            Text(strings.morePeople(stack.more))
-                                .font(.canvas(size: 11.52, weight: .heavy))
-                                .foregroundStyle(Color(Tokens.Color.panelText))
-                                .frame(width: 28, height: 28)
-                                .background(Circle().fill(Color(Tokens.Color.panelBackground)))
-                                .overlay(Circle().stroke(Color(Tokens.Color.white), lineWidth: 2))
-                                .accessibilityLabel(strings.morePeopleTitle(stack.more))
-                                .accessibilityIdentifier("presence-more")
+                            ZStack {
+                                Text(strings.morePeople(stack.more))
+                                    .font(.canvas(size: 11.52, weight: .heavy))
+                                    .foregroundStyle(Color(Tokens.Color.panelText))
+                                    .frame(width: 28, height: 28)
+                                    .background(Circle().fill(Color(Tokens.Color.panelBackground)))
+                                    .overlay(Circle().stroke(Color(Tokens.Color.white), lineWidth: 2))
+                                    .accessibilityLabel(strings.morePeopleTitle(stack.more))
+                                    .accessibilityIdentifier("presence-more")
                                 // A bubble beyond the five avatars shown goes on the "+n" circle (§7.5).
-                                .overlay { if let hidden { ReactionBubble(reaction: hidden) } }
+                                if let hidden = moreBubble(stack.shown) { ReactionBubble(reaction: hidden) }
+                            }
                         }
                     }
                     .frame(minHeight: Tokens.Size.toolbarButton)
@@ -144,6 +145,7 @@ struct PeopleMenu: View {
                         .accessibilityIdentifier(followed ? "presence-unfollow" : "presence-follow")
                     }
                 }
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("presence-person")
             }
             Divider()

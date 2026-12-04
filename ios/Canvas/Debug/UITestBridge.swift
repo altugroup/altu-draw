@@ -78,6 +78,8 @@ enum UITestBridge {
         UserDefaults.standard.removeObject(forKey: PENCIL_ONLY_STORAGE_KEY)
         UserDefaults.standard.removeObject(forKey: Lang.storageKey)
         UserDefaults.standard.removeObject(forKey: LastBackground.key)
+        UserDefaults.standard.removeObject(forKey: BoardComments.showKey)
+        UserDefaults.standard.removeObject(forKey: BoardComments.resolvedKey)
         // The page layout for imports (spec §10.3): horizontal unless the
         // test asks for another (`-uiTestImportLayout vertical`) or for none
         // yet (`-uiTestImportLayout ask`: the first import with several pages asks).

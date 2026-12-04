@@ -197,7 +197,11 @@ final class TeachingUITests: AccountTestCase {
 
         // 008, 009: Ann brings everyone here: Vic follows with the toast, and moves to her view.
         let summoned = BoardView(x: -2000, y: -1000, w: 800, h: 600)
-        let sent: Bool? = now(5) { ann.account.live.summon(board, view: summoned) }
+        // A summon carries the summoner's own view, which her camera messages then keep sending.
+        let sent: Bool? = now(5) {
+            ann.account.live.camera(board, view: summoned)
+            return ann.account.live.summon(board, view: summoned)
+        }
         XCTAssertEqual(sent, true)
         XCTAssertTrue(element("follow-chip").waitForExistence(timeout: 10), "teaching-008")
         XCTAssertTrue(element("notice-text").waitForExistence(timeout: 5), "teaching-008: the toast")

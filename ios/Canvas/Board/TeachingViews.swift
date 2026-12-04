@@ -59,19 +59,19 @@ struct ReactButton: View {
     var body: some View {
         let _ = model.tick
         let own = session.link.flatMap { link in link.live?.ownReaction(link.id) }
-        Button { session.toggleMenu(.react) } label: {
-            IconGlyph(icon: .smile)
-                .foregroundStyle(Color(Tokens.Color.panelText))
-                .frame(width: Tokens.Size.toolbarButton, height: Tokens.Size.toolbarButton)
-                .contentShape(Rectangle())
-                .overlay {
-                    if let own { ReactionBubble(reaction: own).accessibilityIdentifier("own-reaction") }
-                }
+        ZStack {
+            Button { session.toggleMenu(.react) } label: {
+                IconGlyph(icon: .smile)
+                    .foregroundStyle(Color(Tokens.Color.panelText))
+                    .frame(width: Tokens.Size.toolbarButton, height: Tokens.Size.toolbarButton)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PlainPress())
+            .menuTrigger(.react)
+            .accessibilityLabel(strings.react)
+            .accessibilityIdentifier("react-button")
+            if let own { ReactionBubble(reaction: own, identifier: "own-reaction").allowsHitTesting(false) }
         }
-        .buttonStyle(PlainPress())
-        .menuTrigger(.react)
-        .accessibilityLabel(strings.react)
-        .accessibilityIdentifier("react-button")
         .onAppear { model.attach(session.link?.live) }
     }
 }
@@ -112,6 +112,7 @@ struct ReactMenu: View {
 /// A reaction's bubble on an avatar, for REACTION_MS (§7.5).
 struct ReactionBubble: View {
     let reaction: Reaction
+    var identifier = "reaction-bubble"
 
     var body: some View {
         Text(reaction.emoji)
@@ -122,7 +123,7 @@ struct ReactionBubble: View {
             .offset(x: 10, y: 14)
             .transition(.scale.combined(with: .opacity))
             .accessibilityLabel(Strings.current.reactionName(reaction))
-            .accessibilityIdentifier("reaction-bubble")
+            .accessibilityIdentifier(identifier)
     }
 }
 

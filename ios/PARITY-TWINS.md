@@ -6,12 +6,12 @@
 Every browser check of [spec/parity.md](../spec/parity.md) against its
 XCUITest twin in `ios/CanvasUITests` (a test whose name carries the id).
 
-- Checks in spec/parity.md: **657** (579 shared, 78 web only).
-- With an XCUITest twin: **569** — 439 passed, 15 failed, 115 not in the log.
+- Checks in spec/parity.md: **680** (601 shared, 79 web only).
+- With an XCUITest twin: **591** — 461 passed, 15 failed, 115 not in the log.
 - Covered at engine level instead (pointer-device checks, by logic vectors): **6**.
 - Not applicable on the iPad (the import of boards from before accounts, `plan-088`…`plan-091`): **4**.
 - Deferred: **0**.
-- XCUITest methods: 158.
+- XCUITest methods: 160.
 
 | Id | Check | Applies to | iPad | Twin, or what covers it instead |
 |---|---|---|---|---|
@@ -672,3 +672,26 @@ XCUITest twin in `ios/CanvasUITests` (a test whose name carries the id).
 | `autocomplete-014` | nothing to calculate: a notice, no menu | Shared | passed | `test_autocomplete_011_to_autocomplete_014_solveAndNothingToDo` |
 | `autocomplete-015` | nothing was fetched from another origin | Web only | web only |  |
 | `autocomplete-016` | no page errors | Web only | web only |  |
+| `teaching-001` | both join the board's channel | Shared | passed | `test_teaching_001_teaching_002_teaching_004_teaching_007_teaching_010_to_teaching_013_teaching_015_teaching_016_teaching_020_annLeads` |
+| `teaching-002` | both join the audience topic (§7.5), the viewer too | Shared | passed | `test_teaching_001_teaching_002_teaching_004_teaching_007_teaching_010_to_teaching_013_teaching_015_teaching_016_teaching_020_annLeads` |
+| `teaching-003` | Vic sees “Following Ann Lind · Stop” | Shared | passed | `test_teaching_003_teaching_005_teaching_006_teaching_008_teaching_009_teaching_014_teaching_017_to_teaching_019_teaching_021_teaching_022_vicFollows` |
+| `teaching-004` | Ann sees “1 following you” | Shared | passed | `test_teaching_001_teaching_002_teaching_004_teaching_007_teaching_010_to_teaching_013_teaching_015_teaching_016_teaching_020_annLeads` |
+| `teaching-005` | Vic's camera moves to Ann's view (centre within 2 units) | Shared | passed | `test_teaching_003_teaching_005_teaching_006_teaching_008_teaching_009_teaching_014_teaching_017_to_teaching_019_teaching_021_teaching_022_vicFollows` |
+| `teaching-006` | scrolling stops following; Ann's chip goes | Shared | passed | `test_teaching_003_teaching_005_teaching_006_teaching_008_teaching_009_teaching_014_teaching_017_to_teaching_019_teaching_021_teaching_022_vicFollows` |
+| `teaching-007` | Ann sees “Everyone is following you” | Shared | passed | `test_teaching_001_teaching_002_teaching_004_teaching_007_teaching_010_to_teaching_013_teaching_015_teaching_016_teaching_020_annLeads` |
+| `teaching-008` | Vic follows Ann with the summon toast | Shared | passed | `test_teaching_003_teaching_005_teaching_006_teaching_008_teaching_009_teaching_014_teaching_017_to_teaching_019_teaching_021_teaching_022_vicFollows` |
+| `teaching-009` | Vic's view moves to Ann's summoned view | Shared | passed | `test_teaching_003_teaching_005_teaching_006_teaching_008_teaching_009_teaching_014_teaching_017_to_teaching_019_teaching_021_teaching_022_vicFollows` |
+| `teaching-010` | Ann's laser trail reaches Vic and ends with “commit” | Shared | passed | `test_teaching_001_teaching_002_teaching_004_teaching_007_teaching_010_to_teaching_013_teaching_015_teaching_016_teaching_020_annLeads` |
+| `teaching-011` | the laser stores nothing on the board | Shared | passed | `test_teaching_001_teaching_002_teaching_004_teaching_007_teaching_010_to_teaching_013_teaching_015_teaching_016_teaching_020_annLeads` |
+| `teaching-012` | a press held still sends a ping that reaches Vic | Shared | passed | `test_teaching_001_teaching_002_teaching_004_teaching_007_teaching_010_to_teaching_013_teaching_015_teaching_016_teaching_020_annLeads` |
+| `teaching-013` | Ann sees 👍 on Vic's avatar | Shared | passed | `test_teaching_001_teaching_002_teaching_004_teaching_007_teaching_010_to_teaching_013_teaching_015_teaching_016_teaching_020_annLeads` |
+| `teaching-014` | Vic sees his own reaction on the button | Shared | passed | `test_teaching_003_teaching_005_teaching_006_teaching_008_teaching_009_teaching_014_teaching_017_to_teaching_019_teaching_021_teaching_022_vicFollows` |
+| `teaching-015` | the bubble goes after REACTION_MS | Shared | passed | `test_teaching_001_teaching_002_teaching_004_teaching_007_teaching_010_to_teaching_013_teaching_015_teaching_016_teaching_020_annLeads` |
+| `teaching-016` | Ann posts a pin | Shared | passed | `test_teaching_001_teaching_002_teaching_004_teaching_007_teaching_010_to_teaching_013_teaching_015_teaching_016_teaching_020_annLeads` |
+| `teaching-017` | Vic sees the pin, named “Comment by Ann Lind” | Shared | passed | `test_teaching_003_teaching_005_teaching_006_teaching_008_teaching_009_teaching_014_teaching_017_to_teaching_019_teaching_021_teaching_022_vicFollows` |
+| `teaching-018` | the thread shows the text and author | Shared | passed | `test_teaching_003_teaching_005_teaching_006_teaching_008_teaching_009_teaching_014_teaching_017_to_teaching_019_teaching_021_teaching_022_vicFollows` |
+| `teaching-019` | a viewer cannot reply, resolve, edit or delete | Shared | passed | `test_teaching_003_teaching_005_teaching_006_teaching_008_teaching_009_teaching_014_teaching_017_to_teaching_019_teaching_021_teaching_022_vicFollows` |
+| `teaching-020` | the pin is no board stroke or text | Shared | passed | `test_teaching_001_teaching_002_teaching_004_teaching_007_teaching_010_to_teaching_013_teaching_015_teaching_016_teaching_020_annLeads` |
+| `teaching-021` | resolved, the pin is hidden for Vic | Shared | passed | `test_teaching_003_teaching_005_teaching_006_teaching_008_teaching_009_teaching_014_teaching_017_to_teaching_019_teaching_021_teaching_022_vicFollows` |
+| `teaching-022` | Show resolved comments shows it, marked resolved; off again hides it | Shared | passed | `test_teaching_003_teaching_005_teaching_006_teaching_008_teaching_009_teaching_014_teaching_017_to_teaching_019_teaching_021_teaching_022_vicFollows` |
+| `teaching-023` | no page errors | Web only | web only |  |
