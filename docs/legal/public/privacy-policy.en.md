@@ -2,15 +2,15 @@
 title: Privacy Policy
 product: Altu Draw
 language: en
-version: "1.4"
-last_updated: 2026-12-04
+version: "1.5"
+last_updated: 2026-12-05
 path: /privacy
 translation: privacy-policy.sv.md
 ---
 
 # Privacy Policy
 
-**Altu Draw** · Version 1.4 · Last updated 4 December 2026
+**Altu Draw** · Version 1.5 · Last updated 5 December 2026
 
 This policy explains what personal data Altu Draw handles, why, and what
 rights you have. It covers the Altu Draw app for iPad (from the App
@@ -60,6 +60,8 @@ apply. Our service is the App Store app and the web app at https://draw.altu.se.
 | **Shared boards** | Which boards you are a member of, your role (can edit or can view), how you joined (invited or through the link), who added you and when; each board's general access setting (Restricted, or Anyone with the link, with its role). The link's secret code is stored so that the owner can copy the link again; only the owner can see it | To let the people you choose join a board, to list the boards shared with you, and to let the owner see and manage who has access | Contract (art. 6(1)(b)) | Membership: until you leave or are removed, the owner sets the board back to Restricted (for people who joined through the link), or the board or your account is deleted. The link setting and its code: until the board is deleted ("Reset link" replaces the code, and the old one is not kept) |
 | **Invitations** (also about people who do not have an account) | The email address the owner typed, the role, who invited, when the invitation was made, accepted or ends | To give the invited person access when they sign in with that address | Legitimate interest (art. 6(1)(f)): the owner's and the invited person's interest in working on the board together. The owner confirms they may give us the address | Until the invitation is accepted or cancelled, and at most **30 days**; then it is deleted |
 | **Live presence** | While a shared board is open: your display name and colour, role, whether you use iPad or web, the tool you use, where your cursor or Pencil tip is, what part of the board you are looking at, which text box you are typing in, and the lines you are drawing before they are saved | To show the others on the board, in real time, who is there and what they are doing | Contract (art. 6(1)(b)) | **Not stored.** It passes through our database host's real-time service to the people who have the board open, and is discarded |
+| **Reports** | When you report a board, a comment or a person: your account ID, the board's ID, the comment's ID, the reported person's account ID, the reason you chose, any details you write, and when. We do not store a copy of the content | To review the report and remove content or accounts that break the law or our terms (Terms of Service, section 8) | Legitimate interest in keeping shared boards safe and enforcing our terms (art. 6(1)(f)); for illegal content also legal obligation (art. 6(1)(c)) | **12 months**, then deleted |
+| **Blocks** | Who you blocked, and when | To keep the person you blocked away from you: you leave the boards they own, they are removed from yours, and their invitations and links no longer reach you | Contract (art. 6(1)(b)); for the person blocked, legitimate interest in protecting users from unwanted contact (art. 6(1)(f)) | Until you unblock them or either account is deleted |
 | **Subscription** | Whether you subscribe, plan, status, renewal or end date, where you bought it (Apple or web), the purchase or subscription ID, and for web purchases the payment provider's customer ID | To give you the features you paid for, and to handle cancellations, refunds and withdrawals | Contract (art. 6(1)(b)) | While your account exists; see section 5 for records we must keep |
 | **Security logs** | IP address, device/browser type, time of sign-in and of requests to our server | To keep the service secure, stop abuse and fix faults | Legitimate interest in a secure, working service (art. 6(1)(f)) | 30 days |
 | **Messages to us** | Your email to support, and what you tell us | To answer you | Contract (art. 6(1)(b)) or legitimate interest in answering questions (art. 6(1)(f)) | Up to 24 months after the matter is closed |
@@ -162,6 +164,15 @@ the board contains before you share it, especially information about
 other people, and check what is in a folder before you share it or
 move a board into a shared folder. When you invite someone by email, you confirm that you
 may give us their address for this purpose.
+
+**Reporting and blocking.** On a board shared with you, you can report
+the board, a comment or a person from the board's menus, and block a
+person. Only Altu sees reports; we review them within 24 hours. The
+person you report is not told who reported them. If we act on a report,
+we tell the person concerned what we did and why (Terms of Service,
+section 8). The person you block is not told either, but they will see
+that you left their boards or that they no longer have access to yours.
+You can see and undo your blocks in Settings → Blocked users.
 
 ### If someone invited you to a board
 
@@ -295,6 +306,10 @@ must keep following this policy or tell you before changing it.
   board ends when you leave, the owner removes you or (if you joined
   through the link) sets the board back to Restricted, or the board is
   deleted.
+- **Reports** are deleted 12 months after they are sent. If your account
+  is deleted, your account ID is removed from reports you sent or that
+  name you. **Blocks** last until you unblock the person, or until either
+  account is deleted.
 - A **free plan or an ended subscription never blocks** you from reading,
   exporting or deleting your notes. If a board's owner's subscription
   ends, its members can still open, export and copy it (Terms of Service,

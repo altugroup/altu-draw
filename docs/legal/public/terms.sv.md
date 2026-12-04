@@ -2,15 +2,15 @@
 title: Användarvillkor
 product: Altu Draw
 language: sv
-version: "1.4"
-last_updated: 2026-12-04
+version: "1.5"
+last_updated: 2026-12-05
 path: /terms
 translation: terms.en.md
 ---
 
 # Användarvillkor
 
-**Altu Draw** · Version 1.4 · Senast uppdaterade 4 december 2026
+**Altu Draw** · Version 1.5 · Senast uppdaterade 5 december 2026
 
 De här villkoren är avtalet mellan dig och **Altu Group AB**
 (559546-5823, Kungsgatan 4, 411 19 Göteborg; "Altu", "vi") om
@@ -282,6 +282,13 @@ en anmälan, ett misstänkt brott mot villkoren eller ett myndighetsbeslut.
 när som helst lämna en tavla. Ägaren kan ta bort medlemmar, återkalla
 inbjudningar, återställa länken eller ställa tillbaka tavlan till
 Begränsad.
+
+**Anmäl och blockera i appen.** På en tavla som delats med dig kan du
+anmäla tavlan, en kommentar eller en person (Rapportera… i tavlans menyer)
+och blockera en person, som då inte kan bjuda in dig eller gå med i dina
+tavlor. Vi går igenom anmälningar i appen inom 24 timmar och tolererar
+inte stötande innehåll eller kränkande beteende: vi kan ta bort innehåll
+och begränsa eller stänga konton enligt nedan.
 
 **Anmäla olagligt innehåll.** Vem som helst, med eller utan konto, kan
 anmäla innehåll i Tjänsten som man anser vara olagligt genom att mejla
