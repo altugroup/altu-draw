@@ -205,8 +205,11 @@ export function SignIn({ lead, sessionEnded }: { /** In place of "New here?" (a 
             ) : null}
             <label className={styles.signLabel}>
               {t.signInEmail}
+              {/* "username", not "email": the account's sign-in name. Password
+                  managers (Firefox/Zen, Safari, Chrome, 1Password) fill a
+                  username-only form only when the field says so. */}
               <input
-                autoComplete="email"
+                autoComplete="username"
                 autoFocus={!hasProviders}
                 className={styles.signInput}
                 inputMode="email"
