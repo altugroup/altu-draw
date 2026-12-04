@@ -77,6 +77,7 @@ final class AppModel: ObservableObject {
             openDb: { AppModel.openDb($0) }, wipeDevice: { await AppModel.wipeDevice() },
             openPaywall: { reason in Task { @MainActor in AppModel.shared.openPaywall(reason) } }
         ))
+        store?.auth.reviewSignInURL = AppConfig.reviewSignInURL
     }
 
     private var started = false

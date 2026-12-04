@@ -248,7 +248,12 @@ export class Auth {
   /** Sign in with the code from the email. */
   async verifyCode(email: string, code: string): Promise<string | null> {
     const { error } = await supabase().auth.verifyOtp({ email, token: code, type: "email" });
-    return error ? error.message : null;
+    if (!error) return null;
+    // App Review's demo account (spec §17.1): Auth refused the code as wrong
+    // or expired, so this deployment's server may know it. Whatever it says,
+    // a refusal is shown as Auth's own.
+    if (REVIEW_SIGNIN && /expired|invalid/i.test(error.message) && (await reviewSignIn(email, code))) return null;
+    return error.message;
   }
 
   /**
@@ -320,6 +325,34 @@ async function exchangeCode(code: string, verifier: string): Promise<Exchanged |
     // Not JSON: refused.
   }
   return null;
+}
+
+/**
+ * Whether this deployment's server has the App Review sign-in
+ * (NEXT_PUBLIC_REVIEW_SIGNIN=1 beside REVIEW_EMAIL / REVIEW_CODE on the
+ * server). Only a switch: the address and the code stay on the server.
+ */
+export const REVIEW_SIGNIN = process.env.NEXT_PUBLIC_REVIEW_SIGNIN === "1";
+
+/**
+ * `POST /api/auth/review-code`: the server answers a session for the review
+ * account's address and code, and 401 for anything else. True when signed in.
+ */
+async function reviewSignIn(email: string, code: string): Promise<boolean> {
+  try {
+    const response = await fetch("/api/auth/review-code", {
+      body: JSON.stringify({ code, email }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    });
+    if (!response.ok) return false;
+    const answer = (await response.json()) as Partial<Exchanged>;
+    if (typeof answer.access_token !== "string" || typeof answer.refresh_token !== "string") return false;
+    const { error } = await supabase().auth.setSession({ access_token: answer.access_token, refresh_token: answer.refresh_token });
+    return !error;
+  } catch {
+    return false;
+  }
 }
 
 /** Ends a session that was made but not taken up. Best effort. */

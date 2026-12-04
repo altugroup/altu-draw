@@ -169,6 +169,8 @@ ALTU_HOSTED=1 node server.mjs 3012                 # a copy that behaves as Altu
 CANVAS_BASE=http://localhost:3012 node hosted.mjs  # 9   landing at “/”, the terms line on sign-in
 NEXT_PUBLIC_AUTH_PROVIDERS=apple,google node server.mjs 3014   # Sign in with Apple / Google switched on
 CANVAS_BASE=http://localhost:3014 OFF_BASE=http://localhost:3010 node social.mjs  # 44 provider buttons on/off, PKCE redirect, callback, Settings, delete with Apple (and Delete anyway)
+REVIEW_EMAIL=review@e2e.test REVIEW_CODE=424242 NEXT_PUBLIC_REVIEW_SIGNIN=1 node server.mjs 3015   # App Review sign-in on
+CANVAS_BASE=http://localhost:3015 OFF_BASE=http://localhost:3010 node review.mjs  # 12  review route 404/401/429, account created, sign-in page with the review code
 
 # Shared boards, phase 4 (spec/collaboration.md §7). Needs Realtime on the local
 # stack; it turns `app_config.sharing_enabled` on and restores it at the end.
