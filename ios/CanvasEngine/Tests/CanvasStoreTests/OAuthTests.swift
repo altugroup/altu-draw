@@ -205,6 +205,41 @@ final class OAuthTests: XCTestCase {
         XCTAssertEqual(storage.load()?.refreshToken, "refresh-u1")
     }
 
+    func testARefusedCodeIsTriedAtTheReviewSignInWhenTheBuildHasIt() async {
+        let (auth, transport, storage) = make()
+        auth.reviewSignInURL = URL(string: "https://web.test/api/auth/review-code")
+        let wrong: [String: Any] = ["code": 403, "error_code": "otp_expired", "msg": "Token has expired or is invalid"]
+        transport.answers = [(403, wrong), (200, session("u-review", "review@altu.se"))]
+        let problem = await auth.verifyCode("review@altu.se", "424242")
+        XCTAssertNil(problem)
+        XCTAssertEqual(transport.calls.count, 2)
+        XCTAssertEqual(transport.calls[0].path, "/auth/v1/verify")
+        XCTAssertEqual(transport.calls[1].path, "/api/auth/review-code")
+        XCTAssertEqual(transport.calls[1].body as? [String: String], ["email": "review@altu.se", "code": "424242"])
+        XCTAssertEqual(storage.load()?.user.id, "u-review")
+
+        // The route refuses: Auth's own refusal is what the form shows.
+        let (other, otherTransport, otherStorage) = make()
+        other.reviewSignInURL = URL(string: "https://web.test/api/auth/review-code")
+        otherTransport.answers = [(403, wrong), (401, wrong)]
+        let refused = await other.verifyCode("a@b.c", "111111")
+        XCTAssertEqual(refused, "Token has expired or is invalid")
+        XCTAssertNil(otherStorage.load())
+    }
+
+    func testWithoutReviewSignInARefusedCodeIsNotTriedAgain() async {
+        let (auth, transport, _) = make()
+        transport.answers = [(403, ["msg": "Token has expired or is invalid"])]
+        let refused = await auth.verifyCode("a@b.c", "111111")
+        XCTAssertEqual(refused, "Token has expired or is invalid")
+        XCTAssertEqual(transport.calls.count, 1)
+        // Too many tries is not a wrong code: not tried again either.
+        auth.reviewSignInURL = URL(string: "https://web.test/api/auth/review-code")
+        transport.answers = [(429, ["msg": "Request rate limit reached"])]
+        _ = await auth.verifyCode("a@b.c", "111111")
+        XCTAssertEqual(transport.calls.count, 2)
+    }
+
     func testCodeExchangeSendsTheVerifier() async {
         let (auth, transport, storage) = make()
         transport.answers = [(200, session("u2", "a@gmail.com"))]

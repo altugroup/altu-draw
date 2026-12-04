@@ -37,6 +37,10 @@ WEB_URL = http:/$()/127.0.0.1:3011
 // it switched on (docs/SUPABASE-CLOUD-SETUP.md §1.8; selfhost/README.md).
 AUTH_PROVIDERS =
 
+// 1: a refused sign-in code is tried once more at WEB_URL's App Review
+// sign-in (/api/auth/review-code; spec §17.1). Empty: never.
+REVIEW_SIGNIN =
+
 // 1 when the web sells Plus through Stripe Managed Payments (Link is the
 // seller); empty when the operator sells directly.
 STRIPE_MANAGED =

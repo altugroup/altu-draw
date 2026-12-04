@@ -54,6 +54,15 @@ enum AppConfig {
         return link("WebBaseURL")
     }()
 
+    /// The web server's App Review sign-in (REVIEW_SIGNIN = 1 with WEB_URL;
+    /// spec §17.1): where a refused code is tried once more. The review
+    /// account's address and code are on the server only.
+    static let reviewSignInURL: URL? = {
+        let text = (Bundle.main.object(forInfoDictionaryKey: "ReviewSignIn") as? String ?? "").lowercased()
+        guard text == "1" || text == "yes" || text == "true", let webBaseURL else { return nil }
+        return webBaseURL.appendingPathComponent("api/auth/review-code")
+    }()
+
     /// Whether the web sells Plus through Stripe Managed Payments (Link is
     /// the seller) or the operator sells directly (STRIPE_MANAGED = 1, as
     /// the web's NEXT_PUBLIC_STRIPE_MANAGED). Only decides which seller's

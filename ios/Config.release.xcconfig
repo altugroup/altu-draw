@@ -27,8 +27,13 @@ STRIPE_MANAGED = 1
 // Sign in with Apple and with Google beside the emailed code, once both are
 // switched on in the hosted project's Auth (docs/SUPABASE-CLOUD-SETUP.md
 // §1.8). A self-hosted Release build sets its own, or leaves it empty.
-// Switch on (apple,google) once the privacy policy covers social sign-in (docs/legal).
-AUTH_PROVIDERS =
+// Legal 1.4 (live) covers social sign-in; both are on in the hosted project.
+AUTH_PROVIDERS = apple,google
+
+// 1: a code Auth refuses is tried once more at WEB_URL/api/auth/review-code,
+// which signs in App Review's demo account when the web deployment has
+// REVIEW_EMAIL and REVIEW_CODE (spec §17.1; docs/SUPABASE-CLOUD-SETUP.md §1.9).
+REVIEW_SIGNIN = 1
 
 SOURCE_URL = https:/$()/github.com/altugroup/altu-draw
 TERMS_URL = https:/$()/draw.altu.se/terms
