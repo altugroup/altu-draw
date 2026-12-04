@@ -36,6 +36,7 @@ export const ALLOWED_API_ROUTES = [
   "billing/stripe/webhook",
   "billing/stripe/withdraw",
   "maintenance/purge",
+  "maintenance/report-alert",
 ];
 
 /** The one route handler outside src/app/api: sample pictures for the golden-render page, development only. */
