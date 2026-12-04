@@ -68,6 +68,7 @@ export {
 } from "./records";
 export type {
   BoardRecord,
+  CodecBackground,
   CodecContent,
   CodecImage,
   CodecItem,

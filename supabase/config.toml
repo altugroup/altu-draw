@@ -92,7 +92,10 @@ allowed_cidrs_v6 = ["::/0"]
 # enabled = true
 
 [realtime]
-enabled = false
+# Live board channels (spec/collaboration.md §4, §9): private channels
+# authorised by the RLS policies on realtime.messages
+# (20261204053500_collaboration.sql).
+enabled = true
 # Bind realtime via either IPv4 or IPv6. (default: IPv4)
 # ip_version = "IPv6"
 # The maximum length in bytes of HTTP request headers. (default: 4096)
@@ -167,7 +170,17 @@ site_url = "http://127.0.0.1:3000"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://127.0.0.1:3000"]
+# The last two groups are for "Sign in with Apple / Google" (docs/DEVELOPMENT.md, "Social sign-in
+# on the local stack"): the web app comes back to the page it left (the dev servers on :3000 and
+# :3010–:3019), the iPad app to its own scheme.
+additional_redirect_urls = [
+  "https://127.0.0.1:3000",
+  "http://localhost:3000/**",
+  "http://127.0.0.1:3000/**",
+  "http://localhost:301*/**",
+  "http://127.0.0.1:301*/**",
+  "se.altu.draw://auth-callback",
+]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -240,15 +253,24 @@ otp_length = 6
 # Number of seconds before the email OTP expires: 15 minutes.
 otp_expiry = 900
 
-# Use a production-ready SMTP server
-# [auth.email.smtp]
-# enabled = true
-# host = "smtp.sendgrid.net"
-# port = 587
-# user = "apikey"
-# pass = "env(SENDGRID_API_KEY)"
-# admin_email = "admin@email.com"
-# sender_name = "Admin"
+# Real SMTP (Brevo for Altu's hosted service, docs/SMTP.md). OFF here, so the
+# local stack keeps delivering every email to Mailpit. To send through real
+# SMTP locally, export SUPABASE_AUTH_EMAIL_SMTP_ENABLED=true and the variables
+# below before `pnpm db:start` (never put the values in this file). The CLI
+# reads any SUPABASE_<SECTION>_<KEY> variable as that setting, which is how
+# `enabled` and `port` (not strings, so no env() here) are switched. Set all
+# five strings too: an unset one reaches Auth as the literal text "env(...)".
+# The hosted project's SMTP is set in its dashboard (docs/SMTP.md §5), not
+# from here: do not run `supabase config push` from this file as it stands,
+# since a disabled block there turns the project's custom SMTP off.
+[auth.email.smtp]
+enabled = false
+host = "env(SUPABASE_AUTH_EMAIL_SMTP_HOST)"
+port = 587
+user = "env(SUPABASE_AUTH_EMAIL_SMTP_USER)"
+pass = "env(SUPABASE_AUTH_EMAIL_SMTP_PASS)"
+admin_email = "env(SUPABASE_AUTH_EMAIL_SMTP_ADMIN_EMAIL)"
+sender_name = "env(SUPABASE_AUTH_EMAIL_SMTP_SENDER_NAME)"
 
 # Sign-in is a 6-digit code typed into the app (docs/PLAN.md §5): both the
 # first sign-in ("confirmation") and later ones ("magic link") send the code,
@@ -349,9 +371,17 @@ max_frequency = "5s"
 # Use an external OAuth provider. The full list of providers are: `apple`, `azure`, `bitbucket`,
 # `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
 # `twitter`, `x`, `slack`, `spotify`, `workos`, `zoom`.
+# Sign in with Apple and with Google are ON for the local stack, with made-up client ids: enough
+# for Auth to answer /authorize with a redirect to the provider (which the browser checks stop
+# and read) and to accept the app's code exchange. Nobody can sign in at Apple or Google with
+# them. The apps show the buttons only when told to (NEXT_PUBLIC_AUTH_PROVIDERS, AUTH_PROVIDERS),
+# so a stack with these on looks as before. To try real credentials locally, set the four
+# variables in your shell before `pnpm db:start` (never in this file).
+# The hosted project is set up in the dashboard: docs/SUPABASE-CLOUD-SETUP.md §1.8.
 [auth.external.apple]
-enabled = false
-client_id = ""
+enabled = true
+# Comma-separated: the Services ID (web) first, then the app's bundle id (native id-token sign-in).
+client_id = "env(SUPABASE_AUTH_EXTERNAL_APPLE_CLIENT_ID)"
 # DO NOT commit your OAuth provider secret to git. Use environment variable substitution instead:
 secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
 # Overrides the default auth callback URL derived from auth.external_url.
@@ -362,6 +392,15 @@ url = ""
 # If enabled, the nonce check will be skipped. Required for local sign in with Google auth.
 skip_nonce_check = false
 # If enabled, it will allow the user to successfully authenticate when the provider does not return an email address.
+email_optional = false
+
+[auth.external.google]
+enabled = true
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+redirect_uri = ""
+url = ""
+skip_nonce_check = false
 email_optional = false
 
 # Allow Solana wallet holders to sign in to your project via the Sign in with Solana (SIWS, EIP-4361) standard.

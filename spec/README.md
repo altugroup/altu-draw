@@ -10,6 +10,7 @@ then both apps, in the same pull request (docs/PLAN.md §2).
 | [conformance.md](conformance.md) | Every spec item with a **Web** and an **iOS** status column, where the web code is, and how it is checked. |
 | [parity.md](parity.md) | How the port is checked against the web app: logic vectors, golden renders, and the 364 browser checks with an id each and where they apply. |
 | [board-format.md](board-format.md) | The binary board format, version 1: byte layouts, rounding, ordering, merging, errors. Normative for both codecs; the vectors are in `fixtures/codec/`. |
+| [collaboration.md](collaboration.md) | Shared boards and folders (Plus, issue #11): roles, people, invites and links, the Shared with me page, the database contract, Plus gating and the sharing pause, the Realtime transport and its throttling, item-scoped undo, presence, ghost strokes, follow mode. Phase 0: not built yet. |
 | [tokens.json](tokens.json) | Design tokens: colours, ink palette, brush ranges, radii, sizes, shadows, durations, type. The only place these values are typed. |
 | [icons/](icons/) | The lucide SVGs the apps use, pinned to one lucide version in [icons/icons.json](icons/icons.json). |
 

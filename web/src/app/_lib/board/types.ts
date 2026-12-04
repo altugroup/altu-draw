@@ -12,12 +12,18 @@
  * lets undo history share unchanged items between steps.
  */
 
+import type { BoardBackground } from "./background";
+
 export const BOARD_VERSION = 1;
 
 export type Point = { x: number; y: number };
 
-/** The stored ink brushes. The stroke eraser is a tool, never stored. */
-export type Brush = "pen" | "neon";
+/**
+ * The stored ink brushes. The stroke eraser is a tool, never stored. A
+ * highlighter stroke draws like a pen stroke but is painted beneath every pen
+ * stroke (spec §9.1, §13).
+ */
+export type Brush = "pen" | "highlighter";
 
 /**
  * Stroke geometry, exact for hit-testing and bounds:
@@ -104,6 +110,11 @@ export type BoardImage = {
 };
 
 export type Board = {
+  /**
+   * The background colour and paper (spec §13). Absent: the default, black
+   * with the square grid. Not an undo step; stored as one record.
+   */
+  background?: BoardBackground;
   images: BoardImage[];
   /** In creation order: later strokes paint over earlier ones. */
   strokes: Stroke[];

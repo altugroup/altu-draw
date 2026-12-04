@@ -40,6 +40,13 @@ targets:
       - path: ../fixtures/files
         type: folder
         buildPhase: resources
+      # Debug builds also bundle the math model when web/public/math holds it
+      # (`pnpm math:model`), so "Convert to math" works without a web server;
+      # Release downloads it from WEB_URL on first use (CanvasMath/MathModel.swift).
+      - path: ../web/public/math
+        type: folder
+        buildPhase: resources
+        optional: true
       # Settings → About → Licences shows it.
       - path: ../THIRD_PARTY_NOTICES.md
         buildPhase: resources
@@ -51,6 +58,10 @@ targets:
       - package: CanvasEngine
         product: CanvasLatex
       - package: CanvasEngine
+        product: CanvasMath
+      - package: CanvasEngine
+        product: CanvasCas
+      - package: CanvasEngine
         product: CanvasStore
     scheme:
       testTargets:
@@ -58,9 +69,15 @@ targets:
       # The two Plus products for a run from Xcode (StoreKit testing in
       # Xcode); the UI tests read the same file (Canvas/Debug/TestStorefront.swift).
       storeKitConfiguration: StoreKit/AltuDrawPlus.storekit
+    # Sign in with Apple (shown only where AUTH_PROVIDERS names apple): the
+    # entitlement is in Canvas/Canvas.entitlements, which signs the app
+    # through CANVAS_ENTITLEMENTS in the xcconfig (CODE_SIGN_ENTITLEMENTS
+    # below). A build on a free Apple developer team, which cannot have
+    # Sign in with Apple, sets CANVAS_ENTITLEMENTS empty in Config.local.xcconfig.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: se.altu.draw
+        CODE_SIGN_ENTITLEMENTS: $(CANVAS_ENTITLEMENTS)
         PRODUCT_NAME: Canvas
         # iPad only; also runs on Apple-silicon Macs as "Designed for iPad".
         TARGETED_DEVICE_FAMILY: "2"
@@ -86,7 +103,7 @@ targets:
         Debug:
           INFOPLIST_PREPROCESSOR_DEFINITIONS: LOCAL_NETWORKING
         Release:
-          EXCLUDED_SOURCE_FILE_NAMES: "boards files"
+          EXCLUDED_SOURCE_FILE_NAMES: "boards files math"
 
   CanvasUITests:
     type: bundle.ui-testing

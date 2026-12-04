@@ -1,0 +1,212 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* The Background panel of the "⋯" menu (spec §14.4). */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--t-color-panel-text);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--t-color-panel-text-strong);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.back {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t-radius-control);
+  background: transparent;
+  color: var(--t-color-panel-text);
+  cursor: pointer;
+}
+
+.label {
+  color: var(--t-color-panel-text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.types {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.type {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 4px 6px;
+  border: 0;
+  border-radius: var(--t-radius-control);
+  background: var(--t-color-panel-inset);
+  color: inherit;
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.preview {
+  display: block;
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: var(--t-radius-sm);
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid var(--t-color-panel-background);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--t-color-panel-border);
+  cursor: pointer;
+}
+
+.custom {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--t-color-panel-border);
+  color: var(--t-color-panel-text);
+  cursor: pointer;
+}
+
+.custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.hex {
+  width: 84px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: var(--t-radius-control);
+  background: var(--t-color-panel-inset);
+  color: var(--t-color-panel-text-strong);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rowLabel {
+  flex: none;
+  width: 4.6em;
+  opacity: 0.7;
+}
+
+.segments {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: var(--t-radius-control);
+}
+
+.segment,
+.toggle {
+  flex: 1;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--t-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggle {
+  flex: none;
+  padding: 0 10px;
+  background: var(--t-color-panel-inset);
+}
+
+.type[aria-pressed="true"],
+.segment[aria-pressed="true"],
+.toggle[aria-pressed="true"] {
+  background: var(--t-color-accent-base);
+  color: var(--t-color-white);
+}
+
+.swatch[aria-pressed="true"],
+.custom[data-active] {
+  box-shadow:
+    0 0 0 2px var(--t-color-accent-base),
+    0 0 0 4px var(--t-color-accent-ring);
+}
+
+.type:focus-visible,
+.segment:focus-visible,
+.toggle:focus-visible,
+.swatch:focus-visible,
+.back:focus-visible,
+.hex:focus-visible,
+.custom:focus-within {
+  outline: 2px solid var(--t-color-accent-focus);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .type:hover,
+  .segment:hover,
+  .toggle:hover,
+  .back:hover {
+    background: var(--t-color-panel-hover);
+    color: var(--t-color-panel-text-strong);
+  }
+
+  .type[aria-pressed="true"]:hover,
+  .segment[aria-pressed="true"]:hover,
+  .toggle[aria-pressed="true"]:hover {
+    background: var(--t-color-accent-base);
+    color: var(--t-color-white);
+  }
+}
+
+.note {
+  margin: 0;
+  color: var(--t-color-panel-text-muted);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.4;
+}

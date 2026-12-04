@@ -2,14 +2,12 @@
 
 import Foundation
 
-/// Double-tap support (spec §8.2, §8.3): the recently committed strokes, the
-/// Pencil double-tap decision and click-speck selection.
+/// Double-click support (spec §8.1, §8.3): the recently committed strokes and
+/// click-speck selection. Two taps of the Pencil tip are never a double-tap (§8.2).
 /// Mirrors web/src/app/_lib/board/input/doubleTap.ts.
 
 public let RECENT_WINDOW_MS = 800.0
 private let RECENT_LIMIT = 4
-/// The two taps of a Pencil double-tap must be this close on screen.
-private let DOUBLE_TAP_DISTANCE_PX = 24.0
 
 public struct RecentStroke: Equatable, Sendable {
     public var at: Double
@@ -42,21 +40,7 @@ public struct RecentStrokes: Sendable {
     }
 }
 
-/// Decide on lift whether the stroke just committed completes a Pencil
-/// double-tap: both it and the previous stroke are click artifacts, the
-/// previous one was committed within 800 ms, and the two are within 24 screen
-/// px of each other (at the current zoom).
-public func isPencilDoubleTap(_ recent: [RecentStroke], _ zoom: Double) -> Bool {
-    if recent.count < 2 { return false }
-    let last = recent[recent.count - 1]
-    let previous = recent[recent.count - 2]
-    if last.at - previous.at > RECENT_WINDOW_MS { return false }
-    if !isClickArtifact(last.stroke, last.zoom) || !isClickArtifact(previous.stroke, previous.zoom) { return false }
-    guard let a = firstPoint(last.stroke.geometry), let b = firstPoint(previous.stroke.geometry) else { return false }
-    return hypot(a.x - b.x, a.y - b.y) * zoom <= DOUBLE_TAP_DISTANCE_PX
-}
-
-/// Click specks to remove when a double-tap opens a box or image (§8.3): the
+/// Click specks to remove when a double-click opens a box or image (§8.3): the
 /// candidates that are click artifacts with their first point inside the
 /// rect. Larger ink is never removed.
 public func speckIds(

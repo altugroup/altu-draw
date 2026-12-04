@@ -37,6 +37,9 @@
 	<string>$(WEB_URL)</string>
 	<key>StripeManaged</key>
 	<string>$(STRIPE_MANAGED)</string>
+	<!-- "Sign in with Apple / Google" beside the emailed code: apple,google or empty. -->
+	<key>AuthProviders</key>
+	<string>$(AUTH_PROVIDERS)</string>
 	<!-- Only HTTPS/TLS from the system: no encryption of the app's own. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>

@@ -87,6 +87,14 @@ private func liveImageHashes<S: Sequence>(_ records: S) -> Set<String> where S.E
 
 @MainActor
 public final class BoardStore {
+    /// How long the open board waits before sending its patch: UPLOAD_MS,
+    /// or LIVE_UPLOAD_MS while others are on its channel (collaboration §4.5).
+    public var uploadDelay: ((String) -> Double)?
+    /// Records were merged into a board: its id and the records' ids, won or
+    /// not, just before the won ones reach the open board (collaboration
+    /// §6.3: a ghost goes in the turn its stroke appears).
+    public var onMerged: ((String, Set<String>) -> Void)?
+
     public struct Deps {
         public var db: DbQueue
         public var device: String
@@ -97,11 +105,16 @@ public final class BoardStore {
         public var isReadOnly: (String) -> Bool
         public var outbox: Outbox
         public var remote: Remote
+        /// Whether the board is the account's own (collaboration §2.8: a
+        /// member's device compacts a shared board but leaves its files to the owner).
+        public var isOwn: (String) -> Bool
 
         public init(
             db: DbQueue, device: String, files: AccountFiles, isDeleted: @escaping (String) -> Bool,
-            isReadOnly: @escaping (String) -> Bool = { _ in false }, outbox: Outbox, remote: Remote
+            isReadOnly: @escaping (String) -> Bool = { _ in false }, outbox: Outbox, remote: Remote,
+            isOwn: @escaping (String) -> Bool = { _ in true }
         ) {
+            self.isOwn = isOwn
             self.db = db
             self.device = device
             self.files = files
@@ -140,6 +153,7 @@ public final class BoardStore {
     private var checkedAt: [String: Double] = [:]
     private var listeners: [Int: () -> Void] = [:]
     private var nextListener = 0
+    private var commentListeners: [Int: () -> Void] = [:]
     /// Bumped whenever a board's stored copy changes (thumbnails re-read).
     public private(set) var version = 0
 
@@ -186,11 +200,35 @@ public final class BoardStore {
     // ── Local rows ──────────────────────────────────────────────────────
 
     /// The local write that gives a new canvas its (empty) board.
-    public func createWrite(_ id: String) -> Write { .put(.boards, id, emptyBoardRow()) }
+    /// The local write that gives a new canvas its board: empty, or with a
+    /// background (spec §13: a new board starts with the device's last
+    /// background; `backgroundPatch` sends it).
+    public func createWrite(_ id: String, _ background: BoardBackground? = nil) -> Write {
+        guard let background else { return .put(.boards, id, emptyBoardRow()) }
+        var row = emptyBoardRow()
+        row.clock = 1
+        row.state = Data((try? encodeSnapshot(backgroundSet(background))) ?? [])
+        return .put(.boards, id, row)
+    }
+
+    /// The new board's background as the patch that sends it (after the canvas's node).
+    public func backgroundPatch(_ id: String, _ background: BoardBackground) -> OutboxOp {
+        .patch(boardId: id, body: Data((try? encodePatch(backgroundSet(background))) ?? []), patchId: createId())
+    }
+
+    /// A new board's only record: its background, written by this device at clock 1.
+    private func backgroundSet(_ background: BoardBackground) -> RecordSet {
+        RecordSet(records: [LiveRecord(.background(background), c: 1, oc: 1, op: deps.device, p: deps.device)])
+    }
 
     /// The local write that drops a deleted canvas's board.
     public func dropWrite(_ id: String) -> Write {
-        if let active, active.id == id { cancelTimers(active) }
+        if let active, active.id == id {
+            cancelTimers(active)
+            // Nothing of it is written again (a shared board this account lost, §8.1).
+            active.row = nil
+            active.pending = [:]
+        }
         return .delete(.boards, id)
     }
 
@@ -277,9 +315,13 @@ public final class BoardStore {
         let changes = try await deps.remote.boardChanges(id, row.seq)
         checkedAt[id] = nowMs()
         var won: [BoardRecord] = []
+        var ids = Set<String>()
+        defer { if !ids.isEmpty { onMerged?(id, ids) } }
         for change in changes {
             let set = try decode(change)
-            won.append(contentsOf: replica.merge(recordsOf(set)))
+            let records = recordsOf(set)
+            for record in records { ids.insert(record.id) }
+            won.append(contentsOf: replica.merge(records))
             if change.kind == .snapshot {
                 row.snapshotSeq = max(row.snapshotSeq, change.seq)
                 row.patchBytes = 0
@@ -293,6 +335,10 @@ public final class BoardStore {
 
     private func deliver(_ session: Session?, _ won: [BoardRecord]) {
         guard let session, !won.isEmpty, let replica = session.replica else { return }
+        if won.contains(where: { record in
+            if case .live(let live) = record, case .comment = live.item { return true }
+            return isTombstone(record)
+        }) { commentsChanged() }
         for record in won {
             // A change of ours that lost is not worth sending any more.
             session.pending[record.id] = nil
@@ -329,8 +375,13 @@ public final class BoardStore {
     }
 
     /// The outbox sent one of this device's patches; the server numbered it.
-    public func patchSent(_ id: String, _ seq: Int, _ size: Int) async {
-        _ = try? await withBoard(id) { [self] replica, row, session in
+    /// Answers whether it was stored just now (newer than anything merged),
+    /// not a retry answered with an older seq: only those are broadcast
+    /// (collaboration §4.3).
+    @discardableResult
+    public func patchSent(_ id: String, _ seq: Int, _ size: Int) async -> Bool {
+        let fresh = (try? await withBoard(id) { [self] replica, row, session -> Bool in
+            let fresh = seq > row.seq
             if seq == row.seq + 1 {
                 row.seq = seq
                 row.patchBytes += size
@@ -338,8 +389,63 @@ public final class BoardStore {
                 // Another device saved in between: fetch what this one has missed.
                 deliver(session, try await catchUp(id, replica, &row))
             }
-        }.value
+            return fresh
+        }.value) ?? false
         await maybeCompact(id)
+        return fresh
+    }
+
+    // ── Pushed sync (collaboration §4.4) ────────────────────────────────
+
+    /// A `patch` broadcast from another device: merged when it is the next
+    /// seq and its body decodes, else the caller catches up (after
+    /// GAP_WAIT_MS). `body` is the patch as stored (deflated or not).
+    public func receivePatch(_ id: String, seq: Int, body: [UInt8]?) async -> PatchDecision {
+        (try? await withBoard(id) { [self] replica, row, session -> PatchDecision in
+            var set: RecordSet?
+            if let body, seq == row.seq + 1 { set = try? unpackPatch(body) }
+            let decision = patchDecision(seq: seq, rowSeq: row.seq, hasBody: body != nil, decodes: set != nil)
+            if decision == .merge, let set, let body {
+                let records = recordsOf(set)
+                onMerged?(id, Set(records.map(\.id)))
+                deliver(session, replica.merge(records))
+                row.seq = seq
+                row.patchBytes += body.count
+            }
+            return decision
+        }.value) ?? .catchUp
+    }
+
+    /// The highest seq merged into the board on this device.
+    public func mergedSeq(_ id: String) async -> Int {
+        if let active, active.id == id, let row = active.row { return row.seq }
+        return await deps.db.get(BoardRow.self, .boards, id)?.seq ?? 0
+    }
+
+    /// Whether another device has written the item since this one did
+    /// (collaboration §5.2): the open board's record of it has another `p`.
+    public func isForeign(_ id: String, _ itemId: String) -> Bool {
+        guard let active, active.id == id, let record = active.replica?.records[itemId] else { return false }
+        return record.p != deps.device
+    }
+
+    /// A new board holding a copy of `board` as fresh items (collaboration
+    /// §3.3): new item ids, stamps from this device from clock 1 in paint
+    /// order, the background copied. The local write and the patch that sends it.
+    public func copyWrite(_ id: String, _ board: Board, newId: () -> String = createItemId) -> (write: Write, op: OutboxOp?) {
+        var copy = board
+        for index in copy.strokes.indices { copy.strokes[index].id = newId() }
+        for index in copy.texts.indices { copy.texts[index].id = newId() }
+        for index in copy.images.indices { copy.images[index].id = newId() }
+        let replica = BoardReplica(deps.device)
+        _ = replica.commit(copy)
+        var row = emptyBoardRow()
+        let set = replica.toRecordSet()
+        guard let state = try? encodeSnapshot(set), let patch = try? encodePatch(set) else { return (.put(.boards, id, row), nil) }
+        row.clock = replica.clock
+        row.state = Data(state)
+        let empty = set.records.isEmpty && set.tombstones.isEmpty
+        return (.put(.boards, id, row), empty ? nil : .patch(boardId: id, body: Data(patch), patchId: createId()))
     }
 
     // ── Compaction ──────────────────────────────────────────────────────
@@ -391,7 +497,7 @@ public final class BoardStore {
             row.patchBytes = 0
             return liveImageHashes(recordsOf(merged)).union(liveImageHashes(replica.records.values))
         }.value
-        if written { try? await deps.files.cleanupBoard(id, Array(keep)) }
+        if written, deps.isOwn(id) { try? await deps.files.cleanupBoard(id, Array(keep)) }
         return written
     }
 
@@ -448,6 +554,7 @@ public final class BoardStore {
             }
             for record in replica.records.values where liveImage(record) != nil { session.images.insert(record.id) }
             if stored == nil, active === session { await writeRow(session) }
+            Task { @MainActor [weak self] in self?.commentsChanged() }
             return replica.board()
         }
         // The device's copy is on screen; now see what the server has.
@@ -500,6 +607,47 @@ public final class BoardStore {
         saveSoon()
     }
 
+    // ── Comments (collaboration §7.6) ───────────────────────────────────
+
+    /// Comments on the open board changed (written here or merged).
+    public func subscribeComments(_ listener: @escaping () -> Void) -> () -> Void {
+        nextListener += 1
+        let id = nextListener
+        commentListeners[id] = listener
+        return { [weak self] in self?.commentListeners[id] = nil }
+    }
+
+    private func commentsChanged() {
+        for listener in commentListeners.values { listener() }
+    }
+
+    /// Every record of the open board (comments are read from it), or none.
+    public func commentRecords(_ id: String) -> [BoardRecord] {
+        guard let session = active, session.id == id, let replica = session.replica else { return [] }
+        return Array(replica.records.values)
+    }
+
+    /// Write a comment on the open board (new or changed); saved like any edit.
+    @discardableResult
+    public func putComment(_ id: String, _ comment: BoardComment) -> Bool {
+        guard let session = active, session.id == id, let replica = session.replica, !deps.isDeleted(id) else { return false }
+        let record = replica.putComment(comment)
+        session.pending[record.id] = .live(record)
+        saveSoon()
+        commentsChanged()
+        return true
+    }
+
+    /// Delete comments on the open board (a reply, or a thread's root and replies).
+    @discardableResult
+    public func deleteComments(_ id: String, _ ids: [String]) -> Bool {
+        guard let session = active, session.id == id, let replica = session.replica, !deps.isDeleted(id) else { return false }
+        for tombstone in replica.deleteComments(ids) { session.pending[tombstone.id] = .tombstone(tombstone) }
+        saveSoon()
+        commentsChanged()
+        return true
+    }
+
     /// Save the open board soon: the device's copy first, then the server.
     public func saveSoon() {
         guard let session = active else { return }
@@ -512,7 +660,7 @@ public final class BoardStore {
         }
         session.uploadTimer?.cancel()
         session.uploadTimer = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(UPLOAD_MS * 1_000_000))
+            try? await Task.sleep(nanoseconds: UInt64((self?.uploadDelay?(session.id) ?? UPLOAD_MS) * 1_000_000))
             guard !Task.isCancelled, let self else { return }
             session.uploadTimer = nil
             if self.active === session { self.save(session) }

@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"valid as it is","fn":"quickColours.normalizeColourPrefs","input":{"value":{"custom":["#123456"],"quick":["#ffffff","#333B61"]}},"expected":{"custom":["#123456"],"quick":["#ffffff","#333B61"]}},
+    {"name":"nothing gives the defaults","fn":"quickColours.normalizeColourPrefs","input":{"value":null},"expected":{"custom":[],"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"]}},
+    {"name":"empty quick list gives the default six","fn":"quickColours.normalizeColourPrefs","input":{"value":{"custom":[],"quick":[]}},"expected":{"custom":[],"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"]}},
+    {"name":"drops bad entries and doubles","fn":"quickColours.normalizeColourPrefs","input":{"value":{"custom":["#123456","#123456",5,"blue","#ABCDEF"],"quick":["#e4572e","#E4572E","#fff","#2563eb"]}},"expected":{"custom":["#123456","#ABCDEF"],"quick":["#e4572e","#2563eb"]}},
+    {"name":"cuts to the caps","fn":"quickColours.normalizeColourPrefs","input":{"value":{"custom":["#000000","#000001","#000002","#000003","#000004","#000005","#000006","#000007","#000008","#000009","#00000a","#00000b","#00000c","#00000d","#00000e","#00000f","#000010","#000011","#000012","#000013"],"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542","#7b2cbf","#64748b","#000000","#111111"]}},"expected":{"custom":["#000000","#000001","#000002","#000003","#000004","#000005","#000006","#000007","#000008","#000009","#00000a","#00000b","#00000c","#00000d","#00000e","#00000f"],"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542","#7b2cbf","#64748b"]}},
+    {"name":"not arrays","fn":"quickColours.normalizeColourPrefs","input":{"value":{"custom":"#123456","quick":{"a":1}}},"expected":{"custom":[],"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"]}}
+  ]
+}

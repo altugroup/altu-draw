@@ -62,7 +62,7 @@ export const pt = (x: number, y: number): P => ({ x, y });
 
 export type Geometry = Record<string, unknown> & { kind: string };
 export type StrokeLike = {
-  brush: "neon" | "pen";
+  brush: "highlighter" | "pen";
   color: string;
   fill?: string;
   geometry: Geometry;
@@ -193,7 +193,7 @@ export function randomGeometry(r: Rng): Geometry {
 
 export function randomStroke(r: Rng, id: string): StrokeLike {
   return stroke(id, randomGeometry(r), {
-    brush: r.bool(0.25) ? "neon" : "pen",
+    brush: r.bool(0.25) ? "highlighter" : "pen",
     width: r.pick([1, 1.5, 2, 4, 8, 20]),
   });
 }

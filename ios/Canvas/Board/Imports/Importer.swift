@@ -12,6 +12,76 @@ enum ImportTarget {
     case paste
 }
 
+/// The page layout for imports (spec §10.3, §20), on this device:
+/// `UserDefaults` in place of the web's localStorage, under the same key and
+/// in the same form (web: `importLayoutSetting.ts`).
+///
+/// Nothing is stored until the person chooses: the first import with more
+/// than one page asks ("How should pages be laid out?") and the answer is
+/// kept; later imports use it silently, and Settings changes it.
+final class ImportLayoutSettings: ObservableObject {
+    static let shared = ImportLayoutSettings()
+
+    /// The stored choice, or nil before the first one.
+    @Published private(set) var layout: PageLayout?
+    /// An import is waiting for the person to choose.
+    @Published private(set) var asking = false
+    /// The imports waiting for the answer (main thread only).
+    private var waiting: [(PageLayout) -> Void] = []
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        layout = parsePageLayout(defaults.string(forKey: IMPORT_LAYOUT_STORAGE_KEY))
+    }
+
+    /// The choice as stored now (any thread).
+    var stored: PageLayout? { parsePageLayout(defaults.string(forKey: IMPORT_LAYOUT_STORAGE_KEY)) }
+
+    /// Keep the person's choice (the question or Settings); a waiting import
+    /// goes on with it. Main thread.
+    func set(_ next: PageLayout) {
+        defaults.set(next.rawValue, forKey: IMPORT_LAYOUT_STORAGE_KEY)
+        layout = next
+        finish(next)
+    }
+
+    /// The board closed while asking: the waiting import goes on with the
+    /// horizontal grid, and nothing is stored (the next import asks again).
+    /// Main thread.
+    func cancelAsk() {
+        if !waiting.isEmpty { finish(.horizontal) }
+    }
+
+    private func finish(_ answer: PageLayout) {
+        asking = false
+        let resolve = waiting
+        waiting = []
+        for done in resolve { done(answer) }
+    }
+
+    /// The layout for an import: the stored choice, or, before the first
+    /// one, the person's answer to the question. Called on the import queue;
+    /// waits there until the person answers.
+    func layoutForImport() -> PageLayout {
+        if let stored {
+            DispatchQueue.main.async { if self.layout != stored { self.layout = stored } }
+            return stored
+        }
+        let answered = DispatchSemaphore(value: 0)
+        var answer = PageLayout.horizontal
+        DispatchQueue.main.sync {
+            waiting.append { chosen in
+                answer = chosen
+                answered.signal()
+            }
+            asking = true
+        }
+        answered.wait()
+        return answer
+    }
+}
+
 /// Adding pictures and PDFs to the board (spec §10, §19): read each file,
 /// place its pages, record each file as one undo step, and report progress,
 /// errors and warnings on the notice cards. The twin of
@@ -23,16 +93,31 @@ final class Importer {
     private let engine: BoardEngine
     private let files: FileStore
     private let images: ImageStore
+    private let layouts: ImportLayoutSettings
     private let queue = DispatchQueue(label: "se.altu.draw.import", qos: .userInitiated)
     /// Imports started and not finished (tests).
     private(set) var running = 0
     /// The most memory the app used while importing, in bytes (measurements).
     private(set) var peakFootprint: UInt64 = 0
 
-    init(engine: BoardEngine, files: FileStore, images: ImageStore) {
+    init(engine: BoardEngine, files: FileStore, images: ImageStore, layouts: ImportLayoutSettings = .shared) {
         self.engine = engine
         self.files = files
         self.images = images
+        self.layouts = layouts
+    }
+
+    /// The page layout for a file (spec §10.3): only a file of several pages
+    /// needs one, so only such a file asks before the first choice is stored.
+    private func layoutFor(pageCount: Int) -> PageLayout {
+        if pageCount < 2 { return layouts.stored ?? .horizontal }
+        if let stored = layouts.stored { return stored }
+        // The question takes the progress card's place while it is open.
+        let progress = onMain { engine.state.importProgress }
+        setProgress(nil)
+        let layout = layouts.layoutForImport()
+        setProgress(progress)
+        return layout
     }
 
     private func onMain<T>(_ work: () -> T) -> T {
@@ -96,6 +181,7 @@ final class Importer {
                 let read = try readFile(file)
                 if read.pages.isEmpty { throw ImportError(ImportMessages.noPages(file.name)) }
                 warnings += read.warnings
+                let layout = layoutFor(pageCount: read.pages.count)
                 notePeak()
                 let added: [BoardImage] = onMain {
                     if engine.readOnly { return [] }
@@ -107,11 +193,11 @@ final class Importer {
                     case .drop(let at):
                         let step = (DROP_STEP_PX * Double(dropIndex)) / zoom
                         let center = toBoard(engine.camera, at)
-                        placed = placeDropped(sizes, fallbackWidth, Point(x: center.x + step, y: center.y + step))
+                        placed = placeDropped(sizes, fallbackWidth, Point(x: center.x + step, y: center.y + step), layout)
                         dropIndex += 1
                     case .paste:
                         let cursor = pasteCursor ?? pasteColumn(engine.board, fallbackWidth)
-                        let grid = gridLayout(sizes, cursor.pageWidth)
+                        let grid = gridLayout(sizes, cursor.pageWidth, layout)
                         placed = offsetPlaced(grid.pages, cursor.x, cursor.y)
                         pasteCursor = (cursor.pageWidth, cursor.x, cursor.y + grid.height + GAP_RATIO * cursor.pageWidth)
                     }
@@ -138,7 +224,13 @@ final class Importer {
                 $0.importWarnings = warnings
             }
             if case .paste = target, let firstPage {
-                engine.centerOn(Point(x: firstPage.x + firstPage.width / 2, y: firstPage.y + firstPage.height / 2))
+                // Centred on the first page, its top edge (and grip) kept in view.
+                if let view = engine.viewport {
+                    let page = Placed(height: firstPage.height, width: firstPage.width, x: firstPage.x, y: firstPage.y)
+                    engine.setCamera(importCamera(page, viewWidth: view.width, viewHeight: view.height, zoom: engine.camera.zoom))
+                } else {
+                    engine.centerOn(Point(x: firstPage.x + firstPage.width / 2, y: firstPage.y + firstPage.height / 2))
+                }
             }
         }
     }

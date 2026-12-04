@@ -42,10 +42,46 @@ enum LibraryMetrics {
     static let menuTriggerOn = RGBA(0x333b61, alpha: 0.08)
     static let badgeFill = RGBA(0x333b61, alpha: 0.1)
     static let syncLine = RGBA(0x94dede, alpha: 0.25)
+    static let brandMark = 30.0
+    static let brandFont = 19.2
+    static let brandGap = 10.0
+    static let emptyMark = 72.0
+}
+
+/// The Altu Draw mark: the app icon's yellow squiggle on a navy rounded
+/// square (web: BrandMark.tsx, drawn from web/src/app/icon.svg).
+struct BrandMark: View {
+    var size = LibraryMetrics.brandMark
+
+    /// The squiggle in the icon's 1024 × 1024 box (also the sign-in page's
+    /// benefit marks and the stroke over its picture).
+    struct Squiggle: Shape {
+        func path(in rect: CGRect) -> Path {
+            let k = rect.width / 1024
+            func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: rect.minX + x * k, y: rect.minY + y * k) }
+            var path = Path()
+            path.move(to: p(224, 692))
+            path.addCurve(to: p(586, 372), control1: p(328, 456), control2: p(464, 320))
+            path.addCurve(to: p(640, 650), control1: p(698, 420), control2: p(558, 638))
+            path.addCurve(to: p(800, 516), control1: p(704, 659), control2: p(760, 560))
+            return path
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 224 / 1024, style: .circular).fill(Color(Tokens.Color.brandNavy))
+            Squiggle()
+                .stroke(Color(Tokens.Color.brandYellow), style: StrokeStyle(lineWidth: size * 96 / 1024, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
 }
 
 /// The library's three buttons (`.primary`, `.secondary`, `.destructive`):
-/// 36 px high, bold, an optional 17 px icon before the text.
+/// 36 px high, bold, an optional 17 px icon before the text. Primary is
+/// brand yellow with navy text.
 struct LibraryButton: View {
     enum Kind { case primary, secondary, destructive }
 
@@ -62,7 +98,7 @@ struct LibraryButton: View {
     @Environment(\.isEnabled) private var enabled
 
     var body: some View {
-        let text: RGBA = kind == .secondary ? tint : Tokens.Color.white
+        let text: RGBA = kind == .secondary ? tint : kind == .primary ? Tokens.Color.brandNavy : Tokens.Color.white
         Button(action: action) {
             HStack(spacing: LibraryMetrics.buttonGap) {
                 if let icon { IconGlyph(icon: icon, size: iconSize) }
@@ -75,7 +111,7 @@ struct LibraryButton: View {
             .frame(minHeight: LibraryMetrics.buttonHeight)
             .background(
                 RoundedRectangle(cornerRadius: Tokens.Radius.control)
-                    .fill(kind == .primary ? Color(Tokens.Color.accentBase) : kind == .destructive ? Color(Tokens.Color.libraryDanger) : .clear)
+                    .fill(kind == .primary ? Color(Tokens.Color.brandYellow) : kind == .destructive ? Color(Tokens.Color.libraryDanger) : .clear)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Tokens.Radius.control)

@@ -5,8 +5,7 @@
 ///
 /// Every function here expects the context transform to already map board
 /// units to device pixels (see `applyCamera`). `zoom` and `dpr` are passed
-/// separately because shadow blur ignores the transform and minimum widths
-/// are defined in screen pixels.
+/// separately because minimum widths are defined in screen pixels.
 
 public struct InkScale: Equatable, Sendable {
     public var dpr: Double
@@ -17,9 +16,6 @@ public struct InkScale: Equatable, Sendable {
         self.zoom = zoom
     }
 }
-
-@inline(__always)
-private func clamp(_ value: Double, _ min: Double, _ max: Double) -> Double { jsMin(max, jsMax(min, value)) }
 
 /// Add the geometry's outline to the current path.
 public func traceGeometry<C: Canvas2D>(_ ctx: C, _ geometry: StrokeGeometry) {
@@ -52,46 +48,26 @@ private func paintPass<C: Canvas2D>(_ ctx: C, _ geometry: StrokeGeometry, _ widt
     ctx.stroke()
 }
 
+/// Pen and highlighter draw the same way: one pass along the geometry at the
+/// stroke opacity, round caps and joins. They differ only in paint order
+/// (`inkPaintOrder`).
 public func drawStroke<C: Canvas2D>(_ ctx: C, _ stroke: Stroke, _ scale: InkScale) {
     ctx.save()
     ctx.lineCap = .round
     ctx.lineJoin = .round
-    if stroke.brush == .neon {
-        drawNeon(ctx, stroke, scale)
-    } else {
-        ctx.globalAlpha = stroke.opacity
-        ctx.strokeStyle = stroke.color
-        ctx.fillStyle = stroke.color
-        paintPass(ctx, stroke.geometry, stroke.width, scale)
-    }
+    ctx.globalAlpha = stroke.opacity
+    ctx.strokeStyle = stroke.color
+    ctx.fillStyle = stroke.color
+    paintPass(ctx, stroke.geometry, stroke.width, scale)
     ctx.restore()
 }
 
-/// Neon: an aura, a tube drawn three times so the glow builds, a white core.
-private func drawNeon<C: Canvas2D>(_ ctx: C, _ stroke: Stroke, _ scale: InkScale) {
-    let w = jsMax(1, stroke.width * scale.zoom)
-    let color = stroke.color
-    let geometry = stroke.geometry
-    let opacity = stroke.opacity
-    let width = stroke.width
-
-    ctx.shadowColor = color
-    ctx.strokeStyle = color
-    ctx.fillStyle = color
-
-    ctx.globalAlpha = 0.35 * opacity
-    ctx.shadowBlur = clamp(6 * w, 24, 240) * scale.dpr
-    paintPass(ctx, geometry, 2.2 * width, scale)
-
-    ctx.globalAlpha = opacity
-    ctx.shadowBlur = clamp(3.5 * w, 12, 160) * scale.dpr
-    for _ in 0..<3 { paintPass(ctx, geometry, width, scale) }
-
-    ctx.shadowColor = "#ffffff"
-    ctx.strokeStyle = "#ffffff"
-    ctx.fillStyle = "#ffffff"
-    ctx.shadowBlur = clamp(1.2 * w, 4, 60) * scale.dpr
-    paintPass(ctx, geometry, 0.45 * width, scale)
+/// The order ink is painted in (spec §13): every highlighter stroke first,
+/// then every pen stroke, each group in creation order. Returns the same
+/// array when there is nothing to move.
+public func inkPaintOrder(_ strokes: [Stroke]) -> [Stroke] {
+    if !strokes.contains(where: { $0.brush == .highlighter }) { return strokes }
+    return strokes.filter { $0.brush == .highlighter } + strokes.filter { $0.brush != .highlighter }
 }
 
 // ── Fills ──────────────────────────────────────────────────────────────

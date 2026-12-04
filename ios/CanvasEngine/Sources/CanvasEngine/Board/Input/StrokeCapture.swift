@@ -12,6 +12,9 @@ import Foundation
 ///   shape has no geometry (a tap with a shape tool stores nothing).
 /// - After hold-to-snap, a line or circle keeps following the pen (end point
 ///   or rim), and a triangle or rectangle is frozen.
+/// - After a hold at the stroke start, the stroke is a line from the first
+///   point that follows the pen; the freehand points are kept, and a line
+///   shorter than 6 screen px at the end is stored as them instead.
 
 /// Freehand samples closer than this on screen to the last kept one are dropped.
 public let MIN_SAMPLE_SPACING_PX = 0.75
@@ -37,8 +40,10 @@ public struct StrokeCapture {
     private enum Mode {
         case freehand(points: [Point])
         case shape(current: Point, shape: ShapeKind)
-        /// A snapped line or circle that follows the pen.
-        case follow(geometry: StrokeGeometry)
+        /// A snapped line or circle that follows the pen. `fallback`: after a
+        /// hold at the stroke start, the freehand points, stored if the line
+        /// stays short.
+        case follow(geometry: StrokeGeometry, fallback: [Point]? = nil)
         case frozen(geometry: StrokeGeometry)
     }
 
@@ -125,6 +130,15 @@ public struct StrokeCapture {
         }
     }
 
+    /// Hold at stroke start (spec §7): replace the freehand stroke with a line
+    /// from its first point to `pointer` that keeps following the pen, like a
+    /// snapped line. The caller checks `isStartHold` first.
+    public mutating func startLine(_ pointer: Point) {
+        guard case .freehand(let points) = mode else { return }
+        mode = .follow(geometry: .line(from: start, to: start), fallback: points)
+        follow(pointer)
+    }
+
     /// End of the stroke. `up` is the lift position (nil for a cancel, whose
     /// position is unreliable). Returns the finished stroke, or nil when
     /// there is nothing to store.
@@ -132,16 +146,26 @@ public struct StrokeCapture {
         // The lift point counts (a quick dash often lifts before its last
         // move arrives), with the usual spacing rule; frozen shapes ignore it.
         if let up { addSamples([up], zoom) }
+        // A hold at the start that never moved away (a slow dot): store the
+        // freehand stroke as it was, not a line under 6 screen px.
+        if case .follow(.line(let from, let to), let fallback?) = mode, distance(from, to) * zoom < SHAPE_SNAP_HOLD_TOLERANCE_PX {
+            return Stroke(
+                brush: style.brush, color: style.color, geometry: .freehand(points: fallback), id: id, opacity: style.opacity,
+                width: style.width, precision: style.precision
+            )
+        }
         return stroke
     }
 
     private mutating func follow(_ pointer: Point) {
-        guard case .follow(let geometry) = mode else { return }
+        guard case .follow(let geometry, let fallback) = mode else { return }
         switch geometry {
         case .line(let from, _):
-            mode = .follow(geometry: .line(from: from, to: pointer))
+            mode = .follow(geometry: .line(from: from, to: pointer), fallback: fallback)
         case .circle(let cx, let cy, _):
-            mode = .follow(geometry: .circle(cx: cx, cy: cy, r: jsMax(1e-6, hypot(pointer.x - cx, pointer.y - cy))))
+            mode = .follow(
+                geometry: .circle(cx: cx, cy: cy, r: jsMax(1e-6, hypot(pointer.x - cx, pointer.y - cy))), fallback: fallback
+            )
         default:
             break
         }
@@ -151,7 +175,7 @@ public struct StrokeCapture {
         switch mode {
         case .freehand(let points): return .freehand(points: points)
         case .shape(let current, let shape): return shapeFromDrag(shape, start, current)
-        case .follow(let geometry), .frozen(let geometry): return geometry
+        case .follow(let geometry, _), .frozen(let geometry): return geometry
         }
     }
 }

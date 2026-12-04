@@ -5,9 +5,9 @@ import CanvasStore
 import SwiftUI
 import UIKit
 
-/// Settings: Account (email, change email, delete account), Export,
+/// Settings: Account (email, sign-in methods, change email, delete account), Export,
 /// Subscription (plan, seller, renewal, Manage, Withdraw from contract),
-/// This iPad (language, Pencil only) and About. The twin of
+/// This iPad (language, Pencil only, page layout for imports) and About. The twin of
 /// web/src/app/_components/settings/Settings.tsx; the labels are the ones
 /// the legal texts refer to ("Settings → Account → Delete account",
 /// "Settings → Export", "Settings → Subscription"), so they change only
@@ -20,7 +20,12 @@ struct SettingsView: View {
     @ObservedObject private var purchases = PurchaseStore.shared
     @ObservedObject private var exporter = ExportRunner.shared
     @State private var pencilOnly = PencilOnlySettings.shared.getSnapshot().enabled
+    /// The page layout for imports (spec §10.3), kept on this device.
+    @ObservedObject private var importLayouts = ImportLayoutSettings.shared
     @State private var licences = false
+    /// Settings → Account → "Name others see" (collaboration §2.1) being changed.
+    @State private var editingProfile = false
+    @State private var coloursReset = false
     @Environment(\.openURL) private var openURL
 
     private var strings: Strings { Strings(lang: model.lang) }
@@ -55,7 +60,11 @@ struct SettingsView: View {
                             .foregroundStyle(Color(LibraryMetrics.ink))
                             .accessibilityIdentifier("settings-email")
                     }
+                    methodsLine
+                    if ShareModel.shared.on { nameOthersSee }
                     ChangeEmailPanel(strings: strings)
+                    changeEmailHint
+                    colours
                     SettingsButton(title: strings.deleteAccount, kind: .dangerLink, identifier: "delete-account-open") { model.settings = .delete }
                 }
                 SettingsSection(title: strings.export) { exportPanel }.id("export")
@@ -66,6 +75,65 @@ struct SettingsView: View {
                 SettingsSection(title: strings.about) { about }
             }
             .onAppear { if tab == .export { scroll.scrollTo("export", anchor: .top) } }
+            .overlay {
+                if editingProfile { ProfilePrompt(editing: model.account?.profile) { editingProfile = false } }
+            }
+        }
+    }
+
+    /// The display name and colour others see on shared boards (collaboration
+    /// §2.1), changed with the profile dialog. Only while sharing is on.
+    private var nameOthersSee: some View {
+        let profile = model.account?.profile
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 8) {
+                Text(strings.nameOthersSee).font(.canvas(size: SettingsMetrics.text)).foregroundStyle(Color(LibraryMetrics.inkSoft))
+                if let profile { InitialsAvatar(name: profile.displayName, colour: profile.colour, size: 22) }
+                Text(profile?.displayName ?? strings.notSetYet)
+                    .font(.canvas(size: SettingsMetrics.text, weight: .bold))
+                    .foregroundStyle(Color(LibraryMetrics.ink))
+                    .accessibilityIdentifier("settings-profile-name")
+                SettingsButton(title: strings.change, kind: .link, identifier: "settings-profile-change") { editingProfile = true }
+            }
+            Text(strings.nameOthersSeeNote)
+                .font(.canvas(size: 12.5))
+                .foregroundStyle(Color(LibraryMetrics.inkSoft))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("settings-profile")
+    }
+
+    // ── Sign-in methods ─────────────────────────────────────────────────
+
+    private var email: String { model.state.user?.email ?? "" }
+    private var methods: [SignInMethod] { CanvasStore.signInMethods(identities: model.identities ?? [], email: email) }
+    /// Said only for an account that uses Apple or Google: one made by emailed
+    /// code has nothing to list beyond the address above.
+    private var providerMethods: [SignInMethod] { methods.filter { $0.kind != .email } }
+
+    private func methodName(_ kind: SignInMethodKind) -> String {
+        switch kind {
+        case .email: strings.methodEmail
+        case .apple: strings.methodApple
+        case .google: strings.methodGoogle
+        }
+    }
+
+    @ViewBuilder private var methodsLine: some View {
+        if !providerMethods.isEmpty {
+            let list = methods.map { method in
+                method.kind != .email && !method.email.isEmpty ? "\(methodName(method.kind)) (\(method.email))" : methodName(method.kind)
+            }
+            SettingsText(text: "\(strings.signInMethods): " + list.joined(separator: " · "), identifier: "sign-in-methods")
+        }
+        if isAppleRelay(email) { SettingsText(text: strings.relayNote, identifier: "relay-note") }
+    }
+
+    @ViewBuilder private var changeEmailHint: some View {
+        if !providerMethods.isEmpty {
+            let names = providerMethods.map { methodName($0.kind) }.joined(separator: model.lang == .sv ? " och " : " and ")
+            SettingsText(text: isAppleRelay(email) ? strings.changeEmailRelay : strings.changeEmailProvider(names), identifier: "change-email-hint")
         }
     }
 
@@ -81,6 +149,17 @@ struct SettingsView: View {
         }
         if exporter.result == .done { SettingsText(text: strings.exportDone, kind: .ok, identifier: "export-done") }
         if exporter.result == .failed { SettingsText(text: strings.exportFailed, kind: .error, identifier: "export-failed") }
+    }
+
+    // ── Colours (spec §9.3): the account's, so under Account here ─────────
+
+    @ViewBuilder private var colours: some View {
+        SettingsText(text: strings.coloursNote, kind: .small, identifier: "colours-note")
+        SettingsButton(title: strings.coloursReset, identifier: "settings-reset-colours") {
+            ColourPrefsModel.shared.reset()
+            coloursReset = true
+        }
+        if coloursReset { SettingsText(text: strings.coloursResetDone, kind: .ok, identifier: "settings-reset-colours-done") }
     }
 
     // ── This iPad ───────────────────────────────────────────────────────
@@ -104,6 +183,19 @@ struct SettingsView: View {
             choice(strings.off, on: !pencilOnly, identifier: "pencil-only-off") { setPencilOnly(false) }
         }
         SettingsText(text: strings.pencilOnlyNote, kind: .small, identifier: "pencil-only-note")
+        HStack(spacing: 8) {
+            Text(strings.pageLayout)
+                .font(.canvas(size: SettingsMetrics.text))
+                .foregroundStyle(Color(LibraryMetrics.inkSoft))
+                .frame(width: 96, alignment: .leading)
+            choice(strings.pageLayoutHorizontal, on: importLayouts.layout == .horizontal, identifier: "settings-layout-horizontal") {
+                importLayouts.set(.horizontal)
+            }
+            choice(strings.pageLayoutVertical, on: importLayouts.layout == .vertical, identifier: "settings-layout-vertical") {
+                importLayouts.set(.vertical)
+            }
+        }
+        SettingsText(text: strings.pageLayoutNote, kind: .small, identifier: "page-layout-note")
     }
 
     /// The same flag as the board's Pencil only tile (spec §5.4), recorded as the person's choice.
@@ -433,6 +525,12 @@ private struct WithdrawPanel: View {
 /// warning, then a code sent to the account's own address proves it is the
 /// owner asking, then the server erases the files, the rows and the account,
 /// and this device is wiped.
+///
+/// An account that uses Sign in with Apple proves it with Apple instead
+/// (where this build offers Apple): the system's sheet signs in once more as
+/// the same account, and its single-use authorization code goes with the
+/// deletion for the server to revoke the sign-in at Apple (Apple's rule for
+/// apps that offer Sign in with Apple). The code is held in memory only.
 private struct DeleteAccountPanel: View {
     let strings: Strings
     @ObservedObject private var model = AppModel.shared
@@ -443,35 +541,73 @@ private struct DeleteAccountPanel: View {
     @State private var verified = false
     /// Known from the plan, or learned from the server when it refuses.
     @State private var apple: Bool?
+    /// Apple's single-use authorization code of the confirmation, for the
+    /// server to revoke Sign in with Apple with. Memory only; never stored.
+    @State private var appleCode: String?
+    /// Confirmed with Apple instead of an emailed code.
+    @State private var confirmedWithApple = false
+    /// How often the server could not reach Apple (nothing deleted): once, try again; twice, "Delete anyway" (GDPR art. 17).
+    @State private var appleFailures = 0
 
     private enum Step { case warn, code }
 
     private var email: String { model.state.user?.email ?? "" }
     private var appleWarning: Bool { apple ?? appleSubscriptionRunning(model.state.billing) }
+    private var usesApple: Bool { model.identities?.contains { $0.provider == AuthProvider.apple.rawValue } ?? false }
+    /// An account that uses Sign in with Apple confirms with Apple where this build offers it.
+    private var withApple: Bool { usesApple && AppConfig.authProviders.contains(.apple) }
 
     var body: some View {
         SettingsText(text: strings.deleteText, identifier: "delete-text")
+        // What this account shares goes for everyone (collaboration §8.4).
+        if ShareModel.shared.on, let account = model.account {
+            let owned = account.shared.ownedCounts.compactMap { id, people in account.library.get(id).map { (name: $0.name, people: people) } }
+                .sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
+            if !owned.isEmpty {
+                SettingsText(text: strings.deleteSharedIntro, kind: .error, identifier: "delete-shared-intro")
+                ForEach(owned, id: \.name) { item in
+                    SettingsText(text: "• \(item.name) — \(strings.peopleN(item.people))", identifier: "delete-shared-item")
+                }
+            }
+        }
         if appleWarning {
             SettingsText(text: strings.deleteApple, kind: .error, identifier: "delete-apple-warning")
             SettingsRow {
                 SettingsButton(title: strings.deleteManageApple, identifier: "delete-manage-apple") { Task { await PurchaseStore.shared.manage() } }
             }
         }
+        if step == .warn, withApple { SettingsText(text: strings.deleteAppleStep, identifier: "delete-apple-step") }
+        if usesApple, !withApple { SettingsText(text: strings.deleteAppleManual, identifier: "delete-apple-manual") }
         if step == .code {
-            SettingsText(text: strings.deleteCodeStep(email), identifier: "delete-code-step")
-            if !verified { SettingsField(label: strings.code, text: $code, code: true, identifier: "delete-code") }
+            if confirmedWithApple {
+                SettingsText(text: strings.deleteAppleReady, kind: .ok, identifier: "delete-apple-ready")
+            } else {
+                SettingsText(text: strings.deleteCodeStep(email), identifier: "delete-code-step")
+                if !verified { SettingsField(label: strings.code, text: $code, code: true, identifier: "delete-code") }
+            }
         }
+        if appleFailures == 1 { SettingsText(text: strings.deleteAppleRetry, kind: .error, identifier: "delete-apple-retry") }
+        if appleFailures >= 2 { SettingsText(text: strings.deleteAppleUnreachable, kind: .error, identifier: "delete-apple-unreachable") }
         if let error { SettingsText(text: error, kind: .error, identifier: "delete-error") }
         SettingsRow {
             if step == .warn {
                 SettingsButton(title: strings.deleteExportFirst, identifier: "delete-export-first") { model.settings = .export }.disabled(busy)
-                SettingsButton(title: busy ? strings.sending : strings.sendCode, kind: .danger, identifier: "delete-send-code", action: send).disabled(busy)
+                if withApple {
+                    AppleSignInButton(type: .continue, identifier: "delete-apple", enabled: !busy, action: confirmWithApple)
+                        .frame(width: 220, height: ProviderButtonMetrics.height)
+                } else {
+                    SettingsButton(title: busy ? strings.sending : strings.sendCode, kind: .danger, identifier: "delete-send-code", action: send).disabled(busy)
+                }
             } else {
-                SettingsButton(title: busy ? strings.deleting : strings.deleteConfirm, kind: .danger, identifier: "delete-confirm", action: erase)
+                SettingsButton(title: busy ? strings.deleting : strings.deleteConfirm, kind: .danger, identifier: "delete-confirm") { erase() }
                     .disabled(busy || (!verified && code.count != 6))
+                if appleFailures >= 2 {
+                    SettingsButton(title: strings.deleteAnyway, kind: .danger, identifier: "delete-anyway") { erase(skipAppleRevoke: true) }.disabled(busy)
+                }
             }
             SettingsButton(title: strings.cancel, identifier: "delete-cancel") { model.settings = .account }.disabled(busy)
         }
+        .task { if model.identities == nil { await model.loadIdentities() } }
     }
 
     private func send() {
@@ -490,7 +626,34 @@ private struct DeleteAccountPanel: View {
         }
     }
 
-    private func erase() {
+    /// Sign in with Apple once more, as the same account: that proves it is
+    /// the owner asking, and gives the code the server revokes with.
+    private func confirmWithApple() {
+        guard let auth = model.store?.auth, let user = model.state.user?.id else { return }
+        busy = true
+        error = nil
+        Task {
+            let (outcome, given) = await SocialSignIn.apple(auth: auth, expectedUserId: user)
+            busy = false
+            switch outcome {
+            case .signedIn:
+                appleCode = (given ?? "").isEmpty ? nil : given
+                confirmedWithApple = true
+                verified = true
+                code = ""
+                step = .code
+            case .cancelled:
+                break
+            case .otherAccount:
+                error = strings.signInOtherAccount
+            case .failed(let message):
+                let said = strings.authProblem(message)
+                error = said == strings.offline ? said : strings.signInFailed(AuthProvider.apple.name)
+            }
+        }
+    }
+
+    private func erase(skipAppleRevoke: Bool = false) {
         guard let store = model.store else { return }
         busy = true
         error = nil
@@ -502,7 +665,10 @@ private struct DeleteAccountPanel: View {
                 return
             }
             code = ""
-            let result = await model.api.call("/api/account/delete", ["acknowledge_apple": appleWarning, "confirm": true])
+            var body: [String: Any] = ["acknowledge_apple": appleWarning, "confirm": true]
+            if let appleCode { body["apple"] = ["client": "native", "code": appleCode] }
+            if skipAppleRevoke { body["skip_apple_revoke"] = true }
+            let result = await model.api.call("/api/account/delete", body)
             if result.json["deleted"] as? Bool == true {
                 await store.accountDeleted()
                 model.settings = nil
@@ -513,8 +679,16 @@ private struct DeleteAccountPanel: View {
                 // The warning is shown; pressing delete again goes through.
                 apple = true
                 verified = true
+            } else if result.json["step"] as? String == "apple" {
+                // Apple could not be reached; nothing was deleted. The same press tries again (a code Apple
+                // has already used is refused by Apple then, and the server deletes all the same).
+                verified = true
+                appleFailures += 1
             } else if result.error == "reauth_required" {
+                // Too long ago: confirm again.
                 verified = false
+                confirmedWithApple = false
+                appleCode = nil
                 step = .warn
                 error = strings.wrongCode
             } else {

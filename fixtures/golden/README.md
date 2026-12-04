@@ -9,7 +9,6 @@ compares its pictures with these, within the tolerance below
 pnpm fixtures:golden          # render every board again; rewrites *.png and index.json
 pnpm fixtures:golden:check    # render again and compare with the stored pictures (exit 1 on a difference)
 pnpm fixtures:golden:diff <a.png> <b.png> [--threshold 0] [--max-ratio 0] [--out diff.png]
-pnpm fixtures:golden:neon     # a translucent neon stroke's core in WebKit against Chromium (see below)
 ```
 
 Everything here except this README is generated. Regenerate after a
@@ -18,7 +17,7 @@ browser build, and look at the pictures before committing them.
 
 ## Files
 
-`<board>@<view>.png` — 12 boards × 3 views = 36 pictures, 1600 × 1200 px,
+`<board>@<view>.png` — 14 boards × 3 views = 42 pictures, 1600 × 1200 px,
 8-bit RGB(A), sRGB.
 
 `index.json` — the browser that rendered them, the viewport, and for every
@@ -27,8 +26,9 @@ app reads the camera from here rather than recomputing it.
 
 ## What is in a picture
 
-The board surface only, as the app stacks it (spec §1, layers 1–6): black
-background, grid, pictures behind the ink, fills, ink, pictures in front of
+The board surface only, as the app stacks it (spec §1, layers 1–6): the
+board's background colour (black unless the board has a `background`;
+`paper-lined` and `paper-isometric` do, spec §13), its pattern, pictures behind the ink, fills, ink, pictures in front of
 the ink, text boxes with LaTeX rendered. No toolbar, selection frame, brush
 preview or notices; nothing selected, no text box being edited.
 
@@ -48,7 +48,7 @@ preview or notices; nothing selected, no text box being edited.
 |---|---|---|
 | `fit` | Everything on the board, centred, with an 8% margin and at most 400% zoom: `fitRect(contentBounds(board), 800, 600, 0.08, 4)` (`camera.fitRect` and `content.contentBounds` in the logic vectors). The engine then clamps the zoom to 0.1%–102,400% (`extremes@fit` hits the lower limit). An empty board gets the home camera. | on |
 | `home` | `{x: 0, y: 0, zoom: 1}` — the board as it opens. The sample boards are laid out for this view. | on |
-| `zoom` | 250%, centred on the centre of the board's first item (first stroke's geometry bounds, else first text box, else first picture; an empty board: the origin). Shows line widths, neon glow and text at a zoom other than 100%. | off |
+| `zoom` | 250%, centred on the centre of the board's first item (first stroke's geometry bounds, else first text box, else first picture; an empty board: the origin). Shows line widths, highlighter ink and text at a zoom other than 100%. | off |
 
 The code is `web/src/app/dev/golden/views.ts`.
 
@@ -77,38 +77,15 @@ and takes a screenshot of the viewport.
 Skia. To install the build: `pnpm --filter @altu-canvas/tools exec
 playwright-core install webkit`.
 
-### The neon core in WebKit
+### Highlighter ink
 
-WebKit 27.2 paints a draw at full alpha when, within one `save()` level, the
-shadow (blur, colour or offset) changed since the previous draw and
-`globalAlpha` did not. In the neon brush that is the white core, drawn after
-the tube at the same alpha with another shadow: a stroke at 35% opacity got
-a solid white core, where spec §9.1, Chromium and the iPad app paint it at
-the stroke opacity. Until 2026-12-02 the pictures here contained that.
-
-`drawNeon` (`web/src/app/_lib/board/render/strokes.ts`) now works around it:
-it sets another alpha, opens a `save()` level, sets the stroke opacity
-inside it and draws the core there. Setting the same alpha again, or
-another value and back, without the `save()` between, does not help. These
-are state changes only, so the draw lists in `../logic/render` are the same
-as before, op for op.
-
-`pnpm fixtures:golden:neon` (`tools/src/fixtures/golden/neon-webkit.ts`)
-keeps it that way. It draws one neon line at opacity 0.35 on `/dev/golden`,
-on the black board and on a white fill, in WebKit and in Chromium, and
-reads the middle of the line (the mean of 5 × 5 device pixels). It fails
-when WebKit's core is white (no channel 16 levels below 255) or more than
-12 levels from Chromium's in any channel; an opaque line is the control and
-must have a white core in both. Measured with the workaround: `rgb(225,
-193, 187)` in WebKit against `rgb(224, 192, 185)` in Chromium on black,
-`rgb(252, 220, 213)` against `rgb(250, 218, 210)` on white. Without it
-WebKit gives `rgb(255, 255, 255)` on both. It needs both browsers
-installed and exits 1 if one is missing.
-
-Eight pictures changed when the workaround went in — the boards with a
-neon stroke below full opacity: `neon@fit`, `neon@home` (not `neon@zoom`,
-which shows opaque strokes only), `mixed-notes@*` and `stickers-placed@*`.
-The other 28 are byte for byte the same, opaque neon included.
+Highlighter strokes are drawn like pen strokes and painted after the fills
+and before every pen stroke (spec §13), so `highlighter@*` shows handwriting
+and a pen stroke drawn later staying crisp on top of the highlighter. The
+neon brush, and its WebKit shadow workaround, were removed before launch
+(2026-12-03); the boards that had neon strokes (`custom-colours`,
+`extremes`, `mixed-notes`, `stickers-placed`) now have highlighter strokes,
+and `neon@*` became `highlighter@*`.
 
 ## Comparing
 
@@ -139,14 +116,14 @@ differing pixels, largest channel difference 0. So the web check is exact,
 and any difference is a real change.
 
 Another renderer: anti-aliasing at stroke edges, glyph rasterisation and
-the neon brush's shadow blur differ between rasterisers, so many pixels
+the shadow blur of the neon brush (since removed) differ between rasterisers, so many pixels
 differ a little and few differ a lot. The one measurement there is so far,
 Google Chrome 158 against these Chromium 141 pictures (the same Skia, 17
 versions apart):
 
 | Picture | Differ by > 0 | > 8 | > 32 | > 48 | Largest |
 |---|---:|---:|---:|---:|---:|
-| `neon@home` | 84.5% | 9.0% | 0.08% | 0.009% | 103 |
+| `neon@home` (board since removed) | 84.5% | 9.0% | 0.08% | 0.009% | 103 |
 | `handwriting-page@fit` | 7.2% | 4.2% | 1.2% | 0.41% | 126 |
 | `images-layers@fit` | 35.2% | 2.8% | 0.12% | 0.05% | 98 |
 | `pen-basics@fit` | 4.8% | 1.3% | 0.25% | 0.08% | 116 |

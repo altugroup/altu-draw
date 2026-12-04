@@ -7,11 +7,14 @@ import {
   DROP_STEP_PX,
   GAP_RATIO,
   gridLayout,
+  importCamera,
   offsetPlaced,
   pasteColumn,
   placeDropped,
+  type PageLayout,
   type Placed,
 } from "../importLayout";
+import { importLayoutStore } from "../importLayoutSetting";
 import { fileKind, ImportError, messages, type ImportedPage } from "../imports/files";
 import { importImage } from "../imports/images";
 import { importPdf } from "../imports/pdf";
@@ -55,6 +58,7 @@ async function runImport(engine: BoardEngine, files: File[], target: ImportTarge
       const pages = await readFile(file, (message) => engine.ui.set({ importProgress: message }));
       if (pages.pages.length === 0) throw new ImportError(messages.noPages(file.name));
       warnings.push(...pages.warnings);
+      const layout = await layoutFor(engine, pages.pages.length);
 
       const zoom = engine.camera.zoom;
       const fallbackWidth = defaultPageWidth(engine.viewport?.width ?? null, zoom);
@@ -62,12 +66,12 @@ async function runImport(engine: BoardEngine, files: File[], target: ImportTarge
       if (target.type === "drop") {
         const step = (DROP_STEP_PX * dropIndex) / zoom;
         const center = toBoard(engine.camera, target.at);
-        placed = placeDropped(pages.pages, fallbackWidth, { x: center.x + step, y: center.y + step });
+        placed = placeDropped(pages.pages, fallbackWidth, { x: center.x + step, y: center.y + step }, layout);
         dropIndex += 1;
       } else {
         const cursor: { pageWidth: number; x: number; y: number } =
           pasteCursor ?? pasteColumn(engine.board, fallbackWidth);
-        const grid = gridLayout(pages.pages, cursor.pageWidth);
+        const grid = gridLayout(pages.pages, cursor.pageWidth, layout);
         placed = offsetPlaced(grid.pages, cursor.x, cursor.y);
         pasteCursor = {
           ...cursor,
@@ -93,8 +97,27 @@ async function runImport(engine: BoardEngine, files: File[], target: ImportTarge
 
   engine.ui.set({ importProgress: null, importWarnings: warnings });
   if (target.type === "paste" && firstPage) {
-    engine.centerOn({ x: firstPage.x + firstPage.width / 2, y: firstPage.y + firstPage.height / 2 });
+    // Centred on the first page, its top edge (and grip) kept in view.
+    const view = engine.viewport;
+    if (view) engine.setCamera(importCamera(firstPage, view, engine.camera.zoom));
+    else engine.centerOn({ x: firstPage.x + firstPage.width / 2, y: firstPage.y + firstPage.height / 2 });
   }
+}
+
+/**
+ * The page layout for a file (spec §10.3): only a file of several pages
+ * needs one, so only such a file asks before the first choice is stored.
+ */
+async function layoutFor(engine: BoardEngine, pageCount: number): Promise<PageLayout> {
+  if (pageCount < 2) return importLayoutStore.getSnapshot().layout ?? "horizontal";
+  const answer = importLayoutStore.layoutForImport();
+  if (!importLayoutStore.getSnapshot().asking) return answer;
+  // The question takes the progress card's place while it is open.
+  const progress = engine.ui.get().importProgress;
+  engine.ui.set({ importProgress: null });
+  const layout = await answer;
+  engine.ui.set({ importProgress: progress });
+  return layout;
 }
 
 async function readFile(

@@ -4,6 +4,8 @@ import CanvasEngine
 import CanvasRender
 import GameController
 import SwiftUI
+import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// The shape dropdown's list (§14.2 item 6, §14.8).
 struct ShapeMenu: View {
@@ -88,12 +90,19 @@ struct PaletteMenu: View {
                             colour: colour, active: session.ui.color.lowercased() == colour.lowercased(), size: ToolbarMetrics.paletteSwatch,
                             border: ToolbarMetrics.paletteSwatchBorder, identifier: "palette-\(colour)"
                         ) { session.guarded { session.engine.setColor(colour) } }
+                        // Where a press can start dragging it (`ColourDragRecognizer`, spec §9.3).
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                            session.colourFrames.palette[colour.lowercased()] = $0
+                        }
                     }
                 }
             }
+            MyColours(session: session, columns: columns)
         }
         .frame(width: ToolbarMetrics.paletteWrap, alignment: .leading)
         .modifier(PanelLook(padding: ToolbarMetrics.palettePadding, probe: "palette-menu"))
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { session.colourFrames.panel = $0 }
+        .onDisappear { session.colourEditor = nil }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("More colours")
         .accessibilityIdentifier("palette-menu")
@@ -111,6 +120,8 @@ struct MoreMenu: View {
 
     private var ui: BoardUiState { session.ui }
     private var engine: BoardEngine { session.engine }
+    /// The Background panel is shown in place of the tools (spec §14.4).
+    @State private var showBackground = false
 
     /// "Shortcuts" is for a hardware keyboard; without one it is hidden,
     /// as on the web's touch devices.
@@ -130,7 +141,6 @@ struct MoreMenu: View {
             TileSpec(icon: .locateFixed, label: "Back to start", identifier: "tile-back-to-start", hint: ui.hints ? "O" : nil) {
                 engine.resetCamera()
             },
-            TileSpec(icon: .grid3x3, label: "Grid", identifier: "tile-grid", on: ui.grid) { engine.toggleGrid() },
             TileSpec(icon: .sigma, label: "LaTeX", identifier: "tile-latex", on: ui.latex, tooltip: "Show LaTeX as formulas") {
                 engine.toggleLatex()
             },
@@ -139,6 +149,39 @@ struct MoreMenu: View {
                 tooltip: "Only an Apple Pencil draws — one finger pans the board, two fingers zoom"
             ) { session.setPencilOnly(!session.pencil.enabled) },
         ]
+        if !readOnly {
+            // The board's paper: the Grid tile and the Background panel (spec §13).
+            list.insert(
+                TileSpec(icon: .grid3x3, label: "Grid", identifier: "tile-grid", on: ui.grid) {
+                    engine.toggleGrid()
+                    LastBackground.remember(engine.background)
+                },
+                at: 1
+            )
+            list.insert(TileSpec(icon: .wallpaper, label: Strings.current.background, identifier: "tile-background") { showBackground = true }, at: 2)
+        }
+        // Comment pins and the Laser (collaboration §7.3, §7.6.5), in the web's order.
+        if session.comments.store != nil {
+            let comments = session.comments
+            if !readOnly {
+                list.append(TileSpec(icon: .messageSquarePlus, label: Strings.current.comment, identifier: "tile-comment", on: comments.toolOn) {
+                    session.setPageTool(comments.toolOn ? nil : .comment)
+                    session.closeMenus()
+                })
+            }
+            if !readOnly && session.teaching.canTeach {
+                list.append(TileSpec(icon: .zap, label: Strings.current.laser, identifier: "tile-laser", on: session.teaching.laserOn) {
+                    session.setPageTool(session.teaching.laserOn ? nil : .laser)
+                    session.closeMenus()
+                })
+            }
+            list.append(TileSpec(icon: .messageSquare, label: Strings.current.showComments, identifier: "tile-show-comments", on: comments.showComments) {
+                comments.setShowComments(!comments.showComments)
+            })
+            list.append(TileSpec(icon: .checkCheck, label: Strings.current.showResolved, identifier: "tile-show-resolved", on: comments.showResolved) {
+                comments.setShowResolved(!comments.showResolved)
+            })
+        }
         if hasKeyboard {
             list.append(TileSpec(icon: .keyboard, label: "Shortcuts", identifier: "tile-shortcuts", on: ui.hints) {
                 session.closeMenus()
@@ -164,6 +207,23 @@ struct MoreMenu: View {
     }
 
     var body: some View {
+        // A container of its own (not a Group, whose modifiers would land on the panel itself).
+        VStack(spacing: 0) {
+            if showBackground && !readOnly {
+                BackgroundPanel(session: session) { showBackground = false }
+            } else {
+                tools
+            }
+        }
+        .modifier(PanelLook(
+            padding: ToolbarMetrics.morePadding, width: min(ToolbarMetrics.moreWidth, maxWidth), probe: "more-menu"
+        ))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("More tools")
+        .accessibilityIdentifier("more-menu")
+    }
+
+    private var tools: some View {
         let tiles = self.tiles
         let rows = stride(from: 0, to: tiles.count, by: MoreMenu.columns).map { Array(tiles[$0..<min($0 + MoreMenu.columns, tiles.count)]) }
         LookProbe.note("more-menu", ["gap": ToolbarMetrics.moreGap, "columns": MoreMenu.columns, "tiles": tiles.map(\.label)])
@@ -206,12 +266,6 @@ struct MoreMenu: View {
                 }
             }
         }
-        .modifier(PanelLook(
-            padding: ToolbarMetrics.morePadding, width: min(ToolbarMetrics.moreWidth, maxWidth), probe: "more-menu"
-        ))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("More tools")
-        .accessibilityIdentifier("more-menu")
     }
 
     private static let columns = 3
@@ -376,16 +430,41 @@ struct StickerMenu: View {
                     }
                     .padding(.top, 6)
                     .padding(.trailing, 6)
+                    .background(GeometryReader { proxy in
+                        Color.clear.onChange(of: proxy.size.height, initial: true) { _, height in contentHeight = height }
+                    })
                 }
                 .frame(maxHeight: 320)
                 .fixedSize(horizontal: false, vertical: true)
+                .background(GeometryReader { proxy in
+                    Color.clear.onChange(of: proxy.frame(in: .global), initial: true) { _, frame in
+                        session.stickerGridFrame = frame
+                        gridHeight = frame.height
+                    }
+                })
+                .onPreferenceChange(StickerTileFrames.self) { session.stickerTileFrames = $0 }
+                .onChange(of: contentHeight > gridHeight + 1, initial: true) { _, scrolls in session.stickerGridScrolls = scrolls }
             }
         }
         .modifier(PanelLook(padding: ToolbarMetrics.morePadding, width: ToolbarMetrics.moreWidth, probe: "sticker-drawer"))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Stickers")
         .accessibilityIdentifier("sticker-drawer")
+        // While a sticker is dragged out, the drawer fades so the board under
+        // it can be seen; it still takes a drop (which cancels).
+        .opacity(faded ? 0.25 : 1)
+        .animation(.easeOut(duration: 0.12), value: faded)
+        .onChange(of: faded) { _, now in if now { session.lastCarryFaded = true } }
+        // Only installed while the drawer is open, so the frames it reads
+        // are this drawer's (not cleared on disappear: a reopened drawer
+        // reports them before the old one's disappearance).
+        .background(StickerDragInstaller(session: session))
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { session.stickerDrawerFrame = $0 }
     }
+
+    @State private var gridHeight: CGFloat = 0
+    @State private var contentHeight: CGFloat = 0
+    private var faded: Bool { session.carriedSticker?.dragging == true }
 }
 
 /// One sticker: its number, a picture of it on black, and its delete button.
@@ -418,6 +497,10 @@ private struct StickerTile: View {
         .buttonStyle(PlainPress())
         .accessibilityLabel("Place sticker \(sticker.number) on the board")
         .accessibilityIdentifier("sticker-place-\(sticker.number)")
+        // Where a press can start dragging it out (`StickerDragRecognizer`).
+        .background(GeometryReader { proxy in
+            Color.clear.preference(key: StickerTileFrames.self, value: [sticker.id: proxy.frame(in: .global)])
+        })
         .overlay(alignment: .topTrailing) {
             // Always shown: there is no hover on a touch screen.
             Button { session.guarded { session.stickers.remove(sticker.id) } } label: {
@@ -436,7 +519,7 @@ private struct StickerTile: View {
 }
 
 /// A sticker's content fitted into its tile (the web's `BoardThumbnail`).
-private struct StickerThumbnail: View {
+struct StickerThumbnail: View {
     let sticker: Sticker
     let images: ImageStore
 
@@ -449,14 +532,257 @@ private struct StickerThumbnail: View {
     }
 
     static func render(_ sticker: Sticker, _ images: ImageStore, side: Double) -> CGImage? {
-        guard side > 0, let bounds = contentBounds(sticker.content) else { return nil }
+        render(sticker, images, width: side, height: side)
+    }
+
+    static func render(_ sticker: Sticker, _ images: ImageStore, width: Double, height: Double) -> CGImage? {
+        guard width > 0, height > 0, let bounds = contentBounds(sticker.content) else { return nil }
         let dpr = Double(UIScreen.main.scale)
-        let viewport = Viewport(dpr: dpr, height: side, width: side)
-        let camera = fitRect(bounds, side, side, THUMBNAIL_MARGIN, THUMBNAIL_MAX_ZOOM)
+        let viewport = Viewport(dpr: dpr, height: height, width: width)
+        let camera = fitRect(bounds, width, height, THUMBNAIL_MARGIN, THUMBNAIL_MAX_ZOOM)
         let board = Board(images: sticker.images, strokes: sticker.strokes, texts: sticker.texts)
         guard let surface = BoardRenderer(images: images).renderFlat(BoardScene(board: board, camera: camera, grid: false, viewport: viewport))
         else { return nil }
         TextBoxPainter().draw(sticker.texts, camera: camera, dpr: dpr, in: surface.context, height: surface.height) { layoutTextBox($0) }
         return surface.makeImage()
+    }
+}
+
+// ── Dragging a sticker out of the drawer (spec §11) ────────────────────
+// The twin of the drag in web/src/app/_components/StickerPanel.tsx; the
+// rules (tap or drag, hold in a grid that scrolls) are `StickerDrag`.
+
+/// A sticker on its way from the drawer to the board.
+struct CarriedSticker: Equatable {
+    let sticker: Sticker
+    /// The touch, in the window.
+    var at: CGPoint
+    /// Dragging (the drawer fades), not only held.
+    var dragging: Bool
+    /// The board's zoom: the preview has the size the sticker will have.
+    let zoom: Double
+}
+
+struct StickerTileFrames: PreferenceKey {
+    static var defaultValue: [String: CGRect] = [:]
+
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+        value.merge(nextValue()) { _, new in new }
+    }
+}
+
+/// Puts a `StickerDragRecognizer` on the window while the drawer is open.
+private struct StickerDragInstaller: UIViewRepresentable {
+    let session: BoardSession
+
+    func makeUIView(context: Context) -> InstallerView {
+        let view = InstallerView()
+        view.recognizer = StickerDragRecognizer(session: session)
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: InstallerView, context: Context) {}
+
+    static func dismantleUIView(_ view: InstallerView, coordinator: ()) {
+        if let recognizer = view.recognizer { recognizer.view?.removeGestureRecognizer(recognizer) }
+    }
+
+    final class InstallerView: UIView {
+        var recognizer: StickerDragRecognizer?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let recognizer else { return }
+            recognizer.view?.removeGestureRecognizer(recognizer)
+            window?.addGestureRecognizer(recognizer)
+        }
+    }
+}
+
+/// Watches the window for a press on a sticker tile. A tap is left to the
+/// tile's button; a drag (`StickerDrag`) takes the touch over: the
+/// button and the grid's scrolling are cancelled, the preview follows the
+/// touch, and a release over the board places the sticker centred there.
+/// Releasing on the drawer, the toolbar or anywhere off the board cancels.
+final class StickerDragRecognizer: UIGestureRecognizer {
+    private weak var session: BoardSession?
+    private var drag: StickerDrag?
+    private var sticker: Sticker?
+    private var hold: DispatchWorkItem?
+
+    init(session: BoardSession) {
+        self.session = session
+        super.init(target: nil, action: nil)
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard drag == nil, touches.count == 1, event.allTouches?.count == 1, let touch = touches.first, let session,
+              !session.engine.readOnly
+        else {
+            if drag == nil { state = .failed }
+            return
+        }
+        let point = touch.location(in: nil)
+        guard session.stickerGridFrame.contains(point),
+              let id = session.stickerTileFrames.first(where: { $0.value.contains(point) })?.key,
+              let sticker = session.stickerList.first(where: { $0.id == id })
+        else {
+            state = .failed
+            return
+        }
+        let kind = session.palmGuard.kind(of: touch)
+        let startedAt = touch.timestamp * 1000
+        // A resting hand does not drag stickers out (spec §4.5).
+        if kind == .touch, shouldBlockFinger(startedAt, session.palmGuard.pencilAlwaysActive ? PalmGuard.now : session.palmGuard.lastPenAt) {
+            state = .failed
+            return
+        }
+        let drag = StickerDrag(kind: kind, scrollable: session.stickerGridScrolls, start: Point(x: Double(point.x), y: Double(point.y)), startedAt: startedAt)
+        self.drag = drag
+        self.sticker = sticker
+        if drag.waitsForHold {
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.drag === drag else { return }
+                drag.wait(PalmGuard.now + 1)
+                self.carry(at: point)
+            }
+            hold = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + STICKER_DRAG_HOLD_MS / 1000, execute: work)
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard let drag, let touch = touches.first else { return }
+        let point = touch.location(in: nil)
+        let phaseNow = drag.move(Point(x: Double(point.x), y: Double(point.y)), touch.timestamp * 1000)
+        switch phaseNow {
+        case .scrolling:
+            state = .failed
+        case .dragging:
+            state = state == .possible ? .began : .changed
+            carry(at: point)
+        case .held:
+            carry(at: point)
+        case .pressed, .ended:
+            break
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard let drag, let sticker, let touch = touches.first else {
+            state = .failed
+            return
+        }
+        let point = touch.location(in: nil)
+        let surface = boardSurface(at: point, touch: touch)
+        let held = drag.phase == .held
+        switch drag.release(Point(x: Double(point.x), y: Double(point.y)), touch.timestamp * 1000, overBoard: surface != nil) {
+        case .place:
+            if let surface { session?.dropSticker(sticker, at: touch.location(in: surface)) }
+            state = .ended
+        case .cancel:
+            state = .cancelled
+        case .tap:
+            // A long press brings no tap to the button: placed here.
+            if held { session?.guarded { session?.placeFromDrawer(sticker) } }
+            state = .failed
+        case .none:
+            state = .failed
+        }
+        session?.carriedSticker = nil
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        drag?.cancel()
+        session?.carriedSticker = nil
+        state = state == .possible ? .failed : .cancelled
+    }
+
+    override func reset() {
+        super.reset()
+        hold?.cancel()
+        hold = nil
+        drag = nil
+        sticker = nil
+        if session?.carriedSticker != nil { session?.carriedSticker = nil }
+    }
+
+    // The window's other watchers (the palm guard's) keep seeing touches.
+    override func canPrevent(_ other: UIGestureRecognizer) -> Bool { !(other is TouchObserver) }
+    // The grid's own recognizers (its delayed-touch and button gestures fire
+    // while a finger rests) must not end the press: `StickerDrag` decides,
+    // and a swipe that scrolls fails it (`.scrolling`).
+    override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+
+    private func carry(at point: CGPoint) {
+        guard let session, let drag, let sticker, drag.showsPreview else { return }
+        session.carriedSticker = CarriedSticker(
+            sticker: sticker, at: point, dragging: drag.phase == .dragging, zoom: session.engine.camera.zoom
+        )
+    }
+
+    /// The board view under a window point, or nil on the toolbar, a menu
+    /// (the drawer itself) or outside the board.
+    private func boardSurface(at point: CGPoint, touch: UITouch) -> BoardSurfaceView? {
+        guard let session, !session.stickerDrawerFrame.contains(point) else { return nil }
+        var view = view?.hitTest(point, with: nil)
+        while let current = view {
+            if let surface = current as? BoardSurfaceView {
+                // SwiftUI text and panel backgrounds pass hit-testing through:
+                // the toolbar is ruled out by its frame (the board's points).
+                return session.toolbarFrame.contains(touch.location(in: surface)) ? nil : surface
+            }
+            view = current.superview
+        }
+        return nil
+    }
+}
+
+/// The sticker under the touch while it is carried: as big as it will be on
+/// the board at the current zoom, centred on the touch. Not hit-testable.
+struct StickerDragPreview: View {
+    let carried: CarriedSticker
+    let images: ImageStore
+    let session: BoardSession
+
+    var body: some View {
+        // The thumbnail keeps a margin round the content: grow the box by it.
+        let grow = 1 / (1 - 2 * THUMBNAIL_MARGIN)
+        let fit = { (side: Double) in CGFloat(min(2000, max(24, side * carried.zoom * grow))) }
+        let size = CGSize(width: fit(carried.sticker.width), height: fit(carried.sticker.height))
+        GeometryReader { proxy in
+            let origin = proxy.frame(in: .global).origin
+            Picture(sticker: carried.sticker, images: images, size: size)
+                .frame(width: size.width, height: size.height)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Tokens.Radius.control)
+                        .strokeBorder(Color(Tokens.Color.accentFocus), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                )
+                .opacity(0.85)
+                .position(x: carried.at.x - origin.x, y: carried.at.y - origin.y)
+                .onChange(of: carried.at, initial: true) { _, at in
+                    if carried.dragging { session.lastCarryPreview = at }
+                }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// Rendered once per sticker and size, not on every move.
+    private struct Picture: View {
+        let sticker: Sticker
+        let images: ImageStore
+        let size: CGSize
+        @State private var picture: CGImage?
+
+        var body: some View {
+            Group {
+                if let picture { Image(decorative: picture, scale: UIScreen.main.scale).resizable() } else { Color.clear }
+            }
+            .onAppear { picture = StickerThumbnail.render(sticker, images, width: size.width, height: size.height) }
+        }
     }
 }

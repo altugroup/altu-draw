@@ -1,0 +1,18 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "signIn",
+  "cases": [
+    {"name":"a first digit","fn":"signIn.codeAfterInput","input":{"previous":"","typed":"4"},"expected":"4"},
+    {"name":"one more digit","fn":"signIn.codeAfterInput","input":{"previous":"48","typed":"482"},"expected":"482"},
+    {"name":"Backspace","fn":"signIn.codeAfterInput","input":{"previous":"482","typed":"48"},"expected":"48"},
+    {"name":"a letter is dropped","fn":"signIn.codeAfterInput","input":{"previous":"48","typed":"48x"},"expected":"48"},
+    {"name":"a seventh digit is not taken","fn":"signIn.codeAfterInput","input":{"previous":"482913","typed":"4829135"},"expected":"482913"},
+    {"name":"a pasted code with a space","fn":"signIn.codeAfterInput","input":{"previous":"","typed":"482 913"},"expected":"482913"},
+    {"name":"a pasted sentence","fn":"signIn.codeAfterInput","input":{"previous":"","typed":"Your code: 482913."},"expected":"482913"},
+    {"name":"pasted over a half-typed code: the pasted code wins","fn":"signIn.codeAfterInput","input":{"previous":"1","typed":"1Your code: 482 913."},"expected":"482913"},
+    {"name":"pasted over a whole code","fn":"signIn.codeAfterInput","input":{"previous":"123456","typed":"123456654321"},"expected":"654321"},
+    {"name":"a pasted text with more digits: the first six","fn":"signIn.codeAfterInput","input":{"previous":"","typed":"482913 is valid for 15 minutes"},"expected":"482913"},
+    {"name":"everything cleared","fn":"signIn.codeAfterInput","input":{"previous":"482913","typed":""},"expected":""},
+    {"name":"full-width digits are not digits","fn":"signIn.codeAfterInput","input":{"previous":"","typed":"４８２"},"expected":""}
+  ]
+}

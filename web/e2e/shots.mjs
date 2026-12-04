@@ -39,9 +39,9 @@ for (const size of sizes) {
   };
   const cx = size.width / 2;
   const cy = size.height / 2;
-  // A bit of content: a squiggle, a neon line, a circle, a text box.
+  // A bit of content: a squiggle, a highlighter line, a circle, a text box.
   await stroke([[cx - 300, cy], [cx - 250, cy - 40], [cx - 190, cy + 30], [cx - 130, cy - 20]]);
-  await page.keyboard.press("n");
+  await page.keyboard.press("h");
   await page.getByRole("button", { name: "Use #2563eb" }).click();
   await stroke([[cx - 60, cy - 60], [cx + 80, cy + 60]]);
   await page.keyboard.press("p");

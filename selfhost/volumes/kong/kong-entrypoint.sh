@@ -8,6 +8,9 @@
 # A request without an Authorization header gets its API key as the bearer
 # token, so PostgREST and Storage see the `anon` (or service) role.
 export LUA_AUTH_EXPR="\$(headers.authorization or headers.apikey)"
+# Realtime's WebSocket: the API key arrives in the query string
+# (?apikey=…) and Realtime reads it from the x-api-key header.
+export LUA_RT_WS_EXPR="\$(query_params.apikey)"
 
 # awk, not eval/echo: eval strips the double quotes that keep
 # "Header: value" a YAML string.

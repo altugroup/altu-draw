@@ -78,15 +78,18 @@ public struct BoardLayerInput {
 }
 
 /// The board canvas: background, grid, behind-ink images (back first), fills
-/// (largest first), then ink in creation order. Off-screen strokes are skipped.
+/// (largest first), highlighter strokes, then pen strokes; each kind of ink in
+/// creation order. Off-screen strokes are skipped.
 public func paintBoardLayer<C: Canvas2D>(_ ctx: C, _ input: BoardLayerInput) {
     let board = input.board
     let camera = input.camera
     let viewport = input.viewport
+    let background = backgroundOf(board)
+    let light = isLightColor(background.color)
     clearLayer(ctx, viewport)
-    ctx.fillStyle = "#000000"
+    ctx.fillStyle = background.color
     ctx.fillRect(0, 0, viewport.width, viewport.height)
-    if input.grid { drawGrid(ctx, camera, viewport.width, viewport.height) }
+    if input.grid { drawGrid(ctx, camera, viewport.width, viewport.height, background) }
 
     let view = visibleRect(camera, viewport)
     applyCamera(ctx, camera, viewport.dpr)
@@ -98,19 +101,23 @@ public func paintBoardLayer<C: Canvas2D>(_ ctx: C, _ input: BoardLayerInput) {
         filled
             .map { (area: fillArea($0.geometry), stroke: $0) }
             .stableSorted { $0.area > $1.area }
-            .forEach { drawFill(ctx, $0.stroke) }
+            .forEach { drawFill(ctx, shownStroke($0.stroke, light)) }
     }
     let scale = InkScale(dpr: viewport.dpr, zoom: camera.zoom)
-    for stroke in visible { drawStroke(ctx, stroke, scale) }
+    for stroke in inkPaintOrder(visible) { drawStroke(ctx, shownStroke(stroke, light), scale) }
 }
 
-/// An overlay of in-progress strokes.
-public func paintStrokeOverlay<C: Canvas2D>(_ ctx: C, _ strokes: [Stroke], _ camera: Camera, _ viewport: Viewport) {
+/// An overlay of in-progress strokes (the one being drawn), above all ink:
+/// a highlighter stroke shows on top while it is drawn and settles beneath
+/// the pen ink when it is committed to the board layer.
+public func paintStrokeOverlay<C: Canvas2D>(
+    _ ctx: C, _ strokes: [Stroke], _ camera: Camera, _ viewport: Viewport, _ light: Bool = false
+) {
     clearLayer(ctx, viewport)
     if strokes.isEmpty { return }
     applyCamera(ctx, camera, viewport.dpr)
     let scale = InkScale(dpr: viewport.dpr, zoom: camera.zoom)
-    for stroke in strokes { drawStroke(ctx, stroke, scale) }
+    for stroke in strokes { drawStroke(ctx, shownStroke(stroke, light), scale) }
 }
 
 /// Images in front of the ink.

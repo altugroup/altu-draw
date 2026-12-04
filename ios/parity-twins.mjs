@@ -7,7 +7,8 @@
 //   node ios/parity-twins.mjs --check                  fails when the map is incomplete or stale
 //
 // A twin is a test in ios/CanvasUITests whose name carries the check's id:
-// `test_run_003_…` twins `run-003`; one test may carry several ids. With a
+// `test_run_003_…` twins `run-003`; one test may carry several ids, or a
+// span (`test_signin_007_to_signin_014_…` twins 007 through 014). With a
 // log of `xcodebuild test`, each twin's result is filled in. A shared check
 // without a twin must be named by a rule below, which says what covers it
 // instead or why it does not apply — so a check can be set aside, but not
@@ -39,10 +40,13 @@ for (const file of readdirSync(join(here, "CanvasUITests")).filter((name) => nam
   for (const match of source.matchAll(/func (test_\w+)\(/g)) {
     const name = match[1];
     tests.push(`${suite}.${name}`);
-    for (const id of name.matchAll(/(?<=_)([a-z]+[0-9]?[a-z]?)_(\d{3})(?=_)/g)) {
-      const key = `${id[1]}-${id[2]}`;
-      twins.set(key, [...(twins.get(key) ?? []), `${suite}.${name}`]);
+    const keys = new Set();
+    for (const id of name.matchAll(/(?<=_)([a-z]+[0-9]?[a-z]?)_(\d{3})(?=_)/g)) keys.add(`${id[1]}-${id[2]}`);
+    // `signin_007_to_signin_014` twins every check from the first to the last.
+    for (const span of name.matchAll(/(?<=_)([a-z]+[0-9]?[a-z]?)_(\d{3})_to_\1_(\d{3})(?=_)/g)) {
+      for (let n = Number(span[2]); n <= Number(span[3]); n += 1) keys.add(`${span[1]}-${String(n).padStart(3, "0")}`);
     }
+    for (const key of keys) twins.set(key, [...(twins.get(key) ?? []), `${suite}.${name}`]);
   }
 }
 
@@ -70,6 +74,9 @@ const RULES = [
   // Pointer-device checks: no mouse, trackpad or hover in XCUITest on a simulator.
   { when: ids("run-025", "run2-003", "run2-004"), phase: 0, how: "session vector “wheel: pan, zoom, brush size”; real trackpad: REAL-DEVICE-CHECKLIST" },
   { when: ids("run2-001", "run2-002"), phase: 0, how: "vectors `brushPreview.BrushPreview` and the session's hover moves; real Pencil hover: REAL-DEVICE-CHECKLIST" },
+
+  // Escape typed by XCUITest never reaches the app (BoardTestCase.escape()); the library has no test bridge for keys.
+  { when: ids("library-010"), phase: 0, how: "the selection bar's Done carries the Escape shortcut (Done is checked by library-006); real keyboard: REAL-DEVICE-CHECKLIST 9.12" },
 
   // Not applicable on the iPad: the import of boards kept in a browser from
   // before accounts (spec §17.9). The iPad app never kept boards without an

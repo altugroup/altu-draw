@@ -14,8 +14,12 @@ clients that look, feel and behave the same:
 
 **Backend:** Supabase Postgres (SQL only) for boards and the library, and
 Supabase Storage for images and PDF pages. Sign-in uses Supabase accounts.
-There is no Realtime, no Edge Functions, no sync codes and no device-to-device
-sync. This is a personal notes app, not live collaboration.
+There are no Edge Functions, no sync codes and no device-to-device sync.
+Until issue #11 there is no Realtime and no live collaboration: it is a
+personal notes app. Issue #11 adds shared boards and folders (Plus) with Supabase
+Realtime as the live transport, behind an interface, while Postgres stays
+the source of truth; see [spec/collaboration.md](../spec/collaboration.md)
+(phase 0: specified, not built).
 
 **Hosting**
 
@@ -32,7 +36,7 @@ change. The App Store and Vercel builds have no server setting.
 ## 1. Drawing on the iPad: Swift + UIKit, not PencilKit's canvas
 
 PencilKit's canvas draws its own ink: pressure-varying widths, smoothing, its
-own tool picker, and no neon brush or snapped shapes. The web can't reproduce
+own tool picker, and no highlighter beneath the ink or snapped shapes. The web can't reproduce
 that, so the iPad app uses the same UIKit building blocks PencilKit uses:
 
 | Need | UIKit API |

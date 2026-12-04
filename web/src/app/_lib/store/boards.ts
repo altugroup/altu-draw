@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { BACKGROUND_ID, type BoardBackground } from "../board/background";
+import type { BoardComment } from "../board/comments";
 import { emptyBoard, type Board } from "../board/types";
 import { packSnapshot, unpackPatch, unpackSnapshot } from "../codec/compress";
 import { CodecError } from "../codec/errors";
@@ -116,8 +118,23 @@ export type BoardStoreDeps = {
   files: AccountFiles;
   /** Whether the canvas was deleted in the library (nothing is saved then). */
   isDeleted: (id: string) => boolean;
-  /** Whether the canvas is read-only on the free plan (the server refuses writes). */
+  /**
+   * Whether the server refuses writes to the canvas: read-only on the free
+   * plan, or a shared board this account may only view or whose sharing is
+   * paused (no compaction then).
+   */
   isReadOnly?: (id: string) => boolean;
+  /**
+   * Whether the board is this account's own. File clean-up after a
+   * compaction is the owner's only (spec/collaboration.md §2.8).
+   */
+  ownsBoard?: (id: string) => boolean;
+  /** How long after the last change the open board's patch is sent (§4.5: shorter while others are on it). */
+  uploadDelay?: () => number;
+  /** Records with these ids were merged into the open board, won or not (collaboration §6.3: ghosts go). */
+  onMerged?: (boardId: string, ids: string[]) => void;
+  /** How long a seq gap in pushed patches waits before a catch-up (§4.4). */
+  gapWaitMs?: () => number;
   outbox: Outbox;
   remote: Remote;
 };
@@ -128,6 +145,10 @@ export class BoardStore {
   private readonly compacting = new Set<string>();
   private readonly checkedAt = new Map<string, number>();
   private readonly listeners = new Set<() => void>();
+  /** Pushed patches that left a gap: the highest seq heard of, and the catch-up timer. */
+  private readonly gaps = new Map<string, { target: number; timer: ReturnType<typeof setTimeout> }>();
+  /** Boards dropped from the device while open (access lost, §8.1): nothing writes them back until opened again. */
+  private readonly dropped = new Set<string>();
   /** Bumped whenever a board's stored copy changes (thumbnails re-read). */
   version = 0;
 
@@ -163,14 +184,42 @@ export class BoardStore {
 
   // ── Local rows ────────────────────────────────────────────────────────
 
-  /** The local write that gives a new canvas its (empty) board. */
-  createWrite(id: string): Write {
-    return { key: id, store: "boards", value: emptyBoardRow() };
+  /**
+   * The local write that gives a new canvas its board: empty, or with a
+   * background (spec §13: a new board starts with the device's last
+   * background; `backgroundPatch` sends it).
+   */
+  createWrite(id: string, background?: BoardBackground | null): Write {
+    if (!background) return { key: id, store: "boards", value: emptyBoardRow() };
+    const set = this.backgroundSet(background);
+    return { key: id, store: "boards", value: { ...emptyBoardRow(), clock: 1, state: encodeSnapshot(set) } };
+  }
+
+  /** The new board's background as the patch that sends it (after the canvas's node). */
+  backgroundPatch(id: string, background: BoardBackground): OutboxOp {
+    return { boardId: id, body: encodePatch(this.backgroundSet(background)), patchId: createId(), t: "patch" };
+  }
+
+  /** A new board's only record: its background, written by this device at clock 1. */
+  private backgroundSet(background: BoardBackground): RecordSet {
+    const record: LiveRecord = {
+      c: 1,
+      d: { ...background },
+      id: BACKGROUND_ID,
+      k: "background",
+      oc: 1,
+      op: this.deps.device,
+      p: this.deps.device,
+    };
+    return { records: [record], tombstones: [] };
   }
 
   /** The local write that drops a deleted canvas's board. */
   dropWrite(id: string): Write {
-    if (this.active?.id === id) this.cancelTimers(this.active);
+    if (this.active?.id === id) {
+      this.cancelTimers(this.active);
+      this.dropped.add(id);
+    }
     return { key: id, store: "boards", value: undefined };
   }
 
@@ -204,7 +253,7 @@ export class BoardStore {
       const replica = BoardReplica.restore(this.deps.device, decodeSnapshot(row.state), row.clock);
       const mark = `${row.seq}/${row.snapshotSeq}/${replica.clock}`;
       const result = await work(replica, row, null);
-      if (!this.deps.isDeleted(id) && mark !== `${row.seq}/${row.snapshotSeq}/${replica.clock}`) {
+      if (!this.gone(id) && mark !== `${row.seq}/${row.snapshotSeq}/${replica.clock}`) {
         row.state = encodeSnapshot(replica.toRecordSet());
         row.clock = replica.clock;
         await this.deps.db.write([{ key: id, store: "boards", value: row }]);
@@ -217,7 +266,7 @@ export class BoardStore {
   /** Store the open board's row as it stands (inside the queue). */
   private async writeRow(session: Session, extra: Write[] = []) {
     const { replica, row } = session;
-    if (!replica || !row || this.deps.isDeleted(session.id)) return;
+    if (!replica || !row || this.gone(session.id)) return;
     try {
       row.state = encodeSnapshot(replica.toRecordSet());
     } catch (error) {
@@ -253,13 +302,15 @@ export class BoardStore {
   }
 
   /** One change check: fetch what is new and merge it. Returns what won. */
-  private async catchUp(id: string, replica: BoardReplica, row: BoardRow): Promise<BoardRecord[]> {
+  private async catchUp(id: string, replica: BoardReplica, row: BoardRow, seen?: string[]): Promise<BoardRecord[]> {
     const changes = await this.deps.remote.boardChanges(id, row.seq);
     this.checkedAt.set(id, Date.now());
     const won: BoardRecord[] = [];
     for (const change of changes) {
       const set = await this.decode(change);
-      won.push(...replica.merge(recordsOf(set)));
+      const records = recordsOf(set);
+      if (seen) for (const record of records) seen.push(record.id);
+      won.push(...replica.merge(records));
       if (change.kind === "snapshot") {
         row.snapshotSeq = Math.max(row.snapshotSeq, change.seq);
         row.patchBytes = 0;
@@ -271,8 +322,13 @@ export class BoardStore {
     return won;
   }
 
-  private deliver(session: Session | null, won: BoardRecord[]) {
+  private deliver(session: Session | null, won: BoardRecord[], seen?: Iterable<string>) {
+    if (session && seen && this.deps.onMerged) {
+      const ids = [...seen];
+      if (ids.length > 0) this.deps.onMerged(session.id, ids);
+    }
     if (!session || won.length === 0) return;
+    if (won.some((record) => isTombstone(record) || record.k === "comment")) this.commentsChanged();
     for (const record of won) {
       // A change of ours that lost is not worth sending any more.
       session.pending.delete(record.id);
@@ -291,7 +347,8 @@ export class BoardStore {
    */
   check(id: string): Promise<void> {
     return this.withBoard(id, async (replica, row, session) => {
-      this.deliver(session, await this.catchUp(id, replica, row));
+      const seen: string[] = [];
+      this.deliver(session, await this.catchUp(id, replica, row, seen), seen);
     }).then(() => this.maybeCompact(id));
   }
 
@@ -308,19 +365,80 @@ export class BoardStore {
     }
   }
 
-  /** The outbox sent one of this device's patches; the server numbered it. */
-  patchSent(id: string, seq: number, size: number): Promise<void> {
+  /**
+   * The outbox sent one of this device's patches; the server numbered it.
+   * Resolves true when the seq was new to this device (not a retry the
+   * server answered with an older seq): only then is it broadcast (§4.3).
+   */
+  patchSent(id: string, seq: number, size: number): Promise<boolean> {
+    let fresh = false;
     return this.withBoard(id, async (replica, row, session) => {
+      fresh = seq > row.seq;
       if (seq === row.seq + 1) {
         row.seq = seq;
         row.patchBytes += size;
       } else if (seq > row.seq) {
         // Another device saved in between: fetch what this one has missed.
-        this.deliver(session, await this.catchUp(id, replica, row));
+        const seen: string[] = [];
+        this.deliver(session, await this.catchUp(id, replica, row, seen), seen);
       }
     })
       .then(() => this.maybeCompact(id))
-      .catch(() => {});
+      .then(
+        () => fresh,
+        () => fresh
+      );
+  }
+
+  /**
+   * A `patch` pushed on the board's live channel (spec/collaboration.md
+   * §4.4): the next seq with a body that decodes is merged at once; an old
+   * seq is ignored; a gap, a missing body or one that does not decode makes
+   * a catch-up with `board_changes` after a short wait (patches that fill
+   * the gap meanwhile cancel it). Postgres stays the source of truth.
+   */
+  receivePatch(id: string, seq: number, body: Uint8Array | null): Promise<void> {
+    return this.withBoard(id, async (replica, row, session) => {
+      if (seq <= row.seq) return;
+      if (seq === row.seq + 1 && body) {
+        let set: RecordSet | null = null;
+        try {
+          set = await unpackPatch(body);
+        } catch {
+          set = null;
+        }
+        if (set) {
+          const records = recordsOf(set);
+          this.deliver(session, replica.merge(records), records.map((record) => record.id));
+          row.seq = seq;
+          row.patchBytes += body.length;
+          const gap = this.gaps.get(id);
+          if (gap && row.seq >= gap.target) {
+            clearTimeout(gap.timer);
+            this.gaps.delete(id);
+          }
+          return;
+        }
+      }
+      this.scheduleCatchUp(id, seq);
+    }).catch(() => {});
+  }
+
+  private scheduleCatchUp(id: string, seq: number) {
+    const gap = this.gaps.get(id);
+    if (gap) {
+      gap.target = Math.max(gap.target, seq);
+      return;
+    }
+    const timer = setTimeout(() => {
+      const current = this.gaps.get(id);
+      this.gaps.delete(id);
+      if (!current) return;
+      const row = this.active?.id === id ? this.active.row : null;
+      if (row && row.seq >= current.target) return;
+      void this.check(id).catch(() => {});
+    }, this.deps.gapWaitMs?.() ?? 250);
+    this.gaps.set(id, { target: seq, timer });
   }
 
   // ── Compaction ────────────────────────────────────────────────────────
@@ -368,13 +486,15 @@ export class BoardStore {
     let keep = liveImageHashes(merged.records);
     await this.withBoard(id, async (replica, row, session) => {
       // The whole board was just read: this device has caught up to `seq`.
-      this.deliver(session, replica.merge(recordsOf(merged)));
+      const records = recordsOf(merged);
+      this.deliver(session, replica.merge(records), records.map((record) => record.id));
       row.seq = Math.max(row.seq, seq);
       row.snapshotSeq = Math.max(row.snapshotSeq, seq);
       row.patchBytes = 0;
       keep = new Set([...keep, ...liveImageHashes(replica.records.values())]);
     });
-    if (written) await this.deps.files.cleanupBoard(id, [...keep]).catch(() => {});
+    // A member's device compacts but leaves the files to the owner (§2.8).
+    if (written && (this.deps.ownsBoard?.(id) ?? true)) await this.deps.files.cleanupBoard(id, [...keep]).catch(() => {});
     return written;
   }
 
@@ -407,7 +527,8 @@ export class BoardStore {
     return this.withBoard(id, async (replica, row, session) => {
       const known = session !== null || (await this.deps.db.get<BoardRow>("boards", id)) !== undefined;
       try {
-        this.deliver(session, await this.catchUp(id, replica, row));
+        const seen: string[] = [];
+        this.deliver(session, await this.catchUp(id, replica, row, seen), seen);
       } catch (error) {
         if (!known || !(error instanceof RemoteError) || error.failure === "rejected") throw error;
       }
@@ -422,8 +543,14 @@ export class BoardStore {
    * device's copy, or — for a board this device has never held — what the
    * server has.
    */
+  /** Deleted, or dropped from the device while open. */
+  private gone(id: string) {
+    return this.dropped.has(id) || this.deps.isDeleted(id);
+  }
+
   open(id: string): { board: Promise<Board>; release: () => void } {
     if (this.active) this.release(this.active.token);
+    this.dropped.delete(id);
     const token = {};
     const session: Session = {
       fileChecks: new Map(),
@@ -467,6 +594,7 @@ export class BoardStore {
         if (!isTombstone(record) && record.k === "image") session.images.add(record.id);
       }
       if (!stored && this.active === session) await this.writeRow(session);
+      queueMicrotask(() => this.commentsChanged());
       return replica.board();
     });
     // The device's copy is on screen; now see what the server has.
@@ -536,7 +664,7 @@ export class BoardStore {
     session.uploadTimer = setTimeout(() => {
       session.uploadTimer = null;
       if (this.active === session) this.save(session, false);
-    }, UPLOAD_MS);
+    }, this.deps.uploadDelay?.() ?? UPLOAD_MS);
   }
 
   private cancelTimers(session: Session) {
@@ -557,7 +685,7 @@ export class BoardStore {
   private save(session: Session, leaving: boolean) {
     this.cancelTimers(session);
     const { replica, row } = session;
-    if (!replica || !row || this.deps.isDeleted(session.id)) return;
+    if (!replica || !row || this.gone(session.id)) return;
     const ops: OutboxOp[] = [];
     let handedOver = false;
     if (session.pending.size > 0) {
@@ -610,6 +738,49 @@ export class BoardStore {
     }
   }
 
+  // ── Comments (collaboration §7.6) ─────────────────────────────────────
+
+  private readonly commentListeners = new Set<() => void>();
+
+  /** Comments on the open board changed (written here or merged). */
+  subscribeComments = (listener: () => void) => {
+    this.commentListeners.add(listener);
+    return () => {
+      this.commentListeners.delete(listener);
+    };
+  };
+
+  private commentsChanged() {
+    for (const listener of this.commentListeners) listener();
+  }
+
+  /** Every record of the open board (comments are read from it), or none. */
+  commentRecords(id: string): Iterable<BoardRecord> {
+    const session = this.active;
+    return session && session.id === id && session.replica ? session.replica.records.values() : [];
+  }
+
+  /** Write a comment on the open board (new or changed); saved like any edit. */
+  putComment(id: string, comment: BoardComment): boolean {
+    const session = this.active;
+    if (!session || session.id !== id || !session.replica || this.gone(id)) return false;
+    const record = session.replica.putComment(comment);
+    session.pending.set(record.id, record);
+    this.saveSoon();
+    this.commentsChanged();
+    return true;
+  }
+
+  /** Delete comments on the open board (a reply, or a thread's root and replies). */
+  deleteComments(id: string, ids: readonly string[]): boolean {
+    const session = this.active;
+    if (!session || session.id !== id || !session.replica || this.gone(id)) return false;
+    for (const tombstone of session.replica.deleteComments(ids)) session.pending.set(tombstone.id, tombstone);
+    this.saveSoon();
+    this.commentsChanged();
+    return true;
+  }
+
   /** Whether the open board has changes that are not in the outbox yet. */
   get unsaved(): boolean {
     const session = this.active;
@@ -618,6 +789,18 @@ export class BoardStore {
 
   get activeId(): string | null {
     return this.active?.id ?? null;
+  }
+
+  /**
+   * Whether another device has written the item since this one did
+   * (spec/collaboration.md §5.2): the replica's record for it, live or
+   * tombstone, has a `p` that is not this device. Undo and redo skip it.
+   */
+  isForeign(id: string, itemId: string): boolean {
+    const session = this.active;
+    if (!session || session.id !== id || !session.replica) return false;
+    const record = session.replica.records.get(itemId);
+    return record !== undefined && record.p !== this.deps.device;
   }
 
   /** The open board as the engine has it (tests and diagnostics). */

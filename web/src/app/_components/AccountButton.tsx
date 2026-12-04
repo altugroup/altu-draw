@@ -38,12 +38,7 @@ export function AccountButton({ triggerClassName }: AccountButtonProps) {
   const { t } = useStrings();
 
   const state: SaveState = pending === 0 ? "saved" : blocked ? "offline" : "waiting";
-  const status =
-    state === "saved"
-      ? "All changes saved to your account."
-      : state === "offline"
-        ? `Offline. ${pending} ${pending === 1 ? "change is" : "changes are"} kept on this device and sent when you reconnect.`
-        : `Saving ${pending} ${pending === 1 ? "change" : "changes"}…`;
+  const status = state === "saved" ? t.saveSaved : state === "offline" ? t.saveOffline(pending) : t.saveWaiting(pending);
 
   /** Sends what can be sent, then asks: with a warning when something would be lost. */
   const askSignOut = async () => {
@@ -67,27 +62,26 @@ export function AccountButton({ triggerClassName }: AccountButtonProps) {
 
   return (
     <Popover
-      ariaLabel="Account"
+      ariaLabel={t.account}
       panelClassName={styles.accountPanel}
-      title="Account"
+      title={t.account}
       trigger={trigger}
       triggerClassName={triggerClassName ?? styles.accountButton}
     >
       {(close: () => void) => (
         <>
-      <p className={styles.accountHeading}>Signed in as</p>
-      <p className={styles.accountEmail}>{user?.email || "your account"}</p>
+      <p className={styles.accountHeading}>{t.signedInAs}</p>
+      <p className={styles.accountEmail}>{user?.email || t.yourAccount}</p>
       <p className={styles.accountStatus} data-state={state} data-testid="save-state">
         {status}
       </p>
       {failed > 0 ? (
         <p className={styles.accountStatus}>
-          {failed} {failed === 1 ? "change" : "changes"} could not be saved to your account.
+          {t.saveFailed(failed)}
         </p>
       ) : null}
       <p className={styles.accountHint}>
-        Your boards are saved to your account and open on every device you sign in on. This device keeps a
-        copy, so you can keep working offline.
+        {t.accountHint}
       </p>
       <button
         className={styles.accountSecondary}
@@ -101,7 +95,7 @@ export function AccountButton({ triggerClassName }: AccountButtonProps) {
         {t.settings}…
       </button>
       <a className={styles.accountLink} href={SOURCE_URL} rel="noreferrer" target="_blank">
-        Source code
+        {t.sourceCode}
       </a>
       {confirming === "unsaved" ? (
         <>
@@ -129,19 +123,19 @@ export function AccountButton({ triggerClassName }: AccountButtonProps) {
         </>
       ) : confirming ? (
         <>
-          <p className={styles.accountStatus}>Signing out removes this device&apos;s copy of your boards.</p>
+          <p className={styles.accountStatus}>{t.signOutWarning}</p>
           <div className={styles.accountRow}>
             <button className={styles.accountPrimary} disabled={leaving} onClick={() => void signOut()} type="button">
-              Sign out
+              {t.signOut}
             </button>
             <button className={styles.accountSecondary} disabled={leaving} onClick={() => setConfirming(false)} type="button">
-              Cancel
+              {t.cancel}
             </button>
           </div>
         </>
       ) : (
         <button className={styles.accountSecondary} disabled={checking} onClick={() => void askSignOut()} type="button">
-          Sign out…
+          {t.signOutAsk}
         </button>
       )}
         </>

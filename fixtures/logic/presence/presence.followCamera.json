@@ -1,0 +1,10 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "presence",
+  "cases": [
+    {"name":"the spec's example","fn":"presence.followCamera","input":{"height":500,"view":{"h":800,"w":1000,"x":0,"y":0},"width":500},"expected":{"x":0,"y":50,"zoom":0.5}},
+    {"name":"a wide view in a tall viewport","fn":"presence.followCamera","input":{"height":1024,"view":{"h":100,"w":2000,"x":-500,"y":40},"width":768},"expected":{"x":192,"y":477.44,"zoom":0.384}},
+    {"name":"a rect thinner than one unit","fn":"presence.followCamera","input":{"height":600,"view":{"h":0.2,"w":0.5,"x":10,"y":10},"width":800},"expected":{"x":-5750,"y":-5760,"zoom":600}},
+    {"name":"a huge view clamps to the smallest zoom","fn":"presence.followCamera","input":{"height":600,"view":{"h":1000000000,"w":1000000000,"x":0,"y":0},"width":800},"expected":{"x":-499600,"y":-499700,"zoom":0.001}}
+  ]
+}

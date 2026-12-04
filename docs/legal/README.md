@@ -1,7 +1,9 @@
 # Legal documents — Altu Draw
 
-Status: **public texts version 1.0 (2 December 2026)**, approved by Altu for
-publication on 2 December 2026. Written by an AI model; **review by a
+Status: **public texts version 1.4 (4 December 2026)**: privacy, terms,
+cookies and support 1.4 (shared boards, plus the 1.3 Google/Apple sign-in
+changes); open-source notice 1.0. Approved by the user on 4 December 2026
+("I've signed off on v1.4"); earlier versions approved 2 and 3 December 2026. Written by an AI model; **review by a
 Swedish-qualified lawyer is still outstanding** (internal/sign-off-list.md).
 Changes after review are published as 1.1 etc. with a new `last_updated`.
 
@@ -20,7 +22,7 @@ or resolved before publishing.
 | support | /support | App Store "Support URL"; contact, data-subject requests, cancellation and withdrawal, DSA contact points |
 | open-source-notice | /open-source | Altu's service vs. self-hosted copies |
 
-Site: https://draw.altu.se (decided 2026-12-02). Placeholders: `{{REPO_URL}}`, `{{EMAIL_PROVIDER}}`.
+Site: https://draw.altu.se (decided 2026-12-02). Placeholder: `{{REPO_URL}}` (repo exists, private). Email provider: Brevo (2026-12-03).
 
 ## Internal documents
 
@@ -34,11 +36,22 @@ sources.
 
 - `CLA-memo.md` — advice memo on the contributor licence agreement.
 
-## Live and in sync (2 December 2026)
+## Live and in sync (4 December 2026: privacy, terms, cookies, support 1.4 live, deployment altu-draw-wwhljitit; open-source 1.0)
 
-- Published at https://draw.altu.se (English) and https://draw.altu.se/sv/… (Swedish), version 1.0.
+- Published at https://draw.altu.se (English) and https://draw.altu.se/sv/… (Swedish).
+- 1.4 covers shared boards and folders (issue #11) and Google/Apple sign-in
+  (drafts/1.3 was never published on its own; 1.4 carries it). Published
+  before launch, with no users, so no notice email was sent.
+- Flags: `invite-email` stays **off** (the invite email is blocked until Brevo
+  open tracking is off); `altu-seller` and `inactivity-closure` stay off.
+- Open items carried from the 1.4 review (internal/sign-off-list.md A17–A23):
+  review by a Swedish-qualified lawyer; in-app Report action before App
+  Review (guideline 1.2); optional expiry for "Anyone with the link".
 - App Store privacy label published 2026-12-02: Email Address, Photos or
   Videos, Other User Content, User ID, Purchase History — all App
-  Functionality, linked to the user, no tracking. Any new data type,
+  Functionality, linked to the user, no tracking. 2026-12-04: **Name** added and published (the
+  display name on shared boards; linked, App Functionality, no tracking);
+  live presence gets no entry (not stored). If the share dialog ever reads
+  the device's address book, **Contacts** must be added. Any new data type,
   SDK, analytics or tracking requires updating the privacy policy, this
   label and internal/ropa.md **before** the change ships.

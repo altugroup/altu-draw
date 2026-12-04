@@ -9,7 +9,8 @@ import { useSyncExternalStore } from "react";
  */
 
 export type SettingsSection = "account" | "export" | "subscription" | "delete";
-export type PaywallReason = "canvases" | "bytes" | "settings";
+/** "sharing": an owner without Plus pressed Share (spec/collaboration.md §3.1). */
+export type PaywallReason = "canvases" | "bytes" | "settings" | "sharing";
 
 export type DialogState = {
   paywall: PaywallReason | null;

@@ -71,7 +71,7 @@ export const COPY: Record<Lang, LandingCopy> = {
         title: "Handwriting meets LaTeX",
       },
       {
-        body: "Import lecture PDFs and images and write straight on top of them with pen and neon ink.",
+        body: "Import lecture PDFs and images and write straight on top of them with pen and highlighter.",
         image: { alt: "A lecture PDF page with handwritten notes and highlights on top", src: "/site/screen-03-pdf-markup.webp" },
         title: "Write on your slides",
       },
@@ -153,7 +153,7 @@ export const COPY: Record<Lang, LandingCopy> = {
         title: "Handskrift möter LaTeX",
       },
       {
-        body: "Importera föreläsnings-PDF:er och bilder och skriv direkt på dem med penna och neonbläck.",
+        body: "Importera föreläsnings-PDF:er och bilder och skriv direkt på dem med penna och överstrykningspenna.",
         image: { alt: "En föreläsningssida som PDF med handskrivna anteckningar och markeringar", src: "/site/screen-03-pdf-markup.webp" },
         title: "Skriv direkt på föreläsningen",
       },

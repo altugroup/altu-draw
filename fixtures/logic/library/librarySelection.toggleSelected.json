@@ -1,0 +1,10 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "library",
+  "cases": [
+    {"name":"adds at the end","fn":"librarySelection.toggleSelected","input":{"id":"c","selected":["A","d"]},"expected":["A","d","c"]},
+    {"name":"removes","fn":"librarySelection.toggleSelected","input":{"id":"A","selected":["A","d"]},"expected":["d"]},
+    {"name":"from nothing","fn":"librarySelection.toggleSelected","input":{"id":"B","selected":[]},"expected":["B"]},
+    {"name":"the last one leaves","fn":"librarySelection.toggleSelected","input":{"id":"B","selected":["B"]},"expected":[]}
+  ]
+}

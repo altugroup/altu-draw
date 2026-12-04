@@ -1,0 +1,15 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"left of everything","fn":"quickColours.quickDropTarget","input":{"centres":[10,34,58,82,106,130],"full":false,"x":0},"expected":{"index":0,"kind":"insert"}},
+    {"name":"between the first two","fn":"quickColours.quickDropTarget","input":{"centres":[10,34,58,82,106,130],"full":false,"x":20},"expected":{"index":1,"kind":"insert"}},
+    {"name":"on a centre goes after it","fn":"quickColours.quickDropTarget","input":{"centres":[10,34,58,82,106,130],"full":false,"x":58},"expected":{"index":3,"kind":"insert"}},
+    {"name":"right of everything","fn":"quickColours.quickDropTarget","input":{"centres":[10,34,58,82,106,130],"full":false,"x":400},"expected":{"index":6,"kind":"insert"}},
+    {"name":"empty group","fn":"quickColours.quickDropTarget","input":{"centres":[],"full":false,"x":50},"expected":{"index":0,"kind":"insert"}},
+    {"name":"full: nearest swatch","fn":"quickColours.quickDropTarget","input":{"centres":[10,34,58,82,106,130,154,178],"full":true,"x":60},"expected":{"index":2,"kind":"replace"}},
+    {"name":"full: tie goes left","fn":"quickColours.quickDropTarget","input":{"centres":[10,34,58,82,106,130,154,178],"full":true,"x":46},"expected":{"index":1,"kind":"replace"}},
+    {"name":"full: far right is the last swatch","fn":"quickColours.quickDropTarget","input":{"centres":[10,34,58,82,106,130,154,178],"full":true,"x":900},"expected":{"index":7,"kind":"replace"}},
+    {"name":"full: far left is the first swatch","fn":"quickColours.quickDropTarget","input":{"centres":[10,34,58,82,106,130,154,178],"full":true,"x":-40},"expected":{"index":0,"kind":"replace"}}
+  ]
+}

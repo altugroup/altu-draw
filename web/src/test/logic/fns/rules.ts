@@ -2,7 +2,7 @@
 
 import { withAlpha } from "../../../app/_lib/board/engine/brushPreview";
 import { selectionKey } from "../../../app/_lib/board/engine/contentOps";
-import { initialUiState } from "../../../app/_lib/board/engine/uiState";
+import { initialUiState, styleSlotFor, switchStyleSlot } from "../../../app/_lib/board/engine/uiState";
 import * as importLayout from "../../../app/_lib/board/importLayout";
 import * as files from "../../../app/_lib/board/imports/files";
 import * as doubleTap from "../../../app/_lib/board/input/doubleTap";
@@ -55,6 +55,15 @@ export const RULE_FNS: FnSpec[] = [
       input: { zoom: "number" },
       output: "number",
       run: (i: In) => holdToSnap.snapMinSize(i.zoom),
+    },
+    "holdToSnap.isStartHold": {
+      file: "_lib/board/input/holdToSnap.ts",
+      input: { points: "Point[] (board units: the freehand points so far, first point first)", zoom: "number" },
+      notes:
+        "Hold at stroke start (spec §7): true when every point is within SHAPE_SNAP_HOLD_TOLERANCE_PX (6) screen px of the first point, " +
+        "i.e. within 6 / zoom board units, inclusive. No points: false.",
+      output: "boolean",
+      run: (i: In) => holdToSnap.isStartHold(i.points, i.zoom),
     },
   }),
 
@@ -119,9 +128,10 @@ export const RULE_FNS: FnSpec[] = [
       kind: "constant",
       notes: "Colours and brush ranges come from spec/tokens.json; they are repeated here so a stale token build fails.",
       output:
-        "{ DEFAULT_COLOUR, MIN_SAMPLE_SPACING_PX, OPACITY, PALETTE, QUICK_COLOURS, SHAPE_KEYS, SHAPE_LABELS, SHAPE_ORDER, SIZE }",
+        "{ DEFAULT_COLOUR, HIGHLIGHTER_STYLE, MIN_SAMPLE_SPACING_PX, OPACITY, PALETTE, QUICK_COLOURS, SHAPE_KEYS, SHAPE_LABELS, SHAPE_ORDER, SIZE }",
       run: () => ({
         DEFAULT_COLOUR: tools.DEFAULT_COLOUR,
+        HIGHLIGHTER_STYLE: tools.HIGHLIGHTER_STYLE,
         MIN_SAMPLE_SPACING_PX,
         OPACITY: tools.OPACITY,
         PALETTE: tools.PALETTE,
@@ -131,7 +141,7 @@ export const RULE_FNS: FnSpec[] = [
         SHAPE_ORDER: tools.SHAPE_ORDER,
         SIZE: tools.SIZE,
       }),
-      symbol: "QUICK_COLOURS, PALETTE, SIZE, OPACITY, DEFAULT_COLOUR, SHAPE_KEYS, SHAPE_LABELS, SHAPE_ORDER",
+      symbol: "QUICK_COLOURS, PALETTE, SIZE, OPACITY, DEFAULT_COLOUR, HIGHLIGHTER_STYLE, SHAPE_KEYS, SHAPE_LABELS, SHAPE_ORDER",
     },
     "tools.clampSize": {
       input: { size: "number" },
@@ -164,6 +174,25 @@ export const RULE_FNS: FnSpec[] = [
       kind: "constant",
       output: "BoardUiState (the settings every canvas opens with, spec §20)",
       run: () => initialUiState(),
+    },
+    "uiState.styleSlotFor": {
+      file: "_lib/board/engine/uiState.ts",
+      input: { brush: "BrushChoice", tool: "ToolMode" },
+      notes: "Which colour/size/opacity slot is active (spec §9.4): highlighter only for the Draw tool with the Highlighter brush.",
+      output: '"default" | "highlighter"',
+      run: (i: In) => styleSlotFor(i.tool, i.brush),
+    },
+    "uiState.switchStyleSlot": {
+      file: "_lib/board/engine/uiState.ts",
+      input: {
+        patch: "{ brush?: BrushChoice, tool?: ToolMode } (the change)",
+        state: "{ brush, color, opacity, size, styleSlots: { default: InkStyle, highlighter: InkStyle }, tool } (InkStyle = { color, opacity, size })",
+      },
+      notes:
+        "The UI-state patch for a tool and/or brush change. Same slot before and after: the patch as given. Another slot: the patch plus the new slot's color, opacity and size, " +
+        "and styleSlots with the old slot's entry replaced by the current color, opacity and size.",
+      output: "Partial<BoardUiState>",
+      run: (i: In) => switchStyleSlot(i.state, i.patch),
     },
   }),
 
@@ -219,13 +248,15 @@ export const RULE_FNS: FnSpec[] = [
     "importLayout.constants": {
       input: {},
       kind: "constant",
-      output: "{ DROP_STEP_PX, GAP_RATIO, GRID_COLUMNS }",
+      output: "{ DROP_STEP_PX, GAP_RATIO, GRID_COLUMNS, IMPORT_LAYOUT_STORAGE_KEY, IMPORT_TOP_MARGIN_PX }",
       run: () => ({
         DROP_STEP_PX: importLayout.DROP_STEP_PX,
         GAP_RATIO: importLayout.GAP_RATIO,
         GRID_COLUMNS: importLayout.GRID_COLUMNS,
+        IMPORT_LAYOUT_STORAGE_KEY: importLayout.IMPORT_LAYOUT_STORAGE_KEY,
+        IMPORT_TOP_MARGIN_PX: importLayout.IMPORT_TOP_MARGIN_PX,
       }),
-      symbol: "GRID_COLUMNS, GAP_RATIO, DROP_STEP_PX",
+      symbol: "GRID_COLUMNS, GAP_RATIO, DROP_STEP_PX, IMPORT_LAYOUT_STORAGE_KEY, IMPORT_TOP_MARGIN_PX",
     },
     "importLayout.defaultPageWidth": {
       input: { viewWidth: "number | null", zoom: "number" },
@@ -233,9 +264,14 @@ export const RULE_FNS: FnSpec[] = [
       run: (i: In) => importLayout.defaultPageWidth(i.viewWidth, i.zoom),
     },
     "importLayout.gridLayout": {
-      input: { pageWidth: "number", pages: "{ height, width }[]" },
+      input: { layout: '"horizontal" | "vertical" (optional; horizontal)', pageWidth: "number", pages: "{ height, width }[]" },
       output: "{ height, pages: Placed[], width }",
-      run: (i: In) => importLayout.gridLayout(i.pages, i.pageWidth),
+      run: (i: In) => importLayout.gridLayout(i.pages, i.pageWidth, i.layout),
+    },
+    "importLayout.parsePageLayout": {
+      input: { raw: "string | null" },
+      output: '"horizontal" | "vertical" | null',
+      run: (i: In) => importLayout.parsePageLayout(i.raw),
     },
     "importLayout.offsetPlaced": {
       input: { dx: "number", dy: "number", pages: "Placed[]" },
@@ -243,14 +279,19 @@ export const RULE_FNS: FnSpec[] = [
       run: (i: In) => importLayout.offsetPlaced(i.pages, i.dx, i.dy),
     },
     "importLayout.placeDropped": {
-      input: { center: "Point", pageWidth: "number", pages: "{ height, width }[]" },
+      input: { center: "Point", layout: '"horizontal" | "vertical" (optional; horizontal)', pageWidth: "number", pages: "{ height, width }[]" },
       output: "Placed[]",
-      run: (i: In) => importLayout.placeDropped(i.pages, i.pageWidth, i.center),
+      run: (i: In) => importLayout.placeDropped(i.pages, i.pageWidth, i.center, i.layout),
     },
     "importLayout.pasteColumn": {
       input: { board: "Board", fallbackWidth: "number" },
       output: "{ pageWidth, x, y }",
       run: (i: In) => importLayout.pasteColumn(i.board, i.fallbackWidth),
+    },
+    "importLayout.importCamera": {
+      input: { page: "Placed", view: "{ height, width }", zoom: "number" },
+      output: "Camera",
+      run: (i: In) => importLayout.importCamera(i.page, i.view, i.zoom),
     },
     "files.constants": {
       file: "_lib/board/imports/files.ts",
@@ -318,12 +359,6 @@ export const RULE_FNS: FnSpec[] = [
       input: { facts: "PressFacts" },
       output: "PressDecision",
       run: (i: In) => decidePress(i.facts),
-    },
-    "doubleTap.isPencilDoubleTap": {
-      file: "_lib/board/input/doubleTap.ts",
-      input: { recent: "{ at, stroke, zoom }[] (newest last)", zoom: "number" },
-      output: "boolean",
-      run: (i: In) => doubleTap.isPencilDoubleTap(i.recent, i.zoom),
     },
     "doubleTap.speckIds": {
       file: "_lib/board/input/doubleTap.ts",

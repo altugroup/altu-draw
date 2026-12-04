@@ -3,6 +3,8 @@
 import { isNewer } from "../sync/lww";
 import type {
   BoardRecord,
+  CodecBackground,
+  CodecComment,
   CodecContent,
   CodecImage,
   CodecItem,
@@ -88,8 +90,11 @@ export function maxClock(set: RecordSet): number {
 }
 
 /** Items → the engine's three lists, each in the order given. */
-export function contentOfItems(items: Iterable<CodecItem>): CodecContent & { unknown: Extract<CodecItem, { k: "unknown" }>[] } {
-  const content = {
+export function contentOfItems(
+  items: Iterable<CodecItem>
+): CodecContent & { background?: CodecBackground; comments: CodecComment[]; unknown: Extract<CodecItem, { k: "unknown" }>[] } {
+  const content: CodecContent & { background?: CodecBackground; comments: CodecComment[]; unknown: Extract<CodecItem, { k: "unknown" }>[] } = {
+    comments: [] as CodecComment[],
     images: [] as CodecImage[],
     strokes: [] as CodecStroke[],
     texts: [] as CodecText[],
@@ -99,6 +104,8 @@ export function contentOfItems(items: Iterable<CodecItem>): CodecContent & { unk
     if (item.k === "stroke") content.strokes.push(item.d);
     else if (item.k === "text") content.texts.push(item.d);
     else if (item.k === "image") content.images.push(item.d);
+    else if (item.k === "background") content.background = item.d;
+    else if (item.k === "comment") content.comments.push(item.d);
     else content.unknown.push(item);
   }
   return content;

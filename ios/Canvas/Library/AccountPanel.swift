@@ -28,11 +28,11 @@ enum SaveState: String {
         }
     }
 
-    func status(pending: Int) -> String {
+    func status(pending: Int, _ strings: Strings = .current) -> String {
         switch self {
-        case .saved: return "All changes saved to your account."
-        case .offline: return "Offline. \(pending) \(pending == 1 ? "change is" : "changes are") kept on this device and sent when you reconnect."
-        case .waiting: return "Saving \(pending) \(pending == 1 ? "change" : "changes")…"
+        case .saved: return strings.saveSaved
+        case .offline: return strings.saveOffline(pending)
+        case .waiting: return strings.saveWaiting(pending)
         }
     }
 }
@@ -68,7 +68,7 @@ struct AccountButton: View {
                 .modifier(ControlLook(on: open))
         }
         .buttonStyle(PlainPress())
-        .accessibilityLabel("Account")
+        .accessibilityLabel(Strings.current.account)
         .accessibilityIdentifier("account-button")
         .accessibilityValue(state.rawValue + (open ? ", expanded" : ""))
     }
@@ -81,8 +81,13 @@ struct AccountPanel: View {
     @ObservedObject private var model = AppModel.shared
     /// The window's width, for the panel's own (min(300, width − 32)).
     let windowWidth: Double
+    /// The open board, on a board's account panel: a board shared with this
+    /// account offers **Leave board** (collaboration §1.6).
+    var boardId: String?
     let close: () -> Void
     @State private var confirming = Confirming.no
+    @State private var askingLeave = false
+    @State private var leavingBoard = false
     @State private var checking = false
     @State private var leaving = false
     @Environment(\.openURL) private var openURL
@@ -101,11 +106,11 @@ struct AccountPanel: View {
             "headingWeight": 700.0, "state": state.rawValue, "source": AppConfig.sourceURL.absoluteString,
         ])
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Signed in as")
+            Text(strings.signedInAs)
                 .font(.canvas(size: 13.6, weight: .bold))
                 .foregroundStyle(Color(Tokens.Color.panelTextStrong))
                 .accessibilityIdentifier("account-heading")
-            Text(model.state.user?.email.isEmpty == false ? model.state.user!.email : "your account")
+            Text(model.state.user?.email.isEmpty == false ? model.state.user!.email : strings.yourAccount)
                 .font(.canvas(size: 15.2, weight: .bold))
                 .foregroundStyle(Color(Tokens.Color.white))
                 .fixedSize(horizontal: false, vertical: true)
@@ -114,21 +119,33 @@ struct AccountPanel: View {
                 .accessibilityIdentifier("save-state")
                 .accessibilityValue(state.rawValue)
             if failed > 0 {
-                status("\(failed) \(failed == 1 ? "change" : "changes") could not be saved to your account.", colour: Tokens.Color.statusDangerText)
+                status(strings.saveFailed(failed), colour: Tokens.Color.statusDangerText)
                     .accessibilityIdentifier("save-failed")
             }
-            Text("Your boards are saved to your account and open on every device you sign in on. This device keeps a copy, so you can keep working offline.")
+            Text(strings.accountHint)
                 .font(.canvas(size: 12.48))
                 .lineHeight(1.4, size: 12.48)
                 .foregroundStyle(Color(Tokens.Color.panelTextMuted))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("account-hint")
+            if let entry = leavableBoard {
+                if askingLeave {
+                    status(strings.leaveAsk(entry.title), colour: Tokens.Color.statusDangerText).accessibilityIdentifier("leave-board-ask")
+                    HStack(spacing: 8) {
+                        button(strings.leave, primary: true, identifier: "leave-board-confirm") { leaveBoard(entry.nodeId) }
+                        button(strings.cancel, identifier: "leave-board-cancel") { askingLeave = false }
+                    }
+                    .disabled(leavingBoard)
+                } else {
+                    button(strings.leaveBoard, wide: true, identifier: "leave-board") { askingLeave = true }
+                }
+            }
             button("\(strings.settings)…", wide: true, identifier: "open-settings") {
                 close()
                 model.openSettings(.account)
             }
             Button { openURL(AppConfig.sourceURL) } label: {
-                Text("Source code")
+                Text(strings.sourceCode)
                     .font(.canvas(size: 13.12, weight: .semibold))
                     .underline()
                     .foregroundStyle(Color(Tokens.Color.panelText))
@@ -151,22 +168,46 @@ struct AccountPanel: View {
                 }
                 .disabled(leaving)
             case .plain:
-                status("Signing out removes this device's copy of your boards.", colour: Tokens.Color.statusDangerText)
+                status(strings.signOutWarning, colour: Tokens.Color.statusDangerText)
                     .accessibilityIdentifier("sign-out-warning")
                 HStack(spacing: 8) {
-                    button("Sign out", primary: true, identifier: "sign-out-confirm", action: signOut)
-                    button("Cancel", identifier: "sign-out-cancel") { confirming = .no }
+                    button(strings.signOut, primary: true, identifier: "sign-out-confirm", action: signOut)
+                    button(strings.cancel, identifier: "sign-out-cancel") { confirming = .no }
                 }
                 .disabled(leaving)
             case .no:
-                button("Sign out…", wide: true, identifier: "sign-out", action: askSignOut).disabled(checking)
+                button(strings.signOutAsk, wide: true, identifier: "sign-out", action: askSignOut).disabled(checking)
             }
         }
         .frame(width: width - 2 * 15, alignment: .leading)
         .modifier(PanelLook(padding: 14))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("account-panel")
-        .accessibilityLabel("Account")
+        .accessibilityLabel(strings.account)
+    }
+
+    /// The open board when it is a share root of this account (Leave is
+    /// offered only on the share root, §1.9).
+    private var leavableBoard: SharedEntry? {
+        guard let boardId, ShareModel.shared.on, let account = model.account else { return nil }
+        return account.shared.entry(boardId)
+    }
+
+    private func leaveBoard(_ id: String) {
+        guard let account = model.account, !leavingBoard else { return }
+        leavingBoard = true
+        Task {
+            do {
+                try await account.shared.leave(id)
+                account.live.close(id)
+                close()
+                model.route = .shared(folder: nil)
+            } catch {
+                ShareModel.shared.show(strings.shareFailed)
+            }
+            leavingBoard = false
+            askingLeave = false
+        }
     }
 
     private func status(_ text: String, colour: RGBA) -> some View {

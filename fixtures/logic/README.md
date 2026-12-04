@@ -25,29 +25,34 @@ fixtures/logic/
   <area>/<function id>.json  the cases of one function
 ```
 
-19 areas, 146 function ids, 1,292 cases:
+24 areas, 224 function ids, 1,920 cases:
 
 | Area | Ids | Cases | From (`web/src/app/_lib/…`) |
 |---|---:|---:|---|
 | `camera` | 14 | 100 | `board/camera.ts` |
 | `geometry` | 16 | 194 | `board/geometry.ts` |
-| `hitTest` | 6 | 45 | `board/hitTest.ts` |
-| `eraser` | 1 | 15 | `board/input/eraser.ts` |
+| `hitTest` | 7 | 59 | `board/hitTest.ts` |
+| `eraser` | 2 | 23 | `board/input/eraser.ts` |
 | `selection` | 21 | 106 | `board/selection.ts`, `board/content.ts`, `board/engine/liveEdit.ts` |
 | `fill` | 6 | 65 | `board/fill.ts` |
 | `layers` | 6 | 45 | `board/layers.ts` |
-| `holdToSnap` | 4 | 55 | `shapeSnap.ts`, `board/input/holdToSnap.ts` |
-| `strokeCapture` | 1 | 32 | `board/input/strokeCapture.ts` |
-| `history` | 3 | 30 | `board/history.ts` |
-| `merge` | 3 | 35 | `sync/lww.ts`, `sync/board-replica.ts`, `store/library.ts` (`resolveParent`) |
-| `input` | 13 | 151 | `board/input/{pressPolicy,doubleTap,palmGuard,keyboard,pointers,gestures}.ts`, `board/pencilOnly.ts`, `board/stickerKeys.ts` |
+| `holdToSnap` | 5 | 66 | `shapeSnap.ts`, `board/input/holdToSnap.ts` |
+| `strokeCapture` | 1 | 45 | `board/input/strokeCapture.ts` |
+| `history` | 4 | 67 | `board/history.ts` (`history.itemScoped` with `sync/board-replica.ts`) |
+| `merge` | 7 | 68 | `sync/lww.ts`, `sync/board-replica.ts`, `store/library.ts` (`resolveParent`), `sync/presence.ts` (`realtime.cursorThrottle`), `sync/live.ts` (`realtime.liveBatches`), `sync/realtime.ts` (`realtime.tokenBucket`: the one bucket every broadcast shares), `sync/teaching.ts` (`realtime.laserBatches`) |
+| `input` | 14 | 167 | `board/input/{pressPolicy,doubleTap,palmGuard,keyboard,pointers,gestures}.ts`, `board/pencilOnly.ts`, `board/stickerKeys.ts`, `board/stickerDrag.ts` |
 | `text` | 7 | 59 | `board/text.ts` |
-| `tools` | 7 | 50 | `board/tools.ts`, `board/engine/uiState.ts` |
-| `validate` | 8 | 76 | `board/validate.ts`, `board/types.ts` |
+| `tools` | 9 | 71 | `board/tools.ts`, `board/engine/uiState.ts` |
+| `validate` | 8 | 77 | `board/validate.ts`, `board/types.ts` |
 | `imports` | 13 | 57 | `board/importLayout.ts`, `board/imports/files.ts` |
 | `ui` | 6 | 35 | `ui/floating.ts`, `board/engine/brushPreview.ts`, `board/engine/contentOps.ts`, `stickers.ts` |
-| `render` | 9 | 65 | `board/render/{scene,strokes,grid,thumbnail}.ts` |
-| `session` | 2 | 77 | `board/engine/*` — the whole engine, driven by input events |
+| `render` | 10 | 71 | `board/render/{scene,strokes,grid,thumbnail}.ts` |
+| `session` | 2 | 93 | `board/engine/*` — the whole engine, driven by input events |
+| `library` | 5 | 46 | `store/librarySelection.ts` — selecting several library items, what a move or drop does |
+| `signIn` | 1 | 12 | `signInCode.ts` — the sign-in code field: digits only, paste and autofill |
+| `share` | 22 | 127 | `share/logic.ts`, `sync/realtime.ts` — sharing (spec/collaboration.md): addresses, links, roles and share roots, Shared with me order and marks, Duplicate plan, initials and colours, the board topic and the audience topic, tuning, receiving and throttling patch broadcasts, the live set, general access changes, the member guard |
+| `presence` | 14 | 75 | `sync/presence.ts`, `sync/live.ts`, `sync/teaching.ts` — the people on a board (spec/collaboration.md §4.6, §6.1, §6.2, §6.3, §7.1): live editors, the text box soft lock, the avatar stack, the presence `track` throttle, when cursors and view outlines show, the overview map, the follow camera, ghost stroke playback and removal; follow state, easing and the leading device, the Laser press and ping, laser trail fading (§7) |
+| `comments` | 4 | 34 | `board/comments.ts` — comment pins (spec/collaboration.md §7.6): threads merged from several devices in every order, who may do what, the text rule, what Delete thread deletes |
 
 A function id is `<module>.<symbol>` with the TypeScript names
 (`geometry.distanceToSegment` is `distanceToSegment` in `geometry.ts`), so
@@ -140,19 +145,25 @@ to 6 decimals. The files never depend on the time or on `Math.random`.
 **sequence** — a class with state. The input holds the starting state and a
 list of `ops`; the expected value holds what each op returned and the state
 after it (`steps`), so a wrong step is found where it happens. The op lists
-are described per id in `index.json`. The nine sequences:
+are described per id in `index.json`. The ten sequences:
 
 | Id | What it pins |
 |---|---|
-| `history.History` | Undo list: push, amend, undo, redo, the 200-step cap, rebasing every step for a remote change. |
+| `history.History` | Undo list: push, amend, item-scoped undo and redo on a live board (foreign ids skipped), folding a remote change (its items leave every step, emptied steps go), the 200-step cap, rebasing every step (the background). |
+| `history.itemScoped` | History and replica together: the eight worked examples of spec/collaboration.md §5.5 and their edge cases (stamps, won and lost records, foreign by `p`, grouping). |
 | `strokeCapture.StrokeCapture` | From input samples to the stored stroke: 0.75 px sample spacing, shape drags, hold-to-snap, what follows the pen after a snap, the lift point. |
 | `holdToSnap.HoldTimer` | When the hold fires (500 ms within 6 screen px of the anchor). |
 | `gestures.GestureTracker` | One-finger pan, two-finger pinch about the midpoint, modifier pan, a finger stroke aborted by a second finger. |
 | `doubleTap.RecentStrokes` | The 800 ms list of recent strokes. |
 | `stickerKeys.StickerDigits` | Typing sticker numbers: when a digit waits for another (600 ms). |
+| `stickerDrag.StickerDrag` | A press on a drawer tile: tap or drag (6 px), the 300 ms rest a finger or the Pencil needs in a grid that scrolls, and what a release does (place on the board, cancel elsewhere). |
 | `brushPreview.BrushPreview` | The brush circle: size, position, colours, pinning while a slider or the wheel sizes it. |
 | `boardReplica.BoardReplica` | Last-writer-wins merge of board items between devices (board-format §9): `commit` (the local board → records to send), `merge` (records from the server → the ones that won), `applyTo` (won records onto a board or an undo step), restoring from a saved record set and clock; id-only tombstones, paint order by creation stamp, `extra` bytes and records of an unknown kind carried through (both as hex). |
 | `boardEngine.session` | Everything together; see Sessions. |
+| `share.tokenBucket` | The message bucket (rate a second, burst saved up) over a list of take times. |
+| `share.patchThrottle` | Patch broadcasts over time: one per interval, several waiting sent as the highest seq without a body, a body over the limit left out. |
+| `presence.trackThrottle` | Presence `track` calls over time: only on a change, the first at once, later ones folded at the 2 s mark. |
+| `realtime.cursorThrottle` | `cursor` messages over time from pointer, camera and gate steps: 2 a second, 4 px, 1 s idle, others present, visible, may broadcast, room ≤ 8. |
 
 ### Scope
 
@@ -219,9 +230,9 @@ order of setting colour, width and transform is free.
 - `shadowBlur` is in device pixels and is not scaled by the transform (the
   canvas rule); `shadowColor` is null when the blur is 0. Core Graphics'
   `setShadow(offset:blur:color:)` takes the blur in device space as well.
-  The neon brush is five strokes of the same path — aura, three tube passes,
-  white core — with the widths, alphas and blurs listed in
-  `strokes.drawStroke`.
+  Pen and highlighter strokes are both one stroke (or, for a dot, one fill)
+  at the stroke opacity with no shadow; on the board layer every
+  highlighter stroke comes before every pen stroke (`strokes.inkPaintOrder`).
 - `color` is the string the stroke stores (`#rrggbb`, sometimes `#rgb` or
   with alpha); compare as text.
 - `drawImage.file` is the hash of the image's file (`image.file.hash`), the
@@ -263,7 +274,7 @@ Ops, in order:
 | `call` | `method`, `args` | A `BoardEngine` method the toolbar calls: `setTool`, `setBrush`, `setShape`, `setColor`, `setSize`, `setOpacity`, `setCamera`, `zoomAt`, `zoomAtCenter`, `centerOn`, `resetCamera`, `undo`, `redo`, `clearBoard`, `select`, `setEditingText`, `escape`, `deactivateImage`, `deleteActiveImage`, `toggleGrid`, `toggleLatex`, `toggleHints`, `showNotice`, `dismissNotice`, `finishOpenActions`, `setSliderPreview`, `noteShownHeight`, `forgetShownHeight`. |
 | `content` | `fn` + its arguments | A content operation the UI calls: `deleteSelection`, `deleteActive`, `moveActiveImageLayer {direction}`, `placeContent {source, center}`, `createTextAt {at}`, `createTextAtPointer`, `setText {id, text}` (typing), `growText {id, height}` (the text layout grew), `deleteText {id}`, `activateAt {point}`. |
 | `edit` | `action`: `start {ids}`, `move {dx, dy}`, `scale {origin, factor}`, `finish`, `cancel` | A handle drag on the selection frame or an item's grip (`LiveEdit`): live changes, one undo step at `finish`, back to the start at `cancel`. |
-| `remote` | `remove` (ids), `strokes`, `texts`, `images` (items to add or replace), `onlyCurrent` | A change from another device, applied to the live board and folded into every undo step (`onlyCurrent`: additions go to the current step only). |
+| `remote` | `remove` (ids), `strokes`, `texts`, `images` (items to add or replace), `onlyCurrent` | A change from another device, applied to the live board and folded into history (`BoardEngine.applyRemote`: its items leave every undo step, emptied steps go). `onlyCurrent` makes the change add items only when `current` is true; the engine passes true for every board, so it makes no difference. |
 | `set` | `pressConsumed` and/or `lastPointer` | Engine fields the UI layer writes. |
 | `ui` | `patch` | A direct change of the UI state. |
 | `snapshot` | | Record the state now. |

@@ -2,6 +2,7 @@
 
 import "server-only";
 
+import { parseAppleToken, revokeAppleSignIn, siwaConfigFromEnv, type AppleToken, type RevokeOutcome } from "../apple/siwa";
 import { admin, authenticate, configured, env, fail, json, notConfigured, type Admin } from "../core";
 
 /**
@@ -36,6 +37,23 @@ import { admin, authenticate, configured, env, fail, json, notConfigured, type A
  * An App Store subscription cannot be cancelled from here. With one active,
  * the call is refused until the user has seen the warning
  * (`acknowledge_apple: true`).
+ *
+ * Sign in with Apple (Apple's rule for apps that offer it, TN3194): an
+ * account that uses it confirms the deletion by signing in with Apple once
+ * more, and the client sends what that gave it as `apple` (the web: Apple's
+ * token of that sign-in; the iPad: the sheet's authorization code). Before
+ * anything is deleted, step 0 `apple` revokes the grant at Apple
+ * (src/server/apple/siwa.ts). Nothing of Apple's is stored for this.
+ *   - Apple unreachable or failing: the call stops there, nothing deleted,
+ *     `step: "apple"`; the client confirms with Apple again and retries.
+ *     This may only pause the deletion (GDPR art. 17): when Apple is still
+ *     unreachable on the second attempt, the client offers "Delete anyway",
+ *     which sends `skip_apple_revoke: true`; the server then deletes without
+ *     revoking and logs that the person chose to.
+ *   - Apple refuses the token, or this server has no Sign in with Apple key
+ *     (a self-hosted copy): a warning is logged and the deletion goes on.
+ *     Erasure is never held back by Apple; the person can still remove the
+ *     app under Sign in with Apple in their Apple Account settings.
  */
 
 /** How recently the caller must have proved who they are (an emailed one-time code). */
@@ -47,7 +65,7 @@ const REMOVE_BATCH = 100;
 /** Stops a Storage fault from looping for ever: 10 000 pages is ten million files. */
 const MAX_PASSES = 10_000;
 
-export type DeletionStep = "check" | "consents" | "stripe" | "storage" | "log" | "auth";
+export type DeletionStep = "check" | "apple" | "consents" | "stripe" | "storage" | "log" | "auth";
 
 export type DeletionPorts = {
   /** Whether the account has an Apple subscription that is `active` or `grace`. */
@@ -73,6 +91,13 @@ export type DeletionPorts = {
   } | null;
   /** The account's Stripe customer id (`billing_customers`), or null. */
   stripeCustomer(userId: string): Promise<string | null>;
+  /**
+   * Ends a Sign in with Apple grant at Apple; null when this server has no
+   * Sign in with Apple key (APPLE_SIWA_*). Throws when Apple cannot be reached.
+   */
+  revokeApple: ((token: AppleToken) => Promise<RevokeOutcome>) | null;
+  /** Where warnings go (the server log). Never given a token or an address. */
+  warn(message: string): void;
 };
 
 export type DeletionAnswer = { body: Record<string, unknown>; status: number };
@@ -86,14 +111,35 @@ export async function processDeletion(
   if (!caller.authenticatedAt || nowSeconds - caller.authenticatedAt > REAUTH_WINDOW_SECONDS) {
     return { body: { error: "reauth_required" }, status: 403 };
   }
-  const input = (body && typeof body === "object" ? body : {}) as { acknowledge_apple?: unknown; confirm?: unknown };
+  const input = (body && typeof body === "object" ? body : {}) as { acknowledge_apple?: unknown; apple?: unknown; confirm?: unknown; skip_apple_revoke?: unknown };
   if (input.confirm !== true) return { body: { error: "confirm_required" }, status: 400 };
+  const appleToken = input.apple === undefined || input.apple === null ? null : parseAppleToken(input.apple);
+  if (input.apple !== undefined && input.apple !== null && !appleToken) return { body: { error: "bad_apple_token" }, status: 400 };
 
   let step: DeletionStep = "check";
+  let appleRevoked = false;
   try {
     const appleActive = await ports.appleSubscriptionActive(caller.id);
     if (appleActive && input.acknowledge_apple !== true) {
       return { body: { error: "apple_subscription_active" }, status: 409 };
+    }
+
+    step = "apple";
+    if (input.skip_apple_revoke === true) {
+      // Apple stayed unreachable and the person asked to delete anyway: erasure is not held back.
+      ports.warn("account deletion: the person chose to delete without revoking Sign in with Apple (Apple was unreachable); the grant at Apple was not revoked");
+    } else if (appleToken) {
+      if (!ports.revokeApple) {
+        ports.warn("account deletion: Sign in with Apple is not configured (APPLE_SIWA_*); the grant at Apple was not revoked");
+      } else {
+        const outcome = await ports.revokeApple(appleToken);
+        appleRevoked = outcome === "revoked";
+        if (outcome === "not_configured") {
+          ports.warn(`account deletion: no client id for the ${appleToken.client} Sign in with Apple client; the grant at Apple was not revoked`);
+        } else if (outcome === "refused") {
+          ports.warn(`account deletion: Apple refused to revoke the ${appleToken.client} Sign in with Apple grant; the deletion goes on`);
+        }
+      }
     }
 
     step = "consents";
@@ -128,7 +174,10 @@ export async function processDeletion(
     step = "auth";
     await ports.deleteUser(caller.id);
 
-    return { body: { apple_subscription_active: appleActive, deleted: true }, status: 200 };
+    return {
+      body: { ...(appleToken || input.skip_apple_revoke === true ? { apple_revoked: appleRevoked } : {}), apple_subscription_active: appleActive, deleted: true },
+      status: 200,
+    };
   } catch {
     return { body: { error: "deletion_failed", step }, status: 500 };
   }
@@ -160,7 +209,11 @@ export function stripeDeletion(secretKey: string, fetcher: typeof fetch = fetch)
 }
 
 export function supabaseDeletionPorts(client: Admin, stripeKey: string | undefined, fetcher: typeof fetch = fetch): DeletionPorts {
+  const siwa = siwaConfigFromEnv();
   return {
+    revokeApple: siwa ? (token) => revokeAppleSignIn(siwa, token, Math.floor(Date.now() / 1000), fetcher) : null,
+    warn: (message) => console.warn(`[account] ${message}`),
+
     async appleSubscriptionActive(userId) {
       const { data, error } = await client
         .from("subscriptions")

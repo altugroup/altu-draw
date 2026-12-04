@@ -1,0 +1,10 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"a board with its key","fn":"share.itemUrl","input":{"id":"0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b","key":"AbCdEfGhIjKlMnOp_r-tUv","kind":"canvas","origin":"https://altudraw.com"},"expected":"https://altudraw.com/c/0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b#k=AbCdEfGhIjKlMnOp_r-tUv"},
+    {"name":"a board without a key","fn":"share.itemUrl","input":{"id":"0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b","key":null,"kind":"canvas","origin":"https://altudraw.com"},"expected":"https://altudraw.com/c/0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b"},
+    {"name":"a folder with its key","fn":"share.itemUrl","input":{"id":"0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b","key":"AbCdEfGhIjKlMnOp_r-tUv","kind":"folder","origin":"https://altudraw.com"},"expected":"https://altudraw.com/app?folder=0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b#k=AbCdEfGhIjKlMnOp_r-tUv"},
+    {"name":"a folder without a key","fn":"share.itemUrl","input":{"id":"0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b","key":null,"kind":"folder","origin":"http://127.0.0.1:3311"},"expected":"http://127.0.0.1:3311/app?folder=0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b"}
+  ]
+}

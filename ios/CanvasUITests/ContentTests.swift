@@ -65,12 +65,13 @@ final class ContentTests: BoardTestCase {
     func test_ipad_aPressOnAnotherToolbarControlClosesTheMenu() {
         launch()
         openMoreMenu()
-        element("tool-neon").tap()
-        waitFor("§14.8: the menu closes, and the control acts") { self.field("menu") == "none" && self.field("brush") == "neon" }
+        element("tool-highlighter").tap()
+        waitFor("§14.8: the menu closes, and the control acts") { self.field("menu") == "none" && self.field("brush") == "highlighter" }
         element("toolbar-palette").tap()
         waitFor("the palette") { self.field("menu") == "palette" }
         element("swatch-#e4572e").tap()
-        waitFor("a quick colour closes it and applies") { self.field("menu") == "none" && self.field("color") == "#e4572e" }
+        // A quick colour is not outside "More colours" (§9.3, §14.8): it applies and the palette stays.
+        waitFor("a quick colour applies and leaves the palette open") { self.field("menu") == "palette" && self.field("color") == "#e4572e" }
         element("shape-trigger").tap()
         waitFor("the dropdown") { self.field("menu") == "shape" }
         element("toolbar-more").tap()

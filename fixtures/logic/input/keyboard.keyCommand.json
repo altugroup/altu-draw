@@ -16,7 +16,7 @@
     {"name":"key \"g\"","fn":"keyboard.keyCommand","input":{"event":{"altKey":false,"ctrlKey":false,"key":"g","metaKey":false,"shiftKey":false},"typing":false},"expected":{"shape":"triangle","type":"shape"}},
     {"name":"key \"k\"","fn":"keyboard.keyCommand","input":{"event":{"altKey":false,"ctrlKey":false,"key":"k","metaKey":false,"shiftKey":false},"typing":false},"expected":{"tool":"fill","type":"tool"}},
     {"name":"key \"l\"","fn":"keyboard.keyCommand","input":{"event":{"altKey":false,"ctrlKey":false,"key":"l","metaKey":false,"shiftKey":false},"typing":false},"expected":{"shape":"line","type":"shape"}},
-    {"name":"key \"n\"","fn":"keyboard.keyCommand","input":{"event":{"altKey":false,"ctrlKey":false,"key":"n","metaKey":false,"shiftKey":false},"typing":false},"expected":{"brush":"neon","type":"brush"}},
+    {"name":"key \"n\"","fn":"keyboard.keyCommand","input":{"event":{"altKey":false,"ctrlKey":false,"key":"n","metaKey":false,"shiftKey":false},"typing":false},"expected":null},
     {"name":"key \"o\"","fn":"keyboard.keyCommand","input":{"event":{"altKey":false,"ctrlKey":false,"key":"o","metaKey":false,"shiftKey":false},"typing":false},"expected":{"type":"home"}},
     {"name":"key \"p\"","fn":"keyboard.keyCommand","input":{"event":{"altKey":false,"ctrlKey":false,"key":"p","metaKey":false,"shiftKey":false},"typing":false},"expected":{"brush":"pen","type":"brush"}},
     {"name":"key \"r\"","fn":"keyboard.keyCommand","input":{"event":{"altKey":false,"ctrlKey":false,"key":"r","metaKey":false,"shiftKey":false},"typing":false},"expected":{"shape":"rightTriangle","type":"shape"}},

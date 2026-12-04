@@ -19,6 +19,8 @@ final class BoardSurfaceView: UIView, UIDropInteractionDelegate, UIEditMenuInter
     let canvas: BoardCanvasView
     private let editorHost = PassThroughView()
     private let overlay: BoardOverlayView
+    /// Other people's cursors, views and the boxes they type in (collaboration §6).
+    private let presence: PresenceOverlayView
     private(set) lazy var editor = TextEditor(session: session, host: editorHost, canvas: canvas)
     private lazy var pickers = ImportPickers { [weak self] files in self?.session.importer.importFiles(files, .paste) }
     private lazy var editMenu = UIEditMenuInteraction(delegate: self)
@@ -38,18 +40,22 @@ final class BoardSurfaceView: UIView, UIDropInteractionDelegate, UIEditMenuInter
         self.session = session
         canvas = BoardCanvasView(session: session)
         overlay = BoardOverlayView(session: session, canvas: canvas)
+        presence = PresenceOverlayView(session: session)
         super.init(frame: .zero)
         backgroundColor = .black
         addSubview(canvas)
+        addSubview(presence)
         addSubview(editorHost)
         addSubview(overlay)
         addInteraction(UIDropInteraction(delegate: self))
         addInteraction(editMenu)
         editor.onPasteFiles = { [weak self] in self?.pasteFiles() ?? false }
         canvas.onSync = { [weak self] in self?.sync() }
+        session.onToolbarFrame = { [weak self] in self?.sync() }
         overlay.onFrameTap = { [weak self] point in self?.showEditMenu(at: point) }
         canvas.onEmptyHold = { [weak self] point in self?.offerPaste(at: point) }
         canvas.onPress = { [weak self] in self?.withdrawPaste() }
+        canvas.onPointer = { [weak session] at, pencil, hovering in session?.pointer(at, pencil: pencil, hovering: hovering) }
         session.presentPhotos = { [weak self] in self?.present { $0.presentPhotos(from: $1) } }
         session.presentFiles = { [weak self] in self?.present { $0.presentFiles(from: $1) } }
         // Where the on-screen keyboard is: the system's own guide. (The
@@ -76,6 +82,7 @@ final class BoardSurfaceView: UIView, UIDropInteractionDelegate, UIEditMenuInter
     override func layoutSubviews() {
         super.layoutSubviews()
         canvas.frame = bounds
+        presence.frame = bounds
         editorHost.frame = bounds
         overlay.frame = bounds
         let top = keyboardLayoutGuide.layoutFrame.minY
@@ -93,6 +100,7 @@ final class BoardSurfaceView: UIView, UIDropInteractionDelegate, UIEditMenuInter
     private func sync() {
         editor.sync()
         overlay.sync()
+        session.pushView()
         // A box that starts being edited, or grows, stays above the keyboard.
         let now = engine.editingBox().map { (id: $0.id, height: $0.height) }
         if let now, lastEditing.map({ $0.id != now.id || $0.height != now.height }) ?? true {

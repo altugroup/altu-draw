@@ -15,6 +15,7 @@ import Foundation
 ///   selecting, filling…). A mouse or pen pans only when a modifier was held
 ///   at press time.
 /// - Pans are absolute: camera offset = offset at start + total movement.
+///   A finger's pan eases in over its first few points (`easeInPan`, §2.2.1).
 /// - A second finger drops any pan, aborts a finger action on the canvas and
 ///   starts a pinch from the two true finger positions. Each pinch frame is
 ///   computed from the start values, never accumulated.
@@ -49,6 +50,8 @@ public struct GestureHost {
 public final class GestureTracker {
     private struct Pan {
         var id: Int
+        /// A finger's pan, which eases in (§2.2.1).
+        var soft: Bool
         var startCamera: Camera
         var startPointer: Point
     }
@@ -96,7 +99,7 @@ public final class GestureTracker {
     public func down(_ id: Int, _ kind: PointerKind, _ position: Point, _ modifier: Bool) -> Bool {
         if kind != .touch {
             if !modifier { return false }
-            pan = Pan(id: id, startCamera: host.getCamera(), startPointer: position)
+            pan = Pan(id: id, soft: false, startCamera: host.getCamera(), startPointer: position)
             return true
         }
 
@@ -112,7 +115,7 @@ public final class GestureTracker {
 
         if fingers.count == 1 {
             if !host.isClaimed(id) {
-                pan = Pan(id: id, startCamera: host.getCamera(), startPointer: position)
+                pan = Pan(id: id, soft: true, startCamera: host.getCamera(), startPointer: position)
                 return true
             }
             return false
@@ -136,11 +139,10 @@ public final class GestureTracker {
             return
         }
         if let pan, pan.id == id {
-            host.setCamera(Camera(
-                x: pan.startCamera.x + (position.x - pan.startPointer.x),
-                y: pan.startCamera.y + (position.y - pan.startPointer.y),
-                zoom: pan.startCamera.zoom
-            ))
+            let dx = position.x - pan.startPointer.x
+            let dy = position.y - pan.startPointer.y
+            let moved = pan.soft ? easeInPan(dx, dy) : Point(x: dx, y: dy)
+            host.setCamera(Camera(x: pan.startCamera.x + moved.x, y: pan.startCamera.y + moved.y, zoom: pan.startCamera.zoom))
         }
     }
 
@@ -159,7 +161,7 @@ public final class GestureTracker {
                 self.pinch = nil
                 if let rest = fingers.first, !host.isClaimed(rest.id) {
                     // Continue as a one-finger pan from where everything is now.
-                    pan = Pan(id: rest.id, startCamera: host.getCamera(), startPointer: rest.position)
+                    pan = Pan(id: rest.id, soft: true, startCamera: host.getCamera(), startPointer: rest.position)
                 }
             }
         }

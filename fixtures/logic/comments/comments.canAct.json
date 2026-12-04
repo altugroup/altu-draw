@@ -1,0 +1,21 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "comments",
+  "cases": [
+    {"name":"add: an editor may","fn":"comments.canAct","input":{"action":"add","author":"f00dcafe-1234-4abc-9def-0123456789ab","owner":false,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":true,"writable":true},"expected":true},
+    {"name":"add: not on a read-only board","fn":"comments.canAct","input":{"action":"add","author":"f00dcafe-1234-4abc-9def-0123456789ab","owner":true,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":true,"writable":false},"expected":false},
+    {"name":"reply: an editor may","fn":"comments.canAct","input":{"action":"reply","author":"f00dcafe-1234-4abc-9def-0123456789ab","owner":false,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":true,"writable":true},"expected":true},
+    {"name":"reply: not on a read-only board","fn":"comments.canAct","input":{"action":"reply","author":"f00dcafe-1234-4abc-9def-0123456789ab","owner":true,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":true,"writable":false},"expected":false},
+    {"name":"resolve: an editor may","fn":"comments.canAct","input":{"action":"resolve","author":"f00dcafe-1234-4abc-9def-0123456789ab","owner":false,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":true,"writable":true},"expected":true},
+    {"name":"resolve: not on a read-only board","fn":"comments.canAct","input":{"action":"resolve","author":"f00dcafe-1234-4abc-9def-0123456789ab","owner":true,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":true,"writable":false},"expected":false},
+    {"name":"edit: one's own comment","fn":"comments.canAct","input":{"action":"edit","author":"0b7c4f8e-0000-4000-8000-000000000001","owner":false,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":true,"writable":true},"expected":true},
+    {"name":"edit: not someone else's, even as the owner","fn":"comments.canAct","input":{"action":"edit","author":"f00dcafe-1234-4abc-9def-0123456789ab","owner":true,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":true,"writable":true},"expected":false},
+    {"name":"edit: no author on an unshared board counts as one's own","fn":"comments.canAct","input":{"action":"edit","author":"","owner":true,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":false,"writable":true},"expected":true},
+    {"name":"edit: no author on a shared board is no one's","fn":"comments.canAct","input":{"action":"edit","author":"","owner":true,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":true,"writable":true},"expected":false},
+    {"name":"edit: signed out, no author, unshared","fn":"comments.canAct","input":{"action":"edit","author":"","owner":true,"self":null,"shared":false,"writable":true},"expected":true},
+    {"name":"delete: one's own","fn":"comments.canAct","input":{"action":"delete","author":"0b7c4f8e-0000-4000-8000-000000000001","owner":false,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":true,"writable":true},"expected":true},
+    {"name":"delete: the owner deletes anyone's","fn":"comments.canAct","input":{"action":"delete","author":"f00dcafe-1234-4abc-9def-0123456789ab","owner":true,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":true,"writable":true},"expected":true},
+    {"name":"delete: an editor cannot delete another's","fn":"comments.canAct","input":{"action":"delete","author":"f00dcafe-1234-4abc-9def-0123456789ab","owner":false,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":true,"writable":true},"expected":false},
+    {"name":"delete: nothing on a read-only board","fn":"comments.canAct","input":{"action":"delete","author":"0b7c4f8e-0000-4000-8000-000000000001","owner":true,"self":"0b7c4f8e-0000-4000-8000-000000000001","shared":true,"writable":false},"expected":false}
+  ]
+}

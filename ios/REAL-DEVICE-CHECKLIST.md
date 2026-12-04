@@ -46,7 +46,7 @@ Write the result next to each line: ok, or what happened instead.
 | # | Do | Expect |
 |---|---|---|
 | 3.1 | Write slowly and quickly with the Pen. | The line follows the tip with no visible gap (predicted touches are drawn). On lift the stroke does not jump, flicker or change shape: what was predicted is replaced by what was measured. |
-| 3.2 | Draw a long Neon stroke. | The glow is there while drawing and looks the same after the lift. |
+| 3.2 | Write a few lines with the Pen, then draw a long Highlighter stroke across them. | While drawing, the highlighter shows on top; on lift it settles beneath the handwriting, which stays crisp. Where the stroke crosses itself it does not get darker. |
 | 3.3 | Open the sample board "handwriting-page" (first screen) and write a line. | As fluent as on an empty board. |
 | 3.4 | With that board open, connect Xcode and run Instruments → "Animation Hitches" while writing for 30 s. | 120 Hz on a ProMotion iPad; hitch time ratio below 5 ms/s. Note the number here. |
 | 3.5 | Same board: read the app's own numbers (Accessibility Inspector → `board-canvas` → value: `perfInputAvgUs`, `perfDrawAvgUs`, `perfSlowFrames` of `perfFrames`). | Input batch under 1 000 µs on average, live repaint under 2 000 µs, slow frames (longer than 1.5 frame times) under 1%. Note the numbers. |
@@ -62,13 +62,15 @@ Write the result next to each line: ok, or what happened instead.
 | 4.3 | Same with a triangle and a rectangle. | They snap; they do not follow the Pencil afterwards. |
 | 4.4 | Hold a scribble that is none of those. | Nothing changes. |
 | 4.5 | Hold with a slightly trembling hand. | It still snaps (the tip counts as still within the spec's distance). |
+| 4.6 | Touch down and hold the tip still for half a second, then draw away. | A straight line from the touch-down point follows the Pencil and is stored as drawn on lift. Same with a finger (Pencil only off) and with the Highlighter. |
+| 4.7 | Touch down, hold half a second, lift without moving. | A dot, not a line. |
 
 ## 5. Pencil hover (§6.6) — M-series iPad
 
 | # | Do | Expect |
 |---|---|---|
 | 5.1 | Hold the tip just above the glass with the Pen. | A ring of the brush's size and colour follows the tip. |
-| 5.2 | Same with Neon and the Stroke eraser. | The preview has the look of §6.6 for each. |
+| 5.2 | Same with the Highlighter and the Stroke eraser. | The preview has the look of §6.6 for each (the Highlighter's like the Pen's, in its own colour, size and opacity). |
 | 5.3 | Touch down and draw; lift away. | The preview hides while drawing and when the tip leaves. |
 | 5.4 | Drag the Size slider in ⋯. | The preview shows in the middle of the board at the new size while sliding. |
 
@@ -85,12 +87,12 @@ follows it.
 | 6.4 | Setting "Off". | Nothing happens. |
 | 6.5 | Pencil Pro: squeeze, with each of the settings above for squeeze. | The same as the double-tap. |
 | 6.6 | Two quick taps of the *tip* on empty board (not the barrel). | Two dots stay two dots. |
-| 6.7 | Two quick taps of the tip on a text box. | The Text tool, editing that box, the caret where you tapped; no dots left behind. |
-| 6.8 | Two quick taps of the tip on a picture. | The picture is active (handles, Delete and the layer buttons); no dots left behind. One more press anywhere only deactivates it. |
+| 6.7 | Two quick taps of the tip on a text box. | Two dots; the box is not opened. |
+| 6.8 | Write ":" and "i" quickly on an imported PDF page. | The marks stay; the page is never selected. |
+| 6.9 | Setting "Switch between current tool and eraser": hover the tip over a PDF page and double-tap the barrel. | The eraser, as on empty board; the page is not selected. |
 
 The barrel double-tap (and the squeeze) **follows the system preference**
-(6.1–6.5). It is not §8.2's double-tap: that one is two taps of the tip on a
-text box or picture (6.7, 6.8), which the web has too.
+(6.1–6.5), wherever the tip hovers. The tip itself has no double-tap (§8.2).
 
 ## 7. Fingers without a Pencil (§4.4, §21) — *fresh*
 
@@ -131,8 +133,9 @@ text box or picture (6.7, 6.8), which the web has too.
 | 9.11 | 1–9 with the sticker drawer open; two digits within 600 ms. | That sticker is placed at the pointer; "12" places sticker 12. |
 | 9.8 | ⋯ menu with and without the keyboard attached. | The "Shortcuts" tile is there only with a keyboard. |
 | 9.9 | Letters with ⌘, Ctrl or ⌥ held. | Ignored by the board. |
+| 9.12 | In the library: Select, tap two cards, then Backspace; Undo; Select again, ⌘A, then Escape. | Backspace asks to move the 2 items to Recently deleted; ⌘A selects every card on the page; Escape ends selecting (§17.2). (The simulator's test keyboard types neither Escape nor Backspace.) |
 
-## 10. Screen and system (§1, §14.1, §19)
+## 10. Screen and system (§1, §14.1, §17.9, §19)
 
 | # | Do | Expect |
 |---|---|---|
@@ -144,6 +147,7 @@ text box or picture (6.7, 6.8), which the web has too.
 | 10.6 | Draw, undo some, relaunch. | The board as it was left; Undo is empty (history is per session, §12). |
 | 10.7 | Turn on Reduce Motion in Settings. | Toolbar and menu changes have no animation. |
 | 10.8 | VoiceOver over the toolbar. | Every control has the name of §14.2 and says whether it is chosen. |
+| 10.9 | Set Auto-Lock to 1 minute (Settings → Display & Brightness). Open a board, draw once, then leave the iPad alone for 3 minutes. Go back to the library and wait 2 minutes. Then open a board, draw once and leave it for 17 minutes. | On the board the screen stays on (§17.9). In the library it dims and locks as usual. After 15 minutes with no input on the board it dims and locks; a touch after waking takes the lock back. |
 
 ## 11. Text boxes (§9.6) — phase 6
 
@@ -184,7 +188,8 @@ text box or picture (6.7, 6.8), which the web has too.
 | 13.6 | A scanned PDF of 50+ pages (100 MB or more if you have one). | "Rendering pages k/n…" counts up, the board stays usable for panning, the app is not killed for memory. Note the peak in Xcode's memory gauge. |
 | 13.7 | A PDF of more than 80 pages. | The first 80, and the warning card "Only the first 80 of n pages were added." |
 | 13.8 | A password-protected PDF; a .docx; an SVG. | The error card for each (SVG cannot be read on iPad). |
-| 13.9 | Double-tap a picture; drag its handle; the move grip; Send to back / Bring to front. | Resizes keeping its shape, moves, and changes layer; ink over a picture at the back stays visible. |
+| 13.9 | Select a picture (Select tool, or a finger double-tap with Pencil-only off); drag its handle; the move grip; Send to back / Bring to front. | Resizes keeping its shape, moves, and changes layer; ink over a picture at the back stays visible. |
+| 13.9b | Landscape, Pencil-only on: import a portrait photo and a PDF from the toolbar (Photos, Files). With the Pencil drag the move grip, then zoom out and drag the resize handle; undo twice. | The grip sits below the toolbar and the status bar and moves the page; the handle resizes it; each undo takes back one of them (issue #9). |
 | 13.10 | Import ten photos, kill the app, open it. | All ten are there (files are kept on the device). |
 
 ## 14. Stickers (§11) — phase 6
@@ -302,3 +307,24 @@ for each of 18, 20 and 21.
 | 22.7 | Delete account with an App Store subscription running. | The warning also says that deleting does not cancel the subscription and that it is cancelled under Apple's subscriptions, with a button that opens Apple's list. |
 | 22.8 | About: "Source code", "Licences", Terms, Privacy, Support, the contact address. | Each opens (the web pages in Safari, Licences in the app, the address in Mail); the version is the build's. |
 | 22.9 | VoiceOver through the paywall and Settings. | Every price is read with its plan, the chosen plan is announced as selected, every button has a name, and the dialog keeps the focus. |
+
+## 23. Sign in with Apple and Google (§17.1) — needs real credentials
+
+Build with `AUTH_PROVIDERS = apple,google` against a Supabase project where
+both providers are set up (docs/SUPABASE-CLOUD-SETUP.md §1.8) and an App ID
+with the Sign in with Apple capability. The simulator and the UI tests stand
+in for Apple's and Google's parts; only a device and real credentials prove
+them.
+
+| # | Do | Expect |
+|---|---|---|
+| 23.1 | Sign-in page with the providers on, in English and Swedish, portrait and landscape. | "Sign in with Apple" (the system's black button) above "Sign in with Google" (white, the four-colour G), the same size; the Hide My Email line; "or"; the email field. |
+| 23.2 | Sign in with Apple, sharing the real address, on a new address. | Face ID / passcode sheet asks for the email only (no name). The library opens, empty. Settings: "Sign-in methods: Email code · Apple (address)". |
+| 23.3 | Sign out, Sign in with Apple again with the same Apple Account. | The same account; the device starts from an empty copy (new replica id) and catches up. |
+| 23.4 | With an account made by emailed code for the same address as a Google account: Sign in with Google. | The same account and library (identities are linked by verified address). Settings lists Email code and Google. |
+| 23.5 | Sign in with Apple choosing Hide My Email. | A new, separate account; Settings shows the …@privaterelay.appleid.com address and the relay note. A code sent to that address arrives in the real inbox (needs the sending domain registered with Apple). |
+| 23.6 | Cancel each sheet. | Back on the sign-in page with no message. |
+| 23.7 | Google sheet: is it ephemeral? Sign out, Sign in with Google again. | Google asks for the account again (no cookie kept). |
+| 23.8 | Delete an account that uses Apple: "Continue with Apple", confirm, "Delete my account". | The account is gone; under Settings → Apple Account → Sign in with Apple, Altu Draw is no longer listed (the server revoked it; needs `APPLE_SIWA_*` on the web server). |
+| 23.9 | A Release build with `AUTH_PROVIDERS` empty. | The sign-in page exactly as before: no buttons, no line. |
+

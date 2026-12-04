@@ -12,6 +12,8 @@ type PopoverProps = {
   ariaLabel: string;
   /** Panel content; a function receives `close`. */
   children: ReactNode | ((close: () => void) => ReactNode);
+  /** A selector: a press inside a match does not close the panel (it is not "outside"). */
+  keepOpenWithin?: string;
   /** Extra class for the panel (its own width, padding…). */
   panelClassName?: string;
   /** Tooltip on the trigger. */
@@ -28,12 +30,13 @@ type PopoverProps = {
 export function Popover({
   ariaLabel,
   children,
+  keepOpenWithin,
   panelClassName,
   title,
   trigger,
   triggerClassName,
 }: PopoverProps) {
-  const { close, open, panelRef, placement, toggle, triggerRef } = useFloatingPanel();
+  const { close, open, panelRef, placement, toggle, triggerRef } = useFloatingPanel({ keepOpenWithin });
   const panelId = useId();
 
   return (

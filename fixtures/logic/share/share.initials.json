@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"two words","fn":"share.initials","input":{"name":"Anna Lind"},"expected":"AL"},
+    {"name":"one word, lower case","fn":"share.initials","input":{"name":"anna"},"expected":"A"},
+    {"name":"three words: first and last","fn":"share.initials","input":{"name":"Åsa-Britt von Ek"},"expected":"ÅE"},
+    {"name":"extra white space","fn":"share.initials","input":{"name":"  Bob \t Berg  "},"expected":"BB"},
+    {"name":"only white space","fn":"share.initials","input":{"name":"   "},"expected":""},
+    {"name":"an emoji with a modifier is one grapheme","fn":"share.initials","input":{"name":"👍🏽 Team"},"expected":"👍🏽T"}
+  ]
+}

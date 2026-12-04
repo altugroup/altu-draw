@@ -16,7 +16,7 @@ import { registerOpenMenu } from "../../_lib/ui/openMenus";
  * - it repositions on any scroll (capture phase, so the toolbar's sideways
  *   scroll counts) and on resize.
  */
-export function useFloatingPanel() {
+export function useFloatingPanel({ keepOpenWithin }: { keepOpenWithin?: string } = {}) {
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -54,6 +54,8 @@ export function useFloatingPanel() {
       const target = event.target as Node | null;
       if (!target) return;
       if (panelRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
+      // A press there is not "outside" (the quick colours for the palette, spec §14.8).
+      if (keepOpenWithin && target instanceof Element && target.closest(keepOpenWithin)) return;
       setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -74,7 +76,7 @@ export function useFloatingPanel() {
       window.removeEventListener("scroll", reposition, true);
       window.removeEventListener("resize", reposition);
     };
-  }, [close, open, reposition]);
+  }, [close, keepOpenWithin, open, reposition]);
 
   return { close, open, panelRef, placement, setOpen, toggle, triggerRef };
 }

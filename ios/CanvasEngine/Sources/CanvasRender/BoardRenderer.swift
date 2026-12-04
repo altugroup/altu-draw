@@ -52,7 +52,7 @@ public struct BoardRenderer {
                 board: scene.board, camera: scene.camera, grid: scene.grid, images: images.isReady, viewport: scene.viewport
             ))
         case .live:
-            paintStrokeOverlay(ctx, scene.liveStrokes, scene.camera, scene.viewport)
+            paintStrokeOverlay(ctx, scene.liveStrokes, scene.camera, scene.viewport, isLightColor(backgroundOf(scene.board).color))
         case .frontImages:
             paintFrontImages(ctx, scene.board, images.isReady, scene.camera, scene.viewport)
         }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { distance, shapeFromDrag } from "../geometry";
-import type { SnappedShape } from "../../shapeSnap";
+import { SHAPE_SNAP_HOLD_TOLERANCE_PX, type SnappedShape } from "../../shapeSnap";
 import type { ShapeChoice } from "../tools";
 import type { Brush, Point, Stroke, StrokeGeometry } from "../types";
 
@@ -15,6 +15,9 @@ import type { Brush, Point, Stroke, StrokeGeometry } from "../types";
  *   shape has no geometry (a tap with a shape tool stores nothing).
  * - After hold-to-snap, a line or circle keeps following the pen (end point
  *   or rim), and a triangle or rectangle is frozen.
+ * - After a hold at the stroke start, the stroke is a line from the first
+ *   point that follows the pen; the freehand points are kept, and a line
+ *   shorter than 6 screen px at the end is stored as them instead.
  */
 
 export const MIN_SAMPLE_SPACING_PX = 0.75;
@@ -31,7 +34,12 @@ export type StrokeStyle = {
 type Mode =
   | { points: Point[]; type: "freehand" }
   | { current: Point; shape: Exclude<ShapeChoice, "freehand">; type: "shape" }
-  | { geometry: Extract<StrokeGeometry, { kind: "line" | "circle" }>; type: "follow" }
+  | {
+      /** Hold at stroke start: the freehand points, stored if the line stays short. */
+      fallback?: Point[];
+      geometry: Extract<StrokeGeometry, { kind: "line" | "circle" }>;
+      type: "follow";
+    }
   | { geometry: StrokeGeometry; type: "frozen" };
 
 export class StrokeCapture {
@@ -114,6 +122,21 @@ export class StrokeCapture {
   }
 
   /**
+   * Hold at stroke start (spec §7): replace the freehand stroke with a line
+   * from its first point to `pointer` that keeps following the pen, like a
+   * snapped line. The caller checks `isStartHold` first.
+   */
+  startLine(pointer: Point) {
+    if (this.mode.type !== "freehand") return;
+    this.mode = {
+      fallback: this.mode.points.map((p) => ({ x: p.x, y: p.y })),
+      geometry: { from: { ...this.start }, kind: "line", to: { ...this.start } },
+      type: "follow",
+    };
+    this.follow(pointer);
+  }
+
+  /**
    * End of the stroke. `up` is the pointerup position (null for a cancel,
    * whose position is unreliable). Returns the finished stroke, or null when
    * there is nothing to store.
@@ -122,6 +145,14 @@ export class StrokeCapture {
     // The lift point counts (a quick dash often lifts before its last move
     // reaches the page), with the usual spacing rule; frozen shapes ignore it.
     if (up) this.addSamples([up], zoom);
+    // A hold at the start that never moved away (a slow dot): store the
+    // freehand stroke as it was, not a line under 6 screen px.
+    const mode = this.mode;
+    if (mode.type === "follow" && mode.fallback && mode.geometry.kind === "line") {
+      if (distance(mode.geometry.from, mode.geometry.to) * zoom < SHAPE_SNAP_HOLD_TOLERANCE_PX) {
+        return structuredClone({ ...this.style, geometry: { kind: "freehand", points: mode.fallback }, id: this.id });
+      }
+    }
     const stroke = this.snapshot;
     if (!stroke) return null;
     // A fresh, independent object for the board.

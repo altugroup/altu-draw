@@ -4,21 +4,18 @@ import { toBoard } from "../camera";
 import { precisionForZoom } from "../../codec/quantize";
 import { createItemId } from "../../createId";
 import { recognizeShape } from "../../shapeSnap";
-import { firstPoint } from "../geometry";
-import { isPencilDoubleTap } from "../input/doubleTap";
-import { strokesTouchedBy } from "../input/eraser";
-import { snapMinSize, HoldTimer } from "../input/holdToSnap";
+import { strokesTouchedBy, textsTouchedBy } from "../input/eraser";
+import { isStartHold, snapMinSize, HoldTimer } from "../input/holdToSnap";
 import { capturePointer, coalescedSamples, localPoint, pointerKind, type PointerKind } from "../input/pointers";
 import { StrokeCapture } from "../input/strokeCapture";
 import { eraserRadiusPx } from "../tools";
 import type { Point } from "../types";
 import type { EndReason, PointerAction } from "./actions";
-import { activateAt } from "./activation";
 import type { BoardEngine } from "./BoardEngine";
 
 /**
- * The Draw tool's two actions: a stroke (Pen/Neon, any shape; spec §6, §7)
- * and a stroke-eraser sweep (spec §6.7). Ownership is enforced by the caller;
+ * The Draw tool's two actions: a stroke (Pen/Highlighter, any shape; spec §6, §7)
+ * and an eraser sweep that removes strokes and text boxes (spec §6.7). Ownership is enforced by the caller;
  * these only see their own pointer's events.
  */
 
@@ -41,6 +38,8 @@ export class StrokeAction implements PointerAction {
   private readonly hold: HoldTimer;
   private lastBoard: Point;
   private finished = false;
+  /** The live channel's port, fixed for this stroke (collaboration §4.3 `live`). */
+  private readonly out: BoardEngine["strokeOut"];
 
   constructor(private readonly ctx: Context, event: PointerEvent) {
     const { engine } = ctx;
@@ -53,18 +52,26 @@ export class StrokeAction implements PointerAction {
     const state = engine.state;
     const start = boardPoint(ctx, event);
     this.lastBoard = start;
-    this.capture = new StrokeCapture(createItemId(), start, state.shape, {
-      brush: state.brush === "neon" ? "neon" : "pen",
+    const style = {
+      brush: state.brush === "highlighter" ? ("highlighter" as const) : ("pen" as const),
       color: state.color,
       opacity: state.opacity,
       // One grid step is at most 1/8 screen px at the zoom it is drawn at.
       precision: precisionForZoom(engine.camera.zoom),
       // Board units: the same setting draws the same width at any zoom.
       width: state.size,
-    });
+    };
+    this.capture = new StrokeCapture(createItemId(), start, state.shape, style);
     this.hold = new HoldTimer(() => this.onHold());
     if (this.capture.isFreehand) this.hold.update(localPoint(ctx.canvas, event));
     engine.setLocalLive(this.capture.stroke);
+    this.out = engine.strokeOut;
+    this.out?.start(this.capture.id, style, this.capture.stroke?.geometry ?? null, start);
+  }
+
+  /** Tell the live channel the stroke changed. */
+  private changed() {
+    this.out?.update(this.capture.id, this.capture.stroke?.geometry ?? null, this.lastBoard);
   }
 
   move(event: PointerEvent) {
@@ -74,6 +81,7 @@ export class StrokeAction implements PointerAction {
     this.lastBoard = points[points.length - 1];
     if (this.capture.addSamples(points, engine.camera.zoom)) {
       engine.setLocalLive(this.capture.stroke);
+      this.changed();
     }
     if (this.capture.isFreehand) this.hold.update(localPoint(canvas, event));
   }
@@ -86,18 +94,13 @@ export class StrokeAction implements PointerAction {
     const zoom = engine.camera.zoom;
     const up = reason.type === "up" ? toBoard(engine.camera, reason.at) : null;
     const stroke = this.capture.finish(up, zoom);
-    if (stroke) {
-      engine.commit({ ...engine.board, strokes: [...engine.board.strokes, stroke] });
-      engine.recent.add(stroke, zoom, performance.now());
-    }
+    const committed = stroke !== null && engine.commit({ ...engine.board, strokes: [...engine.board.strokes, stroke] });
+    if (stroke) engine.recent.add(stroke, zoom, performance.now());
+    // A tap that stores nothing ends the stream as dropped (§4.3).
+    this.out?.end(this.capture.id, committed ? "commit" : "abandon");
     engine.setLocalLive(null);
-
-    // The Pencil double-tap is decided on a real lift (spec §8.2).
-    if (stroke && reason.type === "up" && this.kind === "pen") {
-      if (isPencilDoubleTap(engine.recent.list(), engine.camera.zoom)) {
-        activateAt(engine, firstPoint(stroke.geometry), null);
-      }
-    }
+    // Two quick taps of the Pencil tip are writing (":", "=", "i"), never a
+    // double-tap: they activate nothing (spec §8.2).
   }
 
   abort() {
@@ -112,18 +115,29 @@ export class StrokeAction implements PointerAction {
     if (this.finished) return;
     this.finished = true;
     this.hold.cancel();
+    this.out?.end(this.capture.id, "abandon");
     this.ctx.engine.setLocalLive(null);
   }
 
-  /** The pen rested for 500 ms: try to snap (spec §7). */
+  /**
+   * The pen rested for 500 ms (spec §7): a hold at the stroke start makes a
+   * straight line; otherwise try to snap the stroke to a shape.
+   */
   private onHold() {
     const { engine } = this.ctx;
     if (this.finished || !this.ctx.isOpen(this) || !this.capture.isFreehand) return;
     const zoom = engine.camera.zoom;
+    if (isStartHold(this.capture.freehandPoints, zoom)) {
+      this.capture.startLine(this.lastBoard);
+      engine.setLocalLive(this.capture.stroke);
+      this.changed();
+      return;
+    }
     const snap = recognizeShape(this.capture.freehandPoints, snapMinSize(zoom));
     if (!snap) return;
     this.capture.applySnap(snap, this.lastBoard);
     engine.setLocalLive(this.capture.stroke);
+    this.changed();
   }
 }
 
@@ -141,6 +155,8 @@ export class EraserAction implements PointerAction {
     this.pointerId = event.pointerId;
     capturePointer(ctx.canvas, event);
     ctx.engine.preview.hide(true);
+    // An open typing session is its own step, not part of this sweep's.
+    ctx.engine.endGroup();
     this.last = boardPoint(ctx, event);
     this.sweep(this.last, this.last);
   }
@@ -177,10 +193,21 @@ export class EraserAction implements PointerAction {
     const zoom = engine.camera.zoom;
     const radius = eraserRadiusPx(engine.state.size, zoom) / zoom;
     const board = engine.board;
-    const touched = strokesTouchedBy(board.strokes, a, b, radius);
-    if (touched.length === 0) return;
-    const gone = new Set(touched);
+    const strokes = strokesTouchedBy(board.strokes, a, b, radius);
+    // Text boxes are hit at the height they are shown (rendered LaTeX can
+    // be taller than the stored box).
+    const texts = textsTouchedBy(engine.hitBoard.texts, a, b, radius);
+    if (strokes.length === 0 && texts.length === 0) return;
+    const goneStrokes = new Set(strokes);
+    const goneTexts = new Set(texts);
     this.removedAny = true;
-    engine.setLiveBoard({ ...board, strokes: board.strokes.filter((s) => !gone.has(s.id)) });
+    engine.setLiveBoard({
+      ...board,
+      strokes: strokes.length ? board.strokes.filter((s) => !goneStrokes.has(s.id)) : board.strokes,
+      texts: texts.length ? board.texts.filter((t) => !goneTexts.has(t.id)) : board.texts,
+    });
+    // An erased box that was being edited stops being edited.
+    const editing = engine.state.editingTextId;
+    if (editing && goneTexts.has(editing)) engine.setEditingText(null);
   }
 }

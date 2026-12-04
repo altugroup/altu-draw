@@ -74,6 +74,29 @@
   border-radius: var(--t-radius-control);
   background: var(--t-color-black);
   cursor: pointer;
+  /* A press can drag the sticker out onto the board (spec §11). */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* A grid that scrolls: a quick vertical swipe scrolls it; a resting press drags. */
+.stickerGrid[data-scrolls] .stickerPlace {
+  touch-action: pan-y;
+}
+
+/* The sticker under the pointer while it is dragged to the board: its size
+   on the board at the current zoom, centred on the pointer. */
+.stickerPreview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  border: 1px dashed var(--t-color-accent-focus);
+  border-radius: var(--t-radius-control);
+  opacity: 0.85;
+  pointer-events: none;
 }
 
 .stickerPlace:hover,

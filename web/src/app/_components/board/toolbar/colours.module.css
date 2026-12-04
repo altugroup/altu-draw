@@ -1,0 +1,232 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* The account's colours (spec §9.3, §14.2 items 7–8, §14.3): drag and drop
+   between the palette and the quick colours, and "My colours". The swatches
+   themselves are toolbar.module.css's `.swatch` and `.paletteSwatch`. */
+
+/* A swatch that can be dragged: a finger or the Pencil holds it first. */
+.draggable {
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The quick colour being dragged, where it was. */
+.draggable[data-lifted] {
+  opacity: 0.3;
+}
+
+/* The place a dropped colour would take: a gap the size of a swatch, with
+   the colour in a dashed ring. */
+.gap {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--t-color-panel-background);
+  border-radius: 50%;
+  outline: 1px dashed var(--t-color-accent-focus);
+  outline-offset: 1px;
+}
+
+/* At the cap, the swatch a drop would replace. */
+.swatchReplace {
+  outline: 1px dashed var(--t-color-accent-focus);
+  outline-offset: 3px;
+}
+
+/* Under the toolbar while a quick colour is dragged: drop here to remove it. */
+.trash {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: 50%;
+  background: var(--t-color-panel-background);
+  color: var(--t-color-panel-text);
+  pointer-events: none;
+  transition: background var(--t-duration-base) ease, color var(--t-duration-base) ease;
+}
+
+.trash[data-over] {
+  background: var(--t-color-status-danger);
+  color: var(--t-color-white);
+}
+
+.trash[data-disabled] {
+  opacity: 0.42;
+}
+
+/* The colour following the pointer: the sticker drag's preview box
+   (stickers.module.css `.stickerPreview`) with the swatch inside. */
+.preview {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+
+.previewSwatch {
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--t-color-panel-background);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--t-color-panel-border);
+}
+
+.title {
+  margin: 10px 0 6px;
+  color: var(--t-color-panel-text-strong);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.hint {
+  max-width: 244px;
+  margin: 8px 0 0;
+  color: var(--t-color-panel-text-muted);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+/* "+" at the end of My colours. */
+.add {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px dashed var(--t-color-panel-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--t-color-panel-text);
+  cursor: pointer;
+}
+
+.add:hover:not(:disabled) {
+  border-color: var(--t-color-accent-focus);
+  color: var(--t-color-panel-text-strong);
+}
+
+.add:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.add:focus-visible {
+  outline: 2px solid var(--t-color-accent-focus);
+  outline-offset: 1px;
+}
+
+/* The picker under My colours: a swatch, the hex field and three sliders. */
+.editor {
+  display: grid;
+  gap: 6px;
+  max-width: 244px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--t-color-panel-border);
+  color: var(--t-color-panel-text-strong);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.editorTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.editorSwatch {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--t-color-panel-background);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--t-color-panel-border);
+}
+
+.hex {
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: var(--t-radius-control);
+  background: var(--t-color-panel-inset);
+  color: var(--t-color-panel-text-strong);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.hex:focus-visible {
+  outline: 2px solid var(--t-color-accent-focus);
+  outline-offset: 1px;
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: 5.6em 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.slider span {
+  opacity: 0.7;
+}
+
+.slider input {
+  width: 100%;
+  accent-color: var(--t-color-accent-base);
+}
+
+.editorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.editorButton {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--t-radius-control);
+  background: var(--t-color-panel-inset);
+  color: var(--t-color-panel-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.editorButton:hover {
+  background: var(--t-color-panel-hover);
+  color: var(--t-color-panel-text-strong);
+}
+
+.editorPrimary {
+  composes: editorButton;
+  background: var(--t-color-accent-base);
+  color: var(--t-color-white);
+}
+
+.editorPrimary:hover {
+  background: var(--t-color-accent-hover);
+  color: var(--t-color-white);
+}
+
+.editorDanger {
+  composes: editorButton;
+}
+
+.editorDanger:hover {
+  background: var(--t-color-status-danger);
+  color: var(--t-color-white);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trash {
+    transition: none;
+  }
+}

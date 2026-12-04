@@ -12,6 +12,9 @@ const fresh = { authenticatedAt: NOW - 60, id: USER };
 
 type World = {
   appleActive: boolean;
+  /** What Apple answers to a revocation: an outcome, "down" (throws), or null for a server without a Sign in with Apple key. */
+  apple: "revoked" | "refused" | "not_configured" | "down" | null;
+  warnings: string[];
   calls: string[];
   /** Consent rows of the account: the checkout they were stored with, and the subscription once linked. */
   consents: { reference: string; subscription: string | null }[];
@@ -29,6 +32,8 @@ type World = {
 function world(overrides: Partial<World> = {}): World {
   return {
     appleActive: false,
+    apple: "revoked",
+    warnings: [],
     calls: [],
     checkouts: {},
     consents: [],
@@ -100,6 +105,17 @@ function ports(state: World, options: { stripe?: boolean } = {}): DeletionPorts 
     async stripeCustomer(userId) {
       record("customer", userId);
       return state.customer;
+    },
+    revokeApple:
+      state.apple === null
+        ? null
+        : async (token) => {
+            record("revoke", token.client);
+            if (state.apple === "down") throw new Error("Apple answered 503");
+            return state.apple as "revoked" | "refused" | "not_configured";
+          },
+    warn(message) {
+      state.warnings.push(message);
     },
   };
 }
@@ -256,6 +272,86 @@ describe("account deletion", () => {
     const stuck = { ...ports(state), removeFiles: async () => 0 };
     expect(await processDeletion(stuck, fresh, { confirm: true }, NOW)).toEqual({ body: { error: "deletion_failed", step: "storage" }, status: 500 });
     expect(state.userExists).toBe(true);
+  });
+});
+
+describe("account deletion with Sign in with Apple", () => {
+  const web = { apple: { client: "web", refresh_token: "r.apple" }, confirm: true };
+  const native = { apple: { client: "native", code: "c.apple" }, confirm: true };
+
+  it("revokes the grant at Apple before anything is deleted", async () => {
+    const state = world();
+    const result = await processDeletion(ports(state), fresh, native, NOW);
+    expect(result).toEqual({ body: { apple_revoked: true, apple_subscription_active: false, deleted: true }, status: 200 });
+    const names = state.calls.map((call) => call.split(" ")[0]);
+    expect(names.indexOf("revoke")).toBeGreaterThan(names.indexOf("check"));
+    expect(names.indexOf("revoke")).toBeLessThan(names.indexOf("stripe"));
+    expect(state.calls).toContain("revoke native");
+    expect(state.warnings).toEqual([]);
+  });
+
+  it("Apple out of reach: stops at step apple with nothing deleted, so the client can confirm again", async () => {
+    const state = world({ apple: "down", files: filesOf(USER, 1) });
+    expect(await processDeletion(ports(state), fresh, web, NOW)).toEqual({ body: { error: "deletion_failed", step: "apple" }, status: 500 });
+    expect(state.userExists).toBe(true);
+    expect(state.files).toHaveLength(1);
+    expect(state.stripeCustomers.has("cus_123")).toBe(true);
+  });
+
+  it("Apple refusing the token does not hold the deletion back; a warning is logged", async () => {
+    const state = world({ apple: "refused" });
+    const result = await processDeletion(ports(state), fresh, web, NOW);
+    expect(result.body).toMatchObject({ apple_revoked: false, deleted: true });
+    expect(state.userExists).toBe(false);
+    expect(state.warnings).toHaveLength(1);
+    expect(state.warnings[0]).not.toContain("r.apple");
+  });
+
+  it("no Sign in with Apple key on this server (self-hosted): skipped with a warning, the account is deleted", async () => {
+    for (const apple of [null, "not_configured"] as const) {
+      const state = world({ apple });
+      const result = await processDeletion(ports(state), fresh, native, NOW);
+      expect(result.body).toMatchObject({ apple_revoked: false, deleted: true });
+      expect(state.warnings).toHaveLength(1);
+      expect(state.warnings[0]).not.toContain("c.apple");
+    }
+  });
+
+  it("without an Apple token nothing is asked of Apple, and the answer is as before", async () => {
+    const state = world();
+    expect(await processDeletion(ports(state), fresh, { confirm: true }, NOW)).toEqual({ body: { apple_subscription_active: false, deleted: true }, status: 200 });
+    expect(state.calls.some((call) => call.startsWith("revoke"))).toBe(false);
+  });
+
+  it("Apple still unreachable and the person asks to delete anyway: deleted without asking Apple, and the skip is logged", async () => {
+    for (const body of [{ ...web, skip_apple_revoke: true }, { confirm: true, skip_apple_revoke: true }]) {
+      const state = world({ apple: "down" });
+      const result = await processDeletion(ports(state), fresh, body, NOW);
+      expect(result).toEqual({ body: { apple_revoked: false, apple_subscription_active: false, deleted: true }, status: 200 });
+      expect(state.userExists).toBe(false);
+      expect(state.calls.some((call) => call.startsWith("revoke"))).toBe(false);
+      expect(state.warnings).toHaveLength(1);
+      expect(state.warnings[0]).toMatch(/chose to delete without revoking/);
+    }
+  });
+
+  it("skipping the revoke still needs a recent re-authentication and the confirmation", async () => {
+    const state = world();
+    expect((await processDeletion(ports(state), { authenticatedAt: NOW - 3600, id: USER }, { confirm: true, skip_apple_revoke: true }, NOW)).status).toBe(403);
+    expect((await processDeletion(ports(state), fresh, { skip_apple_revoke: true }, NOW)).status).toBe(400);
+    expect(state.userExists).toBe(true);
+  });
+
+  it("a malformed Apple token is refused before anything happens", async () => {
+    const state = world();
+    expect(await processDeletion(ports(state), fresh, { apple: { client: "web" }, confirm: true }, NOW)).toEqual({ body: { error: "bad_apple_token" }, status: 400 });
+    expect(state.calls).toEqual([]);
+  });
+
+  it("still requires a recent re-authentication", async () => {
+    const state = world();
+    expect((await processDeletion(ports(state), { authenticatedAt: NOW - 3600, id: USER }, native, NOW)).status).toBe(403);
+    expect(state.calls).toEqual([]);
   });
 });
 

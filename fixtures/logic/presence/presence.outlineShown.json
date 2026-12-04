@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "presence",
+  "cases": [
+    {"name":"a smaller view inside this one","fn":"presence.outlineShown","input":{"mine":{"h":800,"w":1200,"x":0,"y":0},"view":{"h":400,"w":600,"x":100,"y":100}},"expected":true},
+    {"name":"partly visible","fn":"presence.outlineShown","input":{"mine":{"h":800,"w":1200,"x":0,"y":0},"view":{"h":400,"w":600,"x":1000,"y":700}},"expected":true},
+    {"name":"touching an edge only is not visible","fn":"presence.outlineShown","input":{"mine":{"h":800,"w":1200,"x":0,"y":0},"view":{"h":400,"w":600,"x":1200,"y":0}},"expected":false},
+    {"name":"outside","fn":"presence.outlineShown","input":{"mine":{"h":800,"w":1200,"x":0,"y":0},"view":{"h":400,"w":600,"x":5000,"y":5000}},"expected":false},
+    {"name":"90 % wide is too big","fn":"presence.outlineShown","input":{"mine":{"h":800,"w":1200,"x":0,"y":0},"view":{"h":400,"w":1080,"x":0,"y":0}},"expected":false},
+    {"name":"a larger view adds nothing","fn":"presence.outlineShown","input":{"mine":{"h":800,"w":1200,"x":0,"y":0},"view":{"h":2000,"w":3000,"x":-500,"y":-500}},"expected":false}
+  ]
+}

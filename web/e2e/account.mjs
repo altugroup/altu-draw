@@ -134,6 +134,12 @@ await a.keyboard.press("Enter");
 await a.getByRole("link", { name: "Lecture 1" }).locator("xpath=ancestor::*[@data-kind='canvas']").getByRole("button", { name: "More actions" }).click();
 await a.getByRole("menu").getByRole("button", { name: "Move to…" }).click();
 await a.getByRole("dialog").getByRole("button", { name: "Maths" }).click();
+// The library applies a move inside a view transition, a frame or more after
+// the click: wait for it before waiting for the outbox to empty.
+await a.waitForFunction(() => {
+  const items = window.__altu.account.library.getItems();
+  return items.find((item) => item.kind === "canvas")?.parentId === items.find((item) => item.kind === "folder")?.id;
+});
 await sent(a);
 await front(b);
 const movedOnB = await until(async () => {
@@ -369,6 +375,7 @@ await b.getByRole("link", { name: "Lecture 1" }).waitFor();
 await b.getByRole("button", { name: "More actions" }).click();
 await b.getByRole("menu").getByRole("button", { name: "Delete" }).click();
 await b.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+await b.getByTestId("undo-toast").waitFor(); // the delete is applied in a view transition, after the click
 await sent(b);
 await front(a);
 check("a canvas deleted on B closes on A with a notice", !!(await until(() => a.getByRole("heading", { name: "This board was deleted" }).count(), 8000)));
@@ -396,7 +403,15 @@ await ready(bobPage);
 await bobPage.getByText("No boards yet.").waitFor();
 check("another account's library is empty", (await bobPage.evaluate(() => window.__altu.account.library.getItems().length)) === 0);
 await bobPage.goto(`${BASE}/c/${privateId}`);
-check("opening the first account's canvas link shows 'Board not found'", !!(await until(() => bobPage.getByRole("heading", { name: "Board not found" }).count(), 8000)) && (await bobPage.locator("canvas").count()) === 0);
+// With sharing on, an unreachable board shows "You need access" (spec/collaboration.md §1.4).
+const sharingOn = await (async () => {
+  const env = stackEnv();
+  const response = await fetch(`${env.API_URL}/rest/v1/app_config?select=sharing_enabled&limit=1`, { headers: { apikey: env.SERVICE_ROLE_KEY, authorization: `Bearer ${env.SERVICE_ROLE_KEY}` } });
+  const rows = response.ok ? await response.json() : [];
+  return rows[0]?.sharing_enabled === true;
+})();
+const noAccessHeading = sharingOn ? "You need access" : "Board not found";
+check("opening the first account's canvas link shows 'Board not found' (sharing off) or 'You need access' (sharing on)", !!(await until(() => bobPage.getByRole("heading", { name: noAccessHeading }).count(), 8000)) && (await bobPage.locator("canvas").count()) === 0, sharingOn ? "sharing on" : "sharing off");
 const bobNodes = await bob.rest(`/rest/v1/library_nodes?id=eq.${privateId}&select=id`);
 const bobChanges = await bob.rest(`/rest/v1/rpc/board_changes_b64`, { body: { p_after_seq: 0, p_board_id: privateId }, method: "POST" });
 const bobFile = await bob.rest(`/storage/v1/object/authenticated/files/${userId}/${file.hash}.jpg`);

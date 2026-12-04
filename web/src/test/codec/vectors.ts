@@ -20,6 +20,8 @@ import {
   unpack,
 } from "../../app/_lib/codec";
 import type { CodecItem, CodecStroke, LiveRecord, RecordSet, Tombstone } from "../../app/_lib/codec";
+import { BACKGROUND_ID, DEFAULT_BACKGROUND, type BoardBackground } from "../../app/_lib/board/background";
+import type { BoardComment } from "../../app/_lib/board/comments";
 import { Reader, Writer } from "../../app/_lib/codec/bytes";
 import { FORMAT_PALETTE, writeColor } from "../../app/_lib/codec/colors";
 import { readItem, writeItem } from "../../app/_lib/codec/items";
@@ -201,8 +203,8 @@ function sampleItems(): { item: CodecItem; name: string }[] {
       geometry: { kind: "freehand", points: [{ x: 10.03, y: -4.96 }, { x: 10.9, y: -4.1 }, { x: 12.0625, y: -3.0625 }, { x: 11.9375, y: -3.1875 }, { x: 300.5, y: 200.25 }] },
       precision: 3,
     }),
-    stroke("neon, filled, custom colours, half opacity", ID_2, {
-      brush: "neon",
+    stroke("highlighter, filled, custom colours, half opacity", ID_2, {
+      brush: "highlighter",
       color: "#ff0066",
       fill: "#12345678",
       geometry: { kind: "freehand", points: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 2 }, { x: 1, y: 1.1 }] },
@@ -260,10 +262,39 @@ function sampleItems(): { item: CodecItem; name: string }[] {
       item: { d: { file: { format: "png", hash: "909033c80e74508fb90f80bc893c5df9a3280a23893aa3cba724a2d75e938e1f", height: 1600, width: 1131 }, height: 0.05, id: ID_3, layer: "front", order: -123456789.125, width: 0.05, x: 40.4, y: -19.6 }, id: ID_3, k: "image" },
       name: "image in front, PNG, fractional order",
     },
-    { item: { id: ID_3, k: "unknown", kind: 4, raw: cat("0102030405") }, name: "an item kind from a newer version" },
+    { item: { id: ID_3, k: "unknown", kind: 6, raw: cat("0102030405") }, name: "an item kind from a newer version" },
     { item: { id: ID_3, k: "unknown", kind: 300, raw: new Uint8Array(0) }, name: "an unknown kind with an empty payload" },
+    { item: { d: { ...DEFAULT_BACKGROUND }, id: BACKGROUND_ID, k: "background" }, name: "background: the default, written out" },
+    {
+      item: { d: { color: "#ffffff", grid: true, lineOpacity: 0.04, major: false, margin: true, pattern: "lined", spacing: "large" }, id: BACKGROUND_ID, k: "background" },
+      name: "background: white lined paper with a margin, faint lines",
+    },
+    {
+      item: { d: { color: "#F6F0E1", grid: false, lineOpacity: 0.16, major: true, margin: false, pattern: "isometric", spacing: "small" }, id: BACKGROUND_ID, k: "background" },
+      name: "background: blank cream (isometric kept for the Grid tile), colour in upper case",
+    },
+    { item: { d: { color: "#333b61", grid: true, lineOpacity: 1, major: true, margin: false, pattern: "dot", spacing: "medium" }, id: BACKGROUND_ID, k: "background" }, name: "background: navy dots, a palette colour" },
+    { item: { d: { color: "#0a0b0c", grid: true, lineOpacity: 0, major: false, margin: false, pattern: "graph", spacing: "small" }, extra: cat("77"), id: BACKGROUND_ID, k: "background" }, name: "background with bytes appended by a newer version" },
+    // Comments (§6.5): appended, so the indices above stay.
+    { item: { d: { ...COMMENT_ROOT, id: ID_1 }, id: ID_1, k: "comment" }, name: "comment: a root pinned at (10, -2.5), the spec's example" },
+    {
+      item: { d: { anchor: { x: -1234.5625, y: 1e6 }, at: 0, author: "", edited: true, id: ID_2, resolved: true, root: null, text: "Löst ✅\nrad två" }, id: ID_2, k: "comment" },
+      name: "comment: a resolved, edited root with no author, two lines and an emoji",
+    },
+    {
+      item: { d: { anchor: null, at: 1733312060000, author: AUTHOR_B, edited: false, id: ID_3, resolved: false, root: ID_1, text: "a reply" }, id: ID_3, k: "comment" },
+      name: "comment: a reply naming its root",
+    },
+    {
+      item: { d: { anchor: null, at: 9007199254740991, author: AUTHOR_B, edited: true, id: ID_3, resolved: false, root: ID_1, text: "" }, extra: cat("0102"), id: ID_3, k: "comment" },
+      name: "comment: an edited reply at the largest time, empty text, bytes appended by a newer version",
+    },
   ];
 }
+
+const AUTHOR_A = "0b7c4f8e-0000-4000-8000-000000000001";
+const AUTHOR_B = "f00dcafe-1234-4abc-9def-0123456789ab";
+const COMMENT_ROOT = { anchor: { x: 10, y: -2.5 }, at: 1733312000123, author: AUTHOR_A, edited: false, resolved: false, root: null, text: "hé" };
 
 function items() {
   return {
@@ -327,6 +358,29 @@ function messages() {
       }),
       kind: "content",
       name: "content: a sticker with a stroke, a text and a picture",
+    },
+    {
+      input: {
+        records: [
+          { ...(sample[24].item as LiveRecord), c: 9, oc: 2, op: B, p: A },
+          live(0, ID_1, { c: 1, oc: 1, op: A, p: A }),
+        ],
+        tombstones: [],
+      },
+      kind: "snapshot",
+      name: "snapshot: a board with a background (§6.4), changed by another device than the one that made it",
+    },
+    {
+      input: {
+        records: [
+          live(0, ID_1, { c: 1, oc: 1, op: A, p: A }),
+          live(sample.length - 4, ID_2, { c: 4, oc: 2, op: A, p: A }),
+          { d: { ...COMMENT_ROOT, anchor: null, at: 1733312060000, author: AUTHOR_B, id: ID_3, root: ID_2, text: "a reply" }, id: ID_3, k: "comment", c: 3, oc: 3, op: B, p: B } as LiveRecord,
+        ],
+        tombstones: [],
+      },
+      kind: "snapshot",
+      name: "snapshot: a stroke and a comment thread (§6.5): a root and a reply from another device",
     },
     {
       input: [
@@ -413,6 +467,18 @@ function merges() {
     k: "stroke",
     ...stamps,
   });
+  const paper = (patch: Partial<BoardBackground>, stamps: { c: number; oc: number; op: string; p: string }): LiveRecord => ({
+    d: { ...DEFAULT_BACKGROUND, ...patch },
+    id: BACKGROUND_ID,
+    k: "background",
+    ...stamps,
+  });
+  const note = (id: string, stamps: { c: number; oc: number; op: string; p: string }, patch: Partial<BoardComment>): LiveRecord => ({
+    d: { ...COMMENT_ROOT, anchor: null, root: ID_1, ...patch, id },
+    id,
+    k: "comment",
+    ...stamps,
+  });
   const A = DEVICE_A;
   const B = DEVICE_B;
   const base: RecordSet = { records: [dot(ID_1, 1, { c: 1, oc: 1, op: A, p: A }), dot(ID_2, 2, { c: 2, oc: 2, op: A, p: A })], tombstones: [] };
@@ -448,6 +514,30 @@ function merges() {
       snapshot: base,
     },
     {
+      name: "both devices change the background: the later write wins, its creation stamp stays",
+      patches: [
+        { records: [paper({ color: "#ffffff", pattern: "lined" }, { c: 8, oc: 3, op: A, p: B })], tombstones: [] },
+        { records: [paper({ color: "#f6f0e1", pattern: "dot" }, { c: 6, oc: 3, op: A, p: A })], tombstones: [] },
+      ],
+      snapshot: { records: [...base.records, paper({}, { c: 3, oc: 3, op: A, p: A })], tombstones: [] },
+    },
+    {
+      name: "comments: two replies written at once both survive; a resolve and an edit of the root, the later wins",
+      patches: [
+        { records: [note(ID_2, { c: 5, oc: 5, op: A, p: A }, { at: 2000, author: AUTHOR_A, text: "reply from A" }), note(ID_1, { c: 6, oc: 3, op: A, p: A }, { anchor: { x: 10, y: -2.5 }, resolved: true, root: null })], tombstones: [] },
+        { records: [note(ID_3, { c: 5, oc: 5, op: B, p: B }, { at: 2000, author: AUTHOR_B, text: "reply from B" }), note(ID_1, { c: 5, oc: 3, op: A, p: B }, { anchor: { x: 10, y: -2.5 }, edited: true, root: null, text: "hé!" })], tombstones: [] },
+      ],
+      snapshot: { records: [note(ID_1, { c: 3, oc: 3, op: A, p: A }, { anchor: { x: 10, y: -2.5 }, root: null })], tombstones: [] },
+    },
+    {
+      name: "comments: a reply written while the thread is deleted is kept as a record (an orphan)",
+      patches: [
+        { records: [], tombstones: [{ c: 7, id: ID_1, p: A, x: 1 }, { c: 8, id: ID_2, p: A, x: 1 }] },
+        { records: [note(ID_3, { c: 6, oc: 6, op: B, p: B }, { at: 3000, author: AUTHOR_B, text: "late reply" })], tombstones: [] },
+      ],
+      snapshot: { records: [note(ID_1, { c: 3, oc: 3, op: A, p: A }, { anchor: { x: 10, y: -2.5 }, root: null }), note(ID_2, { c: 4, oc: 4, op: A, p: A }, { text: "first reply" })], tombstones: [] },
+    },
+    {
       name: "a stroke drawn offline lands between its neighbours in the paint order",
       patches: [{ records: [dot(ID_3, 3, { c: 1, oc: 1, op: B, p: B })], tombstones: [] }],
       snapshot: base,
@@ -456,7 +546,7 @@ function merges() {
 
   return {
     about:
-      "spec/board-format.md §9. Decode `snapshot` (null: none yet) and each of `patches` (hex, canonical form), merge per item id keeping the record with the higher (c, p), and encode the result as a snapshot: it equals `merged`. Any order of the patches gives the same bytes. `strokes`, `texts`, `images` are the ids on the board in paint order.",
+      "spec/board-format.md §9. Decode `snapshot` (null: none yet) and each of `patches` (hex, canonical form), merge per item id keeping the record with the higher (c, p), and encode the result as a snapshot: it equals `merged`. Any order of the patches gives the same bytes. `strokes`, `texts`, `images`, `comments` are the ids on the board in creation order.",
     merges: scenarios.map(({ name, patches, snapshot }) => {
       const merged = mergeAll(snapshot, patches);
       const ids = (k: string) => merged.records.filter((r) => r.k === k).map((r) => r.id);
@@ -468,6 +558,7 @@ function merges() {
         strokes: ids("stroke"),
         texts: ids("text"),
         images: ids("image"),
+        comments: ids("comment"),
       };
     }),
   };
@@ -475,12 +566,20 @@ function merges() {
 
 // ── malformed.json ──────────────────────────────────────────────────────
 
+const AUTHOR_HEX = "0b7c4f8e000040008000000000000001";
+
+/** A comment payload: `flags`, the author, at = 1, then an anchor (root) or `root`, text "x". */
+function comment(flags: string, root?: string): Uint8Array {
+  return Number.parseInt(flags, 16) & 1 ? cat(flags, AUTHOR_HEX, v(1), f64(1), f64(2), "0178") : cat(flags, AUTHOR_HEX, v(1), root ?? ID_2, "0178");
+}
+
 function malformedCases(): { error: string; message: Uint8Array; name: string }[] {
   const dot = item(1, strokePayload());
   const good = recordBody([DEVICE_A], [record(ID_1, dot)]);
   const stroke = (parts: Parameters<typeof strokePayload>[0]) => oneRecord(item(1, strokePayload(parts)));
   const text = (parts: Parameters<typeof textPayload>[0]) => oneRecord(item(2, textPayload(parts)));
   const image = (parts: Parameters<typeof imagePayload>[0]) => oneRecord(item(3, imagePayload(parts)));
+  const background = (payload: string) => snap(recordBody([DEVICE_A], [record(BACKGROUND_ID, item(4, cat(payload)))]));
   const snap = (body: Uint8Array) => stored(SNAPSHOT, body);
   const numbers = (...values: number[]) => cat(...values.map(f64));
   const validMessage = snap(good);
@@ -593,6 +692,24 @@ function malformedCases(): { error: string; message: Uint8Array; name: string }[
     { error: "value", message: image({ numbers: numbers(0, 0, 96, 64, Infinity) }), name: "order is infinite" },
     { error: "canonical", message: image({ numbers: numbers(-0, 0, 96, 64, 0) }), name: "image x is negative zero" },
     { error: "truncated", message: oneRecord(item(3, cat("0000", "ab".repeat(20)))), name: "image payload cut inside the hash" },
+    // Background (§6.4)
+    { error: "value", message: background("0800ff000000ff0110"), name: "background: reserved flag bit 3" },
+    { error: "value", message: background("0305ff000000ff0110"), name: "background: pattern 5" },
+    { error: "value", message: background("0300ff000000ff0310"), name: "background: spacing 3" },
+    { error: "value", message: background("0300ff000000ff01c9"), name: "background: line opacity 201" },
+    { error: "value", message: background("0300ff00000080 0110".replace(" ", "")), name: "background: a colour that is not opaque" },
+    { error: "canonical", message: background("0300ffffffffff0110"), name: "background: white written as RGBA" },
+    { error: "truncated", message: background("0300ff000000ff01"), name: "background: payload cut before the line opacity" },
+    { error: "value", message: oneRecord(item(4, cat("0300ff000000ff0110"))), name: "background: a kind-4 item with another id" },
+    { error: "value", message: stored(CONTENT, contentBody([[BACKGROUND_ID, item(4, cat("0300ff000000ff0110"))]])), name: "content: a background" },
+    // Comments (§6.5)
+    { error: "value", message: oneRecord(item(5, comment("09"))), name: "comment: reserved flag bit 3" },
+    { error: "value", message: oneRecord(item(5, comment("02", ID_2))), name: "comment: a reply marked resolved" },
+    { error: "value", message: oneRecord(item(5, comment("00", ID_1))), name: "comment: a reply naming itself as its root" },
+    { error: "value", message: oneRecord(item(5, cat("01", AUTHOR_HEX, v(1), f64(Infinity), f64(0), "00"))), name: "comment: an anchor that is not finite" },
+    { error: "truncated", message: oneRecord(item(5, cat("01", AUTHOR_HEX, v(1), f64(1)))), name: "comment: payload cut inside the anchor" },
+    { error: "utf8", message: oneRecord(item(5, cat("01", AUTHOR_HEX, v(1), f64(1), f64(2), "01ff"))), name: "comment: text that is not UTF-8" },
+    { error: "value", message: stored(CONTENT, contentBody([[ID_1, item(5, comment("01"))]])), name: "content: a comment" },
     // Content
     { error: "truncated", message: stored(CONTENT, cat("")), name: "content: empty body" },
     { error: "truncated", message: stored(CONTENT, cat("02", ID_1, dot)), name: "content: count runs past the body" },

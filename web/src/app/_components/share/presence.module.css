@@ -1,0 +1,232 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* People on a board (spec/collaboration.md §6.1, §6.2). Render only: nothing here is a board item. */
+
+.stackButton {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.stack {
+  display: inline-flex;
+  align-items: center;
+}
+
+.stack > * + * {
+  margin-left: -6px;
+}
+
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.more {
+  composes: avatar;
+  background: var(--t-color-brand-navy);
+}
+
+.menu {
+  min-width: 240px;
+  padding: 6px;
+}
+
+.person {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+}
+
+.who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role {
+  opacity: 0.65;
+  font-size: 0.8rem;
+}
+
+.menuButton {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(51, 59, 97, 0.08);
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.menuButton:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.menuItem {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItem:hover {
+  background: rgba(51, 59, 97, 0.08);
+}
+
+.separator {
+  height: 1px;
+  margin: 6px 0;
+  background: var(--t-color-library-line);
+}
+
+/* ── On the board ── */
+
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.pill {
+  position: absolute;
+  top: 16px;
+  left: 12px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tipHover {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.tipDown {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.outline {
+  position: absolute;
+  border: 1.5px solid currentColor;
+}
+
+.typing {
+  position: absolute;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+}
+
+.label {
+  position: absolute;
+  bottom: 100%;
+  left: -2px;
+  margin-bottom: 2px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: currentColor;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.label > span {
+  color: #fff;
+}
+
+.cornerLabel {
+  position: absolute;
+  top: -1.5px;
+  left: -1.5px;
+  padding: 1px 6px;
+  border-radius: 0 0 6px 0;
+  background: currentColor;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cornerLabel > span {
+  color: #fff;
+}
+
+/* ── The overview (Where is everyone) ── */
+
+.overview {
+  position: fixed;
+  top: 72px;
+  right: 16px;
+  z-index: 40;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 6px 24px rgba(51, 59, 97, 0.25);
+  color: var(--t-color-brand-navy);
+  font-size: 0.8rem;
+}
+
+.overviewHead {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.map {
+  display: block;
+  border-radius: 6px;
+  background: rgba(51, 59, 97, 0.06);
+  cursor: crosshair;
+}

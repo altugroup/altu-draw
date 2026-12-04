@@ -156,11 +156,13 @@ check("held line snaps and keeps following the pointer",
   last.geometry.kind === "line" && Math.abs(last.geometry.to.x - 300) < 1 && Math.abs(last.geometry.to.y - 210) < 1,
   JSON.stringify(last.geometry));
 
-// ── Neon ──
-await page.keyboard.press("n");
+// ── Highlighter ──
+await page.keyboard.press("h");
 await mouseStroke([[600, 650], [700, 700]]);
 last = (await readBoard()).strokes.at(-1);
-check("N draws neon", last.brush === "neon");
+check("H draws with the highlighter in its own colour, size and opacity",
+  last.brush === "highlighter" && last.color === "#f5c542" && last.width === 16 && last.opacity === 0.5,
+  JSON.stringify({ brush: last.brush, color: last.color, opacity: last.opacity, width: last.width }));
 await page.keyboard.press("p");
 
 // ── Quick colour ──
@@ -297,6 +299,57 @@ await mouseStroke([[200, 200], [260, 240]]);
 check("draw after reload", (await strokeCount()) === savedCount + 1);
 await page.keyboard.press("Meta+z");
 check("first change after reload can be undone back to the loaded board", (await strokeCount()) === savedCount);
+
+// ── Hold at the stroke start: a straight line (spec §7) ──
+await page.keyboard.press("p");
+await page.mouse.move(300, 680);
+await page.mouse.down();
+await sleep(700);
+await page.mouse.move(400, 640, { steps: 4 });
+await page.mouse.move(500, 700, { steps: 4 });
+await page.mouse.up();
+last = (await readBoard()).strokes.at(-1);
+check("holding at the stroke start draws a straight line from the press point to the lift",
+  last.geometry.kind === "line" && Math.abs(last.geometry.to.x - last.geometry.from.x - 200) < 1 && Math.abs(last.geometry.to.y - last.geometry.from.y - 20) < 1,
+  JSON.stringify(last.geometry));
+await page.mouse.move(560, 700);
+await page.mouse.down();
+await sleep(700);
+await page.mouse.up();
+last = (await readBoard()).strokes.at(-1);
+check("a start hold that never moves away stays a dot",
+  last.geometry.kind === "freehand" && last.geometry.points.length === 1, JSON.stringify(last.geometry));
+
+// ── Per-brush colour, size and opacity (spec §9.4) ──
+const pressed = async (name) => (await page.getByRole("button", { name }).getAttribute("aria-pressed")) === "true";
+await page.getByRole("button", { name: "Use #2563eb" }).click();
+await page.keyboard.press("h");
+const highlighterColour = await pressed("Use #f5c542");
+await page.getByRole("button", { name: "Use #2e7d32" }).click();
+await page.keyboard.press("p");
+const penBack = await pressed("Use #2563eb");
+await page.keyboard.press("h");
+const highlighterBack = await pressed("Use #2e7d32");
+await page.keyboard.press("p");
+check("pen and highlighter keep their own colour", highlighterColour && penBack && highlighterBack,
+  JSON.stringify({ highlighterBack, highlighterColour, penBack }));
+
+// ── Highlighter ink is painted beneath pen ink (spec §13) ──
+await page.getByRole("button", { name: "Use #ffffff" }).click();
+await mouseStroke([[700, 740], [900, 740]]);
+await page.keyboard.press("h");
+await mouseStroke([[720, 740], [880, 740]]);
+await page.keyboard.press("p");
+await sleep(300);
+const blueUnderPen = await page.evaluate(() => {
+  const canvas = [...document.querySelectorAll("canvas")].find((c) => !c.hasAttribute("aria-hidden"));
+  const rect = canvas.getBoundingClientRect();
+  const scale = canvas.width / rect.width;
+  const data = canvas.getContext("2d").getImageData(Math.round((810 - rect.left) * scale), Math.round((740 - rect.top) * scale) - 2, 1, 4).data;
+  return Math.max(data[2], data[6], data[10], data[14]);
+});
+// White pen on top keeps blue near 200-255; the yellow highlighter (50%) on top brings it to about 130-160.
+check("a highlighter stroke drawn after a pen stroke is painted beneath it", blueUnderPen > 170, String(blueUnderPen));
 
 await page.screenshot({ path: "board.png" });
 check("no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));

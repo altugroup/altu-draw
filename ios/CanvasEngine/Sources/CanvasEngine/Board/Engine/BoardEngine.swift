@@ -15,8 +15,9 @@
 public struct SyncPort {
     /// A new history step (including undo and redo).
     public var commit: (Board) -> Void = { _ in }
-    /// This device's stroke in progress ended or was abandoned.
-    public var endLive: () -> Void = {}
+    /// This device's stroke in progress ended: stored (`true`) or dropped
+    /// (a palm, a cancelled touch, a tap that stores nothing; collaboration §4.3).
+    public var endLive: (_ committed: Bool) -> Void = { _ in }
     /// Content changed outside history: save soon.
     public var saveSoon: () -> Void = {}
     /// This device's stroke in progress changed.
@@ -75,6 +76,8 @@ public final class BoardEngine {
     /// group continues and nothing else was recorded in between.
     private var group: (dirty: Bool, key: String, version: Int?)?
     private var groupTimer: Int?
+    /// The box this device last typed in, and when (collaboration §6.2, the race).
+    private var typed: (at: Double, id: String)?
     /// Text boxes created or edited on this device (empty-box cleanup).
     private var localTexts: Set<String> = []
     private var liveSendTimer: Int?
@@ -92,9 +95,11 @@ public final class BoardEngine {
         history = History(initial)
         self.clock = clock
         self.createId = createId
+        ui.set { $0.grid = backgroundOf(initial).grid }
         preview = BrushPreview { [unowned self] in
             let state = self.ui.get()
-            return PreviewLook(brush: state.brush, color: state.color, opacity: state.opacity, size: state.size, zoom: self.cameraValue.zoom)
+            let color = shownInk(state.color, isLightColor(self.background.color))
+            return PreviewLook(brush: state.brush, color: color, opacity: state.opacity, size: state.size, zoom: self.cameraValue.zoom)
         }
     }
 
@@ -127,8 +132,12 @@ public final class BoardEngine {
 
     private func setLive(_ next: Board) {
         if next == live { return }
+        let repaintLive = next.background != live.background
         live = next
-        renderer.invalidate([.board, .front])
+        // The Grid tile shows the board's own setting (spec §14.4).
+        let grid = backgroundOf(next).grid
+        if ui.get().grid != grid { ui.set { $0.grid = grid } }
+        renderer.invalidate(repaintLive ? [.board, .front, .live] : [.board, .front])
         notify(boardListeners)
     }
 
@@ -190,6 +199,7 @@ public final class BoardEngine {
             group = (false, key, nil)
         }
         if next == live { return }
+        if key.hasPrefix("text:") { typed = (clock.now, String(key.dropFirst(5))) }
         group?.dirty = true
         setLive(next)
         sync.saveSoon()
@@ -246,12 +256,32 @@ public final class BoardEngine {
         group = nil
     }
 
+    /// Whether another device has written the item since this one did
+    /// (collaboration §5.2: its current record has another `p`). Set by the
+    /// store's hookup; undo and redo leave such items as the other device left them.
+    public var isForeign: (String) -> Bool = { _ in false }
+
+    /// Whether someone else is typing in a text box (collaboration §6.2,
+    /// from presence): the toast to show instead of opening it, or nil when
+    /// free. Set by the app on a shared board.
+    public var textLock: (String) -> String? = { _ in nil }
+
+    /// Someone else is typing in the box (collaboration §6.2): say so and
+    /// return true; it is not opened. Moving, resizing, recolouring and
+    /// deleting it stay allowed.
+    public func refuseLockedText(_ id: String) -> Bool {
+        guard let toast = textLock(id) else { return false }
+        showNotice(toast)
+        return true
+    }
+
+    /// Undo this device's last step on the live board (item-scoped, spec §12).
     public func undo() {
-        jump { self.history.undo() }
+        jump { self.history.undo(self.live, isForeign: self.isForeign) }
     }
 
     public func redo() {
-        jump { self.history.redo() }
+        jump { self.history.redo(self.live, isForeign: self.isForeign) }
     }
 
     private func jump(_ step: () -> Board?) {
@@ -289,11 +319,39 @@ public final class BoardEngine {
     }
 
     /// A change from outside this device's own edits (another device, spec
-    /// §12): applied to the live board and folded into every history step,
-    /// and items it removed are no longer active.
+    /// §12): applied to the live board and folded into history
+    /// (collaboration §5.3: the items it touched leave every undo step, and
+    /// steps left empty go), and items it removed are no longer active.
+    /// `apply` is called with `current` true for every board.
     public func applyRemote(_ apply: (Board, Bool) -> Board) {
-        setLive(apply(live, true))
-        history.rebase(apply)
+        var next = apply(live, true)
+        // Two people typing in one box (collaboration §6.2): while this person
+        // keeps typing (within the last second), the open editor keeps their
+        // text over a remote record that won, and it is written again on the
+        // next turn. Moves, resizes and colours from the remote stay.
+        let editing = ui.get().editingTextId
+        var keep = false
+        if let editing, let mine = live.texts.first(where: { $0.id == editing }),
+           var theirs = next.texts.first(where: { $0.id == editing }), theirs.text != mine.text,
+           let typed, typed.id == editing, clock.now - typed.at < IDLE_COMMIT_MS {
+            theirs.text = mine.text
+            next = replaceText(next, theirs)
+            keep = true
+        }
+        history.fold({ apply($0, true) }, live: next)
+        setLive(next)
+        if keep, let editing {
+            let key = "text:\(editing)"
+            if group?.key != key { group = (false, key, nil) }
+            group?.dirty = true
+            // Not from inside the store's merge: on the next turn.
+            _ = clock.setTimeout(0) { [weak self] in
+                guard let self, self.group?.dirty == true else { return }
+                self.sync.saveSoon()
+                self.sendGroupLive()
+            }
+        }
+        syncHistoryFlags()
         let state = ui.get()
         var ids = Set<String>()
         for item in live.strokes { ids.insert(item.id) }
@@ -450,10 +508,22 @@ public final class BoardEngine {
     // ── Toolbar settings ───────────────────────────────────────────────
 
     public func setTool(_ tool: ToolMode) {
+        setToolAndBrush(nil, tool)
+    }
+
+    /// Picking a brush also switches to Draw.
+    public func setBrush(_ brush: BrushChoice) {
+        setToolAndBrush(brush, .draw)
+    }
+
+    /// One tool and/or brush change. It may switch the colour/size/opacity
+    /// slot (spec §9.4), which saves the old slot's values and loads the new.
+    private func setToolAndBrush(_ brush: BrushChoice?, _ tool: ToolMode) {
+        let patch = switchStyleSlot(ui.get(), brush: brush, tool: tool)
         // Draw deactivates the active text box or image.
         if tool == .draw { setEditingText(nil) }
         ui.set {
-            $0.tool = tool
+            patch.apply(&$0)
             // Any tool but Select clears the selection and any marquee.
             if tool != .select {
                 $0.selection = []
@@ -462,12 +532,6 @@ public final class BoardEngine {
             if tool == .draw { $0.activeImageId = nil }
         }
         preview.hide(true)
-    }
-
-    /// Picking a brush also switches to Draw.
-    public func setBrush(_ brush: BrushChoice) {
-        ui.set { $0.brush = brush }
-        setTool(.draw)
     }
 
     /// Picking a shape also switches to Draw.
@@ -506,9 +570,39 @@ public final class BoardEngine {
         preview.update()
     }
 
+    /// The board's background and paper (spec §13).
+    public var background: BoardBackground { backgroundOf(live) }
+
+    /// Change the background. It belongs to the board (saved and synced) but
+    /// is not an undo step: every step of the history takes it, so undo and
+    /// redo never change it. Refused on a read-only board.
+    @discardableResult
+    public func setBackground(_ background: BoardBackground) -> Bool {
+        if readOnly { return false }
+        if sameBackground(background, self.background) { return false }
+        endGroup()
+        let atStep = history.current == live
+        history.rebase { board, _ in
+            var next = board
+            next.background = background
+            return next
+        }
+        if atStep {
+            setLive(history.current)
+        } else {
+            var next = live
+            next.background = background
+            setLive(next)
+        }
+        sync.commit(live)
+        return true
+    }
+
+    /// The Grid tile: the pattern on or off (Blank), kept with the board.
     public func toggleGrid() {
-        ui.set { $0.grid.toggle() }
-        renderer.invalidate([.board])
+        var next = background
+        next.grid.toggle()
+        setBackground(next)
     }
 
     public func toggleLatex() {
@@ -543,6 +637,7 @@ public final class BoardEngine {
     public func setEditingText(_ id: String?) {
         if id != nil && readOnly { return }
         if ui.get().editingTextId == id { return }
+        if let id, refuseLockedText(id) { return }
         endGroup()
         if let id { localTexts.insert(id) }
         ui.set { $0.editingTextId = id }

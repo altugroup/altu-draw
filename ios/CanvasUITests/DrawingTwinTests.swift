@@ -125,14 +125,90 @@ final class DrawingTwinTests: BoardTestCase {
         XCTAssertEqual(field("lastKind"), "line")
     }
 
-    func test_run_020_neonKeyDrawsNeon() {
+    func test_run_020_highlighterKeyDrawsInItsOwnColourSizeAndOpacity() {
         launch()
-        key("n")
-        waitFor("N picks neon") { self.field("brush") == "neon" }
-        XCTAssertEqual(element("tool-neon").value as? String, "on")
+        key("h")
+        waitFor("H picks the highlighter") { self.field("brush") == "highlighter" }
+        XCTAssertEqual(element("tool-highlighter").value as? String, "on")
         drag((300, 400), (520, 470))
         waitFor("the stroke") { self.int("strokes") == 1 }
-        XCTAssertEqual(field("lastBrush"), "neon")
+        XCTAssertEqual(field("lastBrush"), "highlighter")
+        XCTAssertEqual(field("lastColor"), "#f5c542", "run-020: the highlighter's own colour")
+        XCTAssertEqual(field("lastWidth"), "16", "run-020: its own size")
+        XCTAssertEqual(field("lastOpacity"), "0.5", "run-020: its own opacity")
+    }
+
+    func test_run_047_run_048_aHoldAtTheStrokeStartDrawsALine() {
+        // As the web check: the pointer rests at the press point past the
+        // hold time, then moves; and a hold that never moves away.
+        let line = "down 1 mouse 300 680;wait 700;move 1 mouse 350 660;move 1 mouse 400 640;move 1 mouse 450 670;move 1 mouse 500 700;"
+            + "up 1 mouse 500 700"
+        let dot = "down 1 mouse 560 700;wait 700;up 1 mouse 560 700"
+        launch(scripts: ["line": line, "dot": dot])
+
+        run("line")
+        waitFor("run-047: the stroke") { self.int("strokes") == 1 }
+        XCTAssertEqual(field("lastKind"), "line", "run-047: a hold at the start makes a straight line")
+        let box = lastBounds
+        XCTAssertEqual(box.count, 4)
+        XCTAssertEqual(box[0], 300, accuracy: 1, "run-047: from the press point")
+        XCTAssertEqual(box[1], 680, accuracy: 1, "run-047: from the press point")
+        XCTAssertEqual(box[2], 500, accuracy: 1, "run-047: to the lift")
+        XCTAssertEqual(box[3], 700, accuracy: 1, "run-047: to the lift")
+
+        run("dot")
+        waitFor("run-048: the stroke") { self.int("strokes") == 2 }
+        XCTAssertEqual(field("lastKind"), "freehand", "run-048: a start hold that never moves away stays a dot")
+        XCTAssertEqual(int("lastPoints"), 1, "run-048")
+    }
+
+    func test_run_047_aHeldFingerAtTheStartDrawsALine() {
+        // The same through a real touch: rest at the press point, then drag.
+        launch()
+        at(300, 300).press(forDuration: 0.9, thenDragTo: at(600, 360), withVelocity: 600, thenHoldForDuration: 0)
+        waitFor("the stroke") { self.int("strokes") == 1 }
+        XCTAssertEqual(field("lastKind"), "line")
+        let box = lastBounds
+        XCTAssertEqual(box[0], 300, accuracy: 2, "from the press point")
+        XCTAssertEqual(box[1], 300, accuracy: 2, "from the press point")
+    }
+
+    func test_run_049_penAndHighlighterKeepTheirOwnColour() {
+        launch()
+        element("swatch-#2563eb").tap()
+        waitFor("the pen's colour") { self.field("color") == "#2563eb" }
+        key("h")
+        waitFor("the highlighter") { self.field("brush") == "highlighter" }
+        XCTAssertEqual(field("color"), "#f5c542", "run-049: the highlighter starts with its own colour")
+        XCTAssertEqual(element("swatch-#f5c542").value as? String, "on", "run-049")
+        element("swatch-#2e7d32").tap()
+        waitFor("the highlighter's colour") { self.field("color") == "#2e7d32" }
+        key("p")
+        waitFor("run-049: the pen gets its colour back") { self.field("brush") == "pen" && self.field("color") == "#2563eb" }
+        XCTAssertEqual(element("swatch-#2563eb").value as? String, "on", "run-049")
+        key("h")
+        waitFor("run-049: the highlighter gets its colour back") { self.field("brush") == "highlighter" && self.field("color") == "#2e7d32" }
+        XCTAssertEqual(element("swatch-#2e7d32").value as? String, "on", "run-049")
+    }
+
+    func test_run_050_aHighlighterStrokeIsPaintedBeneathThePen() {
+        launch()
+        // A white pen line, then the yellow highlighter (50%) across it.
+        drag((700, 740), (900, 740))
+        waitFor("the pen stroke") { self.int("strokes") == 1 }
+        key("h")
+        waitFor("the highlighter") { self.field("brush") == "highlighter" }
+        drag((720, 740), (880, 740))
+        waitFor("the highlighter stroke") { self.int("strokes") == 2 }
+        XCTAssertEqual(field("lastBrush"), "highlighter")
+        key("p")
+        settle(0.8)
+        // White pen on top keeps blue near 255; the highlighter on top
+        // brings it to about 160. The line is 1.5 points: take the most
+        // blue across it (the camera is at the start, so board = screen).
+        XCTAssertEqual(field("x"), "0.0")
+        let blue = stride(from: -1.5, through: 1.5, by: 0.5).map { pixel(810, 740 + $0).last ?? 0 }.max() ?? 0
+        XCTAssertGreaterThan(blue, 200, "run-050: the pen is painted over the highlighter (blue \(blue))")
     }
 
     func test_run_021_aQuickColourAppliesToNewStrokes() {

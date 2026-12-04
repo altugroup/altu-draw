@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"to an empty row","fn":"quickColours.addCustomColour","input":{"colour":"#123456","custom":[]},"expected":["#123456"]},
+    {"name":"at the end","fn":"quickColours.addCustomColour","input":{"colour":"#123456","custom":["#abcdef"]},"expected":["#abcdef","#123456"]},
+    {"name":"already there (other case): unchanged","fn":"quickColours.addCustomColour","input":{"colour":"#ABCDEF","custom":["#abcdef"]},"expected":["#abcdef"]},
+    {"name":"a full row (16): refused","fn":"quickColours.addCustomColour","input":{"colour":"#123456","custom":["#000000","#000001","#000002","#000003","#000004","#000005","#000006","#000007","#000008","#000009","#00000a","#00000b","#00000c","#00000d","#00000e","#00000f"]},"expected":["#000000","#000001","#000002","#000003","#000004","#000005","#000006","#000007","#000008","#000009","#00000a","#00000b","#00000c","#00000d","#00000e","#00000f"]},
+    {"name":"fifteen: the sixteenth fits","fn":"quickColours.addCustomColour","input":{"colour":"#123456","custom":["#000000","#000001","#000002","#000003","#000004","#000005","#000006","#000007","#000008","#000009","#00000a","#00000b","#00000c","#00000d","#00000e"]},"expected":["#000000","#000001","#000002","#000003","#000004","#000005","#000006","#000007","#000008","#000009","#00000a","#00000b","#00000c","#00000d","#00000e","#123456"]},
+    {"name":"not a colour: refused","fn":"quickColours.addCustomColour","input":{"colour":"#12345","custom":[]},"expected":[]}
+  ]
+}

@@ -9,7 +9,7 @@ public enum ToolMode: String, Equatable, Sendable, CaseIterable {
 
 /// The Draw tool's brush choice; the eraser is a brush you pick, not ink.
 public enum BrushChoice: String, Equatable, Sendable, CaseIterable {
-    case pen, neon, eraser
+    case pen, highlighter, eraser
 }
 
 public enum ShapeChoice: String, Equatable, Sendable, CaseIterable {
@@ -23,6 +23,10 @@ public let PALETTE = Tokens.Ink.palette
 public let SIZE = Tokens.Ink.size
 public let OPACITY = Tokens.Ink.opacity
 public let DEFAULT_COLOUR = Tokens.Ink.defaultColour
+/// The highlighter slot's starting colour, size and opacity (spec §9.4).
+public let HIGHLIGHTER_STYLE = InkStyle(
+    color: Tokens.Ink.Highlighter.colour, opacity: Tokens.Ink.Highlighter.opacity, size: Tokens.Ink.Highlighter.size
+)
 
 public func clampSize(_ size: Double) -> Double { jsMin(SIZE.max, jsMax(SIZE.min, size)) }
 public func clampOpacity(_ opacity: Double) -> Double { jsMin(OPACITY.max, jsMax(OPACITY.min, opacity)) }

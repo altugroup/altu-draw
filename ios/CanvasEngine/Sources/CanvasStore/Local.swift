@@ -12,6 +12,10 @@ import GRDB
 /// `MemoryDb`.
 public enum StoreName: String, CaseIterable, Sendable {
     case meta, nodes, boards, outbox, stickers, files
+    /// Rows of other owners' shared trees (collaboration §2.14), apart from
+    /// the account's own `nodes`. Added with sharing: `SqliteDb` creates a
+    /// missing table when it opens a database made before it.
+    case shared
 }
 
 /// One entry of an atomic write; `value: nil` deletes the key.
@@ -162,6 +166,8 @@ public final class MemoryDb: LocalDb, @unchecked Sendable {
 /// (Application Support/Accounts/<user id>), and `destroy` removes all of it.
 public final class SqliteDb: LocalDb, @unchecked Sendable {
     public static let fileName = "altu-draw.sqlite"
+    /// 1: the six stores of the first release; 2: `shared` (issue #11).
+    public static let schemaVersion = 2
 
     private let folder: URL
     private var queue: DatabaseQueue?
@@ -173,10 +179,16 @@ public final class SqliteDb: LocalDb, @unchecked Sendable {
         var configuration = Configuration()
         configuration.label = "se.altu.draw.account"
         let queue = try DatabaseQueue(path: folder.appendingPathComponent(SqliteDb.fileName).path, configuration: configuration)
+        // The schema is one key → value table per store. Creating each one
+        // "if not exists" is the whole migration: a database from an older
+        // version gains the tables of stores added since (`shared`, schema 2)
+        // and keeps everything it had. `user_version` records the schema.
         try queue.write { db in
             for store in StoreName.allCases {
                 try db.execute(sql: "CREATE TABLE IF NOT EXISTS \(store.rawValue) (key TEXT PRIMARY KEY NOT NULL, value BLOB NOT NULL) WITHOUT ROWID")
             }
+            let version = try Int.fetchOne(db, sql: "PRAGMA user_version") ?? 0
+            if version < SqliteDb.schemaVersion { try db.execute(sql: "PRAGMA user_version = \(SqliteDb.schemaVersion)") }
         }
         self.queue = queue
     }

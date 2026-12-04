@@ -1,0 +1,10 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"never opened","fn":"share.shareMarks","input":{"openedAt":null,"setAside":false,"state":"ok"},"expected":["new"]},
+    {"name":"opened, nothing to say","fn":"share.shareMarks","input":{"openedAt":"2026-12-01T10:00:00Z","setAside":false,"state":"ok"},"expected":[]},
+    {"name":"all three, in order","fn":"share.shareMarks","input":{"openedAt":null,"setAside":true,"state":"paused"},"expected":["new","paused","notSaved"]},
+    {"name":"paused with edits set aside","fn":"share.shareMarks","input":{"openedAt":"2026-12-01T10:00:00Z","setAside":true,"state":"paused"},"expected":["paused","notSaved"]}
+  ]
+}

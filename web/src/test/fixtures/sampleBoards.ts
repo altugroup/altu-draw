@@ -160,25 +160,37 @@ function penBasics(): FixtureBoard {
   return m.board;
 }
 
-function neon(): FixtureBoard {
+function highlighter(): FixtureBoard {
   const m = new Maker(102);
-  const colours = ["#d946ef", "#00a6a6", "#7ac943", "#ff8a4c", "#ffffff"];
-  colours.forEach((color, i) => {
-    m.curve(
-      [{ x: 80, y: 90 + i * 70 }, { x: 240, y: 50 + i * 70 }, { x: 420, y: 130 + i * 70 }, { x: 620, y: 80 + i * 70 }],
-      HOME,
-      { brush: "neon", color, width: 3 + i * 3 }
-    );
+  const marker = (color: string, opacity: number, width: number): Style => ({ brush: "highlighter", color, opacity, width });
+  // Handwriting first, then highlighter strokes over it: the board stores
+  // them later, yet they are painted beneath every pen stroke (spec §13).
+  m.handwriting({ left: 60, lineHeight: 40, lines: 5, top: 70, width: 460, xh: 10 }, HOME, { color: "#ffffff", width: 1.5 });
+  [
+    { color: "#f5c542", opacity: 0.5, width: 16, y: 72 },
+    { color: "#7ac943", opacity: 0.4, width: 22, y: 112 },
+    { color: "#d946ef", opacity: 0.35, width: 12, y: 152 },
+    { color: "#00a6a6", opacity: 0.6, width: 28, y: 192 },
+    { color: "#ff8a4c", opacity: 1, width: 8, y: 232 },
+  ].forEach(({ color, opacity, width, y }, i) => {
+    m.curve([{ x: 50, y }, { x: 220, y: y - 3 + i }, { x: 400 + i * 20, y: y + 2 }], HOME, marker(color, opacity, width));
   });
-  // Crossing glows at different opacities, and a neon dot.
-  m.curve([{ x: 120, y: 480 }, { x: 600, y: 620 }], HOME, { brush: "neon", color: "#2563eb", opacity: 0.6, width: 14 });
-  m.curve([{ x: 600, y: 470 }, { x: 130, y: 640 }], HOME, { brush: "neon", color: "#F7B5A6", opacity: 0.35, width: 22 });
-  m.ink([{ x: 700, y: 120 }], HOME, { brush: "neon", color: "#f5c542", width: 30 });
-  // Neon shapes, one with a fill.
-  m.shape("circle", { x: 760, y: 420 }, { x: 820, y: 460 }, HOME, { brush: "neon", color: "#66bfbf", width: 5 });
-  m.shape("square", { x: 700, y: 540 }, { x: 800, y: 620 }, HOME, { brush: "neon", color: "#7b2cbf", fill: "#333B61", width: 4 });
-  // A pen stroke over the glow, for the paint order.
-  m.curve([{ x: 60, y: 700 }, { x: 400, y: 670 }, { x: 860, y: 710 }], HOME, { color: "#ffffff", width: 2 });
+  // A page behind the ink, highlighted, with pen notes on it.
+  m.image(FILES.page1, { layer: "behind", order: 0, width: 240, x: 600, y: 60 });
+  m.curve([{ x: 610, y: 140 }, { x: 720, y: 138 }, { x: 830, y: 142 }], HOME, marker("#f5c542", 0.5, 16));
+  m.curve([{ x: 615, y: 220 }, { x: 700, y: 222 }, { x: 790, y: 219 }], HOME, marker("#F7B5A6", 0.45, 20));
+  m.handwriting({ left: 620, lineHeight: 30, lines: 2, top: 250, width: 200, xh: 8 }, HOME, { color: "#2563eb", width: 2 });
+  // Crossing highlighter strokes, and one that loops over itself (it must
+  // not darken where it crosses itself).
+  m.curve([{ x: 80, y: 420 }, { x: 520, y: 560 }], HOME, marker("#2563eb", 0.5, 18));
+  m.curve([{ x: 520, y: 410 }, { x: 90, y: 570 }], HOME, marker("#f5c542", 0.5, 24));
+  m.curve(circleOutline(300, 640, 40, 1.3), HOME, marker("#7ac943", 0.5, 14));
+  // A highlighter dot and highlighter shapes, one filled.
+  m.ink([{ x: 640, y: 420 }], HOME, marker("#f5c542", 0.5, 30));
+  m.shape("circle", { x: 760, y: 440 }, { x: 810, y: 470 }, HOME, marker("#66bfbf", 0.5, 10));
+  m.shape("square", { x: 640, y: 520 }, { x: 740, y: 620 }, HOME, { ...marker("#7b2cbf", 0.5, 12), fill: "#333B61" });
+  // A pen stroke drawn after all of them, still painted on top.
+  m.curve([{ x: 60, y: 700 }, { x: 400, y: 600 }, { x: 860, y: 520 }], HOME, { color: "#ffffff", width: 2 });
   return m.board;
 }
 
@@ -287,7 +299,7 @@ function customColours(): FixtureBoard {
     m.curve([{ x: 60, y: 60 + i * 40 }, { x: 260, y: 40 + i * 40 }, { x: 460, y: 70 + i * 40 }], HOME, { color, width: 6 });
   });
   m.shape("square", { x: 520, y: 60 }, { x: 680, y: 220 }, HOME, { color: "#c0ffee", fill: "#bada55", width: 3 });
-  m.shape("circle", { x: 600, y: 340 }, { x: 660, y: 380 }, HOME, { brush: "neon", color: "#Ff00fF", fill: "#10203040", width: 5 });
+  m.shape("circle", { x: 600, y: 340 }, { x: 660, y: 380 }, HOME, { brush: "highlighter", color: "#Ff00fF", fill: "#10203040", width: 5 });
   m.text({ color: "#8a2be2", fontSize: 28, height: 60, text: "Custom colour text", width: 300, x: 500, y: 460 });
   m.text({ color: "#2e7d32cc", fontSize: 20, height: 50, text: "…with alpha", width: 300, x: 500, y: 530 });
   return m.board;
@@ -305,7 +317,7 @@ function extremes(): FixtureBoard {
   m.shape("square", { x: 200, y: 200 }, { x: 500, y: 450 }, { x: 410.2, y: 300.4, zoom: 0.001 }, { color: "#7ac943", width: 400 });
   // Odd zooms that are not powers of two.
   curveAt({ x: 5.5, y: 7.25, zoom: 0.37 }, { color: "#d946ef", width: 4 });
-  curveAt({ x: -1234.56, y: 789.01, zoom: 37.5 }, { brush: "neon", color: "#2563eb", width: 1 });
+  curveAt({ x: -1234.56, y: 789.01, zoom: 37.5 }, { brush: "highlighter", color: "#2563eb", width: 1 });
   // Far from the origin, negative on both axes, at 100% and at 1024×.
   curveAt({ x: 3.2e9, y: 1.7e9, zoom: 1 }, { color: "#ffffff", width: 2 });
   curveAt({ x: 9.87654321e11, y: -1.23456789e11, zoom: 1024 }, { color: "#64748b", width: 1 });
@@ -382,7 +394,7 @@ function starSticker(): FixtureSticker {
     return { x: 70 + r * Math.cos(a), y: 70 + r * Math.sin(a) };
   });
   m.stroke({ kind: "polygon", points: star }, 1, { color: "#f5c542", fill: "#FFDE59", width: 3 });
-  m.shape("circle", { x: 70, y: 70 }, { x: 70, y: 138 }, HOME, { brush: "neon", color: "#ff8a4c", opacity: 0.8, width: 2 });
+  m.shape("circle", { x: 70, y: 70 }, { x: 70, y: 138 }, HOME, { brush: "highlighter", color: "#ff8a4c", opacity: 0.8, width: 2 });
   return { createdAt: 1796198400000, height: 140, id: "5d0e2f6c-9a41-4c7e-b3a8-0f6d2c1e9b47", number: 1, width: 140, ...content(m) };
 }
 
@@ -436,7 +448,7 @@ function mixedNotes(): FixtureBoard {
   );
   m.snapped(circleOutline(930, 220, 34), HOME, { color: "#7ac943", width: 2 });
   m.shape("square", { x: 700, y: 330 }, { x: 760, y: 390 }, HOME, { color: "#2563eb", fill: "#333B61", width: 1.5 });
-  m.curve([{ x: 64, y: 232 }, { x: 240, y: 228 }, { x: 420, y: 234 }], HOME, { brush: "neon", color: "#d946ef", opacity: 0.7, width: 6 });
+  m.curve([{ x: 64, y: 232 }, { x: 240, y: 228 }, { x: 420, y: 234 }], HOME, { brush: "highlighter", color: "#d946ef", opacity: 0.5, width: 16 });
   m.text({
     color: "#ffffff",
     fontSize: 22,
@@ -449,6 +461,34 @@ function mixedNotes(): FixtureBoard {
   m.image(FILES.page1, { layer: "behind", order: 0, width: 300, x: 660, y: 460 });
   m.image(FILES.diagram, { layer: "front", order: 0, width: 96, x: 900, y: 440 });
   m.handwriting({ left: 680, lineHeight: 30, lines: 4, top: 560, width: 250, xh: 8 }, HOME, { color: "#2563eb", width: 2 });
+  return m.board;
+}
+
+/**
+ * Lined cream paper with a margin (spec §13): notes in the default white ink
+ * and white text, both shown near-black on the light paper, with coloured
+ * ink, a fill and a highlighter beside them.
+ */
+function paperLined(): FixtureBoard {
+  const m = new Maker(114);
+  m.board.background = { color: "#f6f0e1", grid: true, lineOpacity: 0.16, major: true, margin: true, pattern: "lined", spacing: "medium" };
+  m.text({ color: "#ffffff", fontSize: 28, height: 44, text: "Notes on lined paper", width: 420, x: 120, y: 18 });
+  m.handwriting({ left: 120, lineHeight: 32, lines: 7, top: 96, width: 520, xh: 9 }, HOME, { color: "#ffffff", width: 1.5 });
+  m.curve([{ x: 124, y: 132 }, { x: 300, y: 128 }, { x: 460, y: 134 }], HOME, { brush: "highlighter", color: "#f5c542", opacity: 0.5, width: 16 });
+  m.shape("circle", { x: 600, y: 340 }, { x: 700, y: 440 }, HOME, { color: "#e4572e", fill: "#ffffff", width: 3 });
+  m.shape("square", { x: 560, y: 120 }, { x: 680, y: 240 }, HOME, { color: "#2563eb", width: 2 });
+  m.text({ color: "#2e7d32", fontSize: 20, height: 40, text: "$x^2 + y^2 = r^2$", width: 300, x: 120, y: 340 });
+  return m.board;
+}
+
+/** White isometric paper with strong lines and the default ink (spec §13). */
+function paperIsometric(): FixtureBoard {
+  const m = new Maker(115);
+  m.board.background = { color: "#ffffff", grid: true, lineOpacity: 0.16, major: true, margin: false, pattern: "isometric", spacing: "medium" };
+  m.shape("line", { x: 200, y: 400 }, { x: 200 + 4 * 34.64101615137754, y: 320 }, HOME, { width: 2 });
+  m.shape("triangle", { x: 420, y: 160 }, { x: 560, y: 280 }, HOME, { color: "#333B61", fill: "#F7B5A6", width: 2 });
+  m.curve([{ x: 80, y: 80 }, { x: 240, y: 60 }, { x: 360, y: 120 }], HOME, { width: 3 });
+  m.text({ color: "#ffffff", fontSize: 22, height: 40, text: "Isometric", width: 200, x: 560, y: 420 });
   return m.board;
 }
 
@@ -491,6 +531,7 @@ export function legacyBoard() {
     width: 1.5,
   }));
   const square = {
+    // The neon brush was removed before launch; the import reads it as pen.
     brush: "neon" as const,
     color: "#00a6a6",
     fill: "#FFDE59",
@@ -536,9 +577,11 @@ export function sampleBoards(): Record<string, FixtureBoard> {
     "eraser-undo": eraserUndo(),
     extremes: extremes(),
     "handwriting-page": handwritingPage(),
+    highlighter: highlighter(),
     "images-layers": imagesLayers(),
     "mixed-notes": mixedNotes(),
-    neon: neon(),
+    "paper-isometric": paperIsometric(),
+    "paper-lined": paperLined(),
     "pen-basics": penBasics(),
     shapes: shapes(),
     "stickers-placed": stickersPlaced([stickers.star, stickers["formula-card"]]),

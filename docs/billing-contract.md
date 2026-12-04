@@ -311,3 +311,47 @@ Conventions the routes share:
   `PT403` is taken back (the server's name is shown again).
 - Before creating or restoring, the client checks the limit as before
   (`usage.canvases` + new ≤ `max_canvases`); the server decides.
+
+## Sharing and lapse (issue #11; specified, not built)
+
+The behaviour and the SQL contract are in
+[spec/collaboration.md](../spec/collaboration.md) §2 and §3. Boards and
+folders (library nodes) can be shared; everything inside a shared folder is
+owned by the folder's owner. In short:
+
+- **Sharing needs the owner's Plus.** `sharing_active(owner)` =
+  `app_config.sharing_enabled and is_entitled(owner)`. It gates
+  `invite_to_node` and turning on link access (`PT402`
+  `plan_required_sharing`), `open_node_link` (`PT403` `sharing_paused`),
+  `redeem_invites` (invites of a paused owner stay pending) and members'
+  writes: patches (`append_patch` / `compact_board`) and library changes in
+  a shared tree (`PT403` `sharing_paused`). Viewers' writes are `PT403`
+  `board_view_only`.
+- **Guests join free.** Shared items are the owner's nodes, not the
+  guest's, so they are not counted in the guest's `usage.canvases` and never
+  frozen by the guest's `apply_plan_lock`. A guest's own plan never affects
+  items shared with them.
+- **Ownership stays single.** A board or folder an editor creates inside a
+  shared folder is owned by the folder's owner: it counts toward the
+  owner's canvases (`library_nodes_plan_limit` counts against
+  `new.owner_id`, also for an editor's insert), its images go to the
+  owner's Storage folder and count against the owner (`board_files_plan_limit`
+  checks `new.owner_id`, the board's owner), and it follows the owner's
+  lapse rule and Trash.
+- **The owner's Plus ends → sharing paused** for everything they share,
+  whole folder trees included: members keep read and export, cannot edit,
+  and are offered "Duplicate to my boards" (new canvases of their own,
+  counted toward their limit, `PT402` `plan_limit_canvases` past it). Links
+  admit nobody new and pending invites wait; nothing is revoked. The owner
+  follows the frozen-3 rule above unchanged. Subscribing again resumes
+  sharing with the same people, links and invites. `append_patch` and
+  `compact_board` run `apply_plan_lock` for the **board's owner** (not the
+  caller) before the row lock.
+- **Billing off:** `is_entitled` is true, so sharing is active whenever
+  `sharing_enabled` is on; nothing is paused.
+- A member's refused save is set aside like a read-only one (above) and
+  offered as "Save as copy" (collaboration.md §8.2).
+- **Server route (phase 1b):** `POST /api/boards/invite-email` (lead-owned,
+  Bearer, `{ invite_id }` only) sends the invitation email through Brevo
+  with the inviter's display name and the board URL, never a title or a
+  message (collaboration.md §1.7).

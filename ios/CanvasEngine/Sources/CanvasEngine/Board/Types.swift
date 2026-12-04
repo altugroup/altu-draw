@@ -19,10 +19,12 @@ public struct Point: Equatable, Hashable, Sendable {
     }
 }
 
-/// The stored ink brushes. The stroke eraser is a tool, never stored.
+/// The stored ink brushes. The stroke eraser is a tool, never stored. A
+/// highlighter stroke draws like a pen stroke but is painted beneath every pen
+/// stroke (spec §9.1, §13).
 public enum Brush: String, Equatable, Sendable, CaseIterable {
     case pen
-    case neon
+    case highlighter
 }
 
 public enum GeometryKind: String, Equatable, Sendable, CaseIterable {
@@ -199,13 +201,20 @@ public struct BoardContent: Equatable, Sendable {
 }
 
 public struct Board: Equatable, Sendable {
+    /// The background colour and paper (spec §13). nil: the default, black
+    /// with the square grid. Not an undo step; stored as one record.
+    public var background: BoardBackground?
     public var images: [BoardImage]
     /// In creation order: later strokes paint over earlier ones.
     public var strokes: [Stroke]
     public var texts: [TextBox]
     public var version: Int
 
-    public init(images: [BoardImage] = [], strokes: [Stroke] = [], texts: [TextBox] = [], version: Int = BOARD_VERSION) {
+    public init(
+        images: [BoardImage] = [], strokes: [Stroke] = [], texts: [TextBox] = [], version: Int = BOARD_VERSION,
+        background: BoardBackground? = nil
+    ) {
+        self.background = background
         self.images = images
         self.strokes = strokes
         self.texts = texts

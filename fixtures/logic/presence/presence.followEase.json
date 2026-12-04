@@ -1,0 +1,9 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "presence",
+  "cases": [
+    {"name":"linear over 500 ms","fn":"presence.followEase","input":{"duration":500,"from":{"x":0,"y":0,"zoom":1},"samples":[0,100,250,499,500,900],"start":0,"to":{"x":100,"y":-50,"zoom":0.5}},"expected":[{"x":0,"y":0,"zoom":1},{"x":20,"y":-10,"zoom":0.9},{"x":50,"y":-25,"zoom":0.75},{"x":99.8,"y":-49.9,"zoom":0.501},{"x":100,"y":-50,"zoom":0.5},{"x":100,"y":-50,"zoom":0.5}]},
+    {"name":"reduced motion: at once","fn":"presence.followEase","input":{"duration":0,"from":{"x":0,"y":0,"zoom":1},"samples":[0,1],"start":0,"to":{"x":10,"y":20,"zoom":2}},"expected":[{"x":10,"y":20,"zoom":2},{"x":10,"y":20,"zoom":2}]},
+    {"name":"before the start: where it was","fn":"presence.followEase","input":{"duration":500,"from":{"x":5,"y":5,"zoom":1},"samples":[900,1000,1250],"start":1000,"to":{"x":25,"y":5,"zoom":3}},"expected":[{"x":5,"y":5,"zoom":1},{"x":5,"y":5,"zoom":1},{"x":15,"y":5,"zoom":2}]}
+  ]
+}

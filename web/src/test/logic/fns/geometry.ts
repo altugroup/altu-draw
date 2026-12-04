@@ -192,6 +192,12 @@ export const GEOMETRY_FNS: FnSpec[] = [
       output: "boolean",
       run: (i: In) => hitTest.sweepTouchesStroke(i.stroke, i.a, i.b, i.radius),
     },
+    "hitTest.segmentToBoxDistance": {
+      input: { a: "Point", b: "Point", box: "{ height, width, x, y }" },
+      notes: "The inside of the box counts: 0 when the segment touches or enters it.",
+      output: "number",
+      run: (i: In) => hitTest.segmentToBoxDistance(i.box, i.a, i.b),
+    },
     "hitTest.isClickArtifact": {
       input: { stroke: "Stroke", zoomWhenDrawn: "number" },
       output: "boolean",
@@ -221,6 +227,12 @@ export const GEOMETRY_FNS: FnSpec[] = [
       notes: "The eraser removes whole strokes; nothing is split. Ids come back in board order.",
       output: "string[] (stroke ids)",
       run: (i: In) => eraser.strokesTouchedBy(i.strokes, i.a, i.b, i.radius),
+    },
+    "eraser.textsTouchedBy": {
+      input: { a: "Point", b: "Point", radius: "number (board units)", texts: "TextBox[]" },
+      notes: "Whole text boxes (LaTeX boxes too) whose rectangle is within reach. Ids come back in board order.",
+      output: "string[] (text box ids)",
+      run: (i: In) => eraser.textsTouchedBy(i.texts, i.a, i.b, i.radius),
     },
   }),
 

@@ -22,6 +22,7 @@ final class FakeRemote: Remote, @unchecked Sendable {
     var nodes: [String: NodeRow] = [:]
     var boards: [String: ServerBoard] = [:]
     var stickers: [String: StickerRow] = [:]
+    var preferences: PreferencesRow?
     var files: [String: Data] = [:]
     var boardFiles: [String: Set<String>] = [:]
     /// The free plan's limit; nil for none.
@@ -30,15 +31,17 @@ final class FakeRemote: Remote, @unchecked Sendable {
     /// The whole answer of `get_billing_state`, when a test sets one.
     var billing: BillingState?
     var calls: [String] = []
+    /// Members, links, invites and profiles (FakeSharing.swift).
+    let sharing = SharingState()
 
-    private func enter(_ name: String) throws {
+    func enter(_ name: String) throws {
         lock.lock()
         defer { lock.unlock() }
         if offline { throw RemoteError(.offline, "Failed to fetch") }
         calls.append(name)
     }
 
-    private func sync<T>(_ work: () throws -> T) rethrows -> T {
+    func sync<T>(_ work: () throws -> T) rethrows -> T {
         lock.lock()
         defer { lock.unlock() }
         return try work()
@@ -137,7 +140,7 @@ final class FakeRemote: Remote, @unchecked Sendable {
         return sync { stickers.values.sorted { $0.id < $1.id } }
     }
 
-    func recordBoardFile(_ boardId: String, _ hash: String, _ ext: String, _ byteSize: Int) async throws {
+    func recordBoardFile(_ boardId: String, _ hash: String, _ ext: String, _ byteSize: Int, owner: String?) async throws {
         try enter("recordBoardFile")
         sync { boardFiles[boardId, default: []].insert(hash) }
     }
@@ -176,6 +179,18 @@ final class FakeRemote: Remote, @unchecked Sendable {
         try enter("upsertSticker")
         sync { stickers[row.id] = row }
     }
+
+    func getPreferences() async throws -> PreferencesRow? {
+        try enter("getPreferences")
+        return sync { preferences }
+    }
+
+    func upsertPreferences(_ row: PreferencesRow) async throws {
+        try enter("upsertPreferences")
+        sync { preferences = row }
+    }
+
+    func serverPreferences() -> PreferencesRow? { sync { preferences } }
 
     // What the tests read.
 

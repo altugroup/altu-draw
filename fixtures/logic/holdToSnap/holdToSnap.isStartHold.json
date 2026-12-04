@@ -1,0 +1,17 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "holdToSnap",
+  "cases": [
+    {"name":"no points","fn":"holdToSnap.isStartHold","input":{"points":[],"zoom":1},"expected":false},
+    {"name":"one point (held still)","fn":"holdToSnap.isStartHold","input":{"points":[{"x":10,"y":10}],"zoom":1},"expected":true},
+    {"name":"jitter within 6 px","fn":"holdToSnap.isStartHold","input":{"points":[{"x":10,"y":10},{"x":12,"y":11},{"x":9,"y":7},{"x":14,"y":13},{"x":10.5,"y":10}],"zoom":1},"expected":true},
+    {"name":"exactly 6 px away counts","fn":"holdToSnap.isStartHold","input":{"points":[{"x":10,"y":10},{"x":16,"y":10}],"zoom":1},"expected":true},
+    {"name":"just over 6 px","fn":"holdToSnap.isStartHold","input":{"points":[{"x":10,"y":10},{"x":16.01,"y":10}],"zoom":1},"expected":false},
+    {"name":"moved away and returned","fn":"holdToSnap.isStartHold","input":{"points":[{"x":10,"y":10},{"x":30,"y":10},{"x":11,"y":10}],"zoom":1},"expected":false},
+    {"name":"a drawn stroke","fn":"holdToSnap.isStartHold","input":{"points":[{"x":0,"y":0},{"x":10,"y":4},{"x":25,"y":9},{"x":40,"y":15}],"zoom":1},"expected":false},
+    {"name":"zoom 4: 1.5 units is 6 px","fn":"holdToSnap.isStartHold","input":{"points":[{"x":0,"y":0},{"x":1.5,"y":0},{"x":-1,"y":1}],"zoom":4},"expected":true},
+    {"name":"zoom 4: 2 units is 8 px","fn":"holdToSnap.isStartHold","input":{"points":[{"x":0,"y":0},{"x":2,"y":0}],"zoom":4},"expected":false},
+    {"name":"zoom 0.25: 20 units is 5 px","fn":"holdToSnap.isStartHold","input":{"points":[{"x":0,"y":0},{"x":20,"y":0},{"x":0,"y":-20}],"zoom":0.25},"expected":true},
+    {"name":"zoom 0.25: 30 units is 7.5 px","fn":"holdToSnap.isStartHold","input":{"points":[{"x":0,"y":0},{"x":30,"y":0}],"zoom":0.25},"expected":false}
+  ]
+}

@@ -11,6 +11,8 @@
 #
 #   NEXT_PUBLIC_SUPABASE_URL        e.g. https://draw.example.com
 #   NEXT_PUBLIC_SUPABASE_ANON_KEY   the server's anon key
+#   NEXT_PUBLIC_AUTH_PROVIDERS      optional: apple,google — the "Sign in
+#                                   with …" buttons; empty = emailed code only
 #
 # Build arguments (compiled in, a rebuild changes them):
 #
@@ -52,7 +54,8 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_SOURCE_URL=${NEXT_PUBLIC_SOURCE_URL} \
     ALTU_HOSTED=${ALTU_HOSTED} \
     NEXT_PUBLIC_SUPABASE_URL=http://altu-runtime-supabase-url.invalid \
-    NEXT_PUBLIC_SUPABASE_ANON_KEY=altu-runtime-supabase-anon-key
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=altu-runtime-supabase-anon-key \
+    NEXT_PUBLIC_AUTH_PROVIDERS=altu-runtime-auth-providers
 RUN pnpm --filter altu-canvas run build
 
 # Lay the server out as it will run: /app is the workspace root, the server

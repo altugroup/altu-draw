@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"well formed","fn":"share.parseAudienceTopic","input":{"topic":"board:3f2e8b1c-0d4a-4e5f-9a6b-7c8d9e0f1a2b:7:audience"},"expected":{"boardId":"3f2e8b1c-0d4a-4e5f-9a6b-7c8d9e0f1a2b","epoch":7}},
+    {"name":"a main topic is not an audience topic","fn":"share.parseAudienceTopic","input":{"topic":"board:3f2e8b1c-0d4a-4e5f-9a6b-7c8d9e0f1a2b:7"},"expected":null},
+    {"name":"a leading zero in the epoch","fn":"share.parseAudienceTopic","input":{"topic":"board:3f2e8b1c-0d4a-4e5f-9a6b-7c8d9e0f1a2b:07:audience"},"expected":null},
+    {"name":"upper case","fn":"share.parseAudienceTopic","input":{"topic":"board:3F2E8B1C-0D4A-4E5F-9A6B-7C8D9E0F1A2B:7:audience"},"expected":null},
+    {"name":"another suffix","fn":"share.parseAudienceTopic","input":{"topic":"board:3f2e8b1c-0d4a-4e5f-9a6b-7c8d9e0f1a2b:7:audiences"},"expected":null},
+    {"name":"no epoch","fn":"share.parseAudienceTopic","input":{"topic":"board:3f2e8b1c-0d4a-4e5f-9a6b-7c8d9e0f1a2b:audience"},"expected":null}
+  ]
+}

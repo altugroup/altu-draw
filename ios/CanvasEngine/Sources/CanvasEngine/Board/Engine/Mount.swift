@@ -92,7 +92,7 @@ public final class BoardMount {
     public func pointerUp(_ event: PointerEvent) {
         guard mounted else { return }
         input.finish(event, .up(at: event.position))
-        surface.end(event)
+        surface.up(event)
     }
 
     public func pointerCancel(_ event: PointerEvent) {
@@ -117,6 +117,37 @@ public final class BoardMount {
     public func wheel(_ event: WheelEvent) {
         guard mounted else { return }
         surface.wheel(event)
+    }
+
+    // ── Pan momentum (spec §2.2.1) ─────────────────────────────────────
+
+    /// The system's Reduce Motion setting, asked when a finger lifts: no glide while it is on.
+    public var reduceMotion: () -> Bool {
+        get { surface.reduceMotion }
+        set { surface.reduceMotion = newValue }
+    }
+
+    /// A finger pan lifted while moving and the board glides on: call
+    /// `glideFrame(at:)` on every display frame until it returns false.
+    /// Without a handler the board never glides (the session vectors).
+    public var onGlide: (() -> Void)? {
+        get { surface.onGlide }
+        set { surface.onGlide = newValue }
+    }
+
+    public var isGliding: Bool { surface.isGliding }
+
+    /// Advance a glide to `ms` (the touches' `timestamp` × 1000 time base).
+    /// Returns whether it goes on.
+    @discardableResult
+    public func glideFrame(at ms: Double) -> Bool {
+        guard mounted else { return false }
+        return surface.glideFrame(ms)
+    }
+
+    /// Stop a glide now (a press the board does not see, a menu…).
+    public func stopGlide() {
+        surface.stopGlide()
     }
 
     // ── Keys ───────────────────────────────────────────────────────────
@@ -181,6 +212,7 @@ public final class BoardMount {
     public func unmount() {
         guard mounted else { return }
         mounted = false
+        surface.stopGlide()
         digits.reset()
         input.interrupt()
         engine.setInterruptHandler {}

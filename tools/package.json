@@ -15,11 +15,12 @@
     "fixtures:golden": "node src/fixtures/golden/render.ts",
     "fixtures:golden:check": "node src/fixtures/golden/render.ts --check",
     "fixtures:golden:diff": "node src/fixtures/golden/diff.ts",
-    "fixtures:golden:neon": "node src/fixtures/golden/neon-webkit.ts",
     "parity": "node src/fixtures/parity.ts",
     "parity:check": "node src/fixtures/parity.ts --check",
     "db:smoke": "node src/supabase-smoke.ts",
-    "purge": "node --experimental-transform-types --disable-warning=ExperimentalWarning --import ./src/fixtures/ts-hooks.ts src/purge.ts"
+    "purge": "node --experimental-transform-types --disable-warning=ExperimentalWarning --import ./src/fixtures/ts-hooks.ts src/purge.ts",
+    "notify-accounts": "node src/notify-accounts/cli.ts",
+    "test": "node --test src/notify-accounts/lib.test.ts"
   },
   "devDependencies": {
     "@types/node": "^24",

@@ -43,6 +43,8 @@ payload of a text box (kind 2):
   colour x y width height fontSize (5 × f64) byteLength utf8
 payload of an image (kind 3):
   layer format hash(32) pixelWidth pixelHeight x y width height order (5 × f64)
+payload of the background (kind 4, id 6261636b67726f75, at most one per board):
+  flags pattern colour spacing lineOpacity
 ```
 
 - Every integer is a varint; coordinates are zigzag varints of a stroke's
@@ -60,7 +62,7 @@ zoom), as IEEE-754 binary64 numbers ("doubles").
 
 ### 1.1 Items
 
-A board holds three kinds of item. They are the engine's items
+A board holds three kinds of item, plus an optional background and comments (below, and §6.5). They are the engine's items
 (`web/src/app/_lib/board/types.ts`, behaviour spec §16) with these fields:
 
 **Stroke**
@@ -68,7 +70,7 @@ A board holds three kinds of item. They are the engine's items
 | Field | Type | Notes |
 |---|---|---|
 | `id` | id | §3 |
-| `brush` | `pen` \| `neon` | |
+| `brush` | `pen` \| `highlighter` | §6.1 |
 | `color` | colour | §5.1 |
 | `fill` | colour, optional | fill of a closed stroke |
 | `opacity` | number | 0 … 1, stored in steps of 1/200 (§5.2) |
@@ -100,6 +102,16 @@ between its delimiters, behaviour spec §9.6).
 | `file.width`, `file.height` | integers 1 … 2^32 − 1 | pixel size of the file |
 
 The board never holds image bytes.
+
+**Background** (optional; behaviour spec §13): `color` (an opaque colour,
+§5.1), `pattern` (`square` \| `dot` \| `lined` \| `graph` \| `isometric`),
+`grid` (whether the pattern is shown; false is "Blank", and the pattern is
+kept for the Grid tile), `spacing` (`small` \| `medium` \| `large`),
+`lineOpacity` (0 … 1 in steps of 1/200, §5.2), `major` and `margin`
+(booleans). A board without one has the default: `#000000`, `square`,
+shown, `medium`, 0.08, major lines, no margin. It is a board setting, not
+content: there is at most one per board, it always has the fixed id
+`6261636b67726f75` (ASCII "backgrou"), and content (§8.2) never holds it.
 
 ### 1.2 Records
 
@@ -440,12 +452,12 @@ Brush sizes (1 … 600 in steps of 0.5) take 1–3 bytes; 1.5 → `60`.
 An item is written as
 
 ```
-kind     varint     1 stroke, 2 text box, 3 image; 0 is invalid; 4 … 2^32 − 1: §12
+kind     varint     1 stroke, 2 text box, 3 image, 4 background, 5 comment; 0 is invalid; 6 … 2^32 − 1: §12
 length   varint     number of payload bytes
 payload  bytes(length)
 ```
 
-A decoder parses the payload of kinds 1–3 as below. Bytes left in the
+A decoder parses the payload of kinds 1–5 as below. Bytes left in the
 payload after the last field are the item's **extra** bytes (§12). Running
 out of payload inside a field is an error (`truncated`).
 
@@ -453,13 +465,18 @@ out of payload inside a field is an error (`truncated`).
 
 | Field | Encoding | Notes |
 |---|---|---|
-| `flags` | u8 | bits 0–2: geometry kind (0 freehand, 1 line, 2 square, 3 circle, 4 triangle, 5 rightTriangle, 6 polygon; 7 invalid). Bit 3: brush (0 pen, 1 neon). Bit 4: has a fill. Bits 5–7 MUST be 0. |
+| `flags` | u8 | bits 0–2: geometry kind (0 freehand, 1 line, 2 square, 3 circle, 4 triangle, 5 rightTriangle, 6 polygon; 7 invalid). Bit 3: brush (0 pen, 1 highlighter). Bit 4: has a fill. Bits 5–7 MUST be 0. |
 | `color` | colour | §5.1 |
 | `fill` | colour | only when flag bit 4 is set |
 | `opacity` | u8 | §5.2 |
 | `width` | width | §5.3 |
 | `precision` | zigzag | −16 … 24 (§4.3) |
 | geometry | below | every coordinate quantized with `precision` |
+
+Brush bit 3 meant **neon** before launch (2026-12-03). The Neon brush was
+removed and the bit now means highlighter; the bytes are unchanged, so a
+stroke written as neon before launch reads as a highlighter stroke. No
+version change: there were no users.
 
 With `q(x) = quantize(x, precision)` and
 `size(x) = max(1, q(x))`:
@@ -500,6 +517,69 @@ With `q(x) = quantize(x, precision)` and
 | `file.hash` | bytes(32) | |
 | `file.width`, `file.height` | varint each | 1 … 2^32 − 1 |
 | `x`, `y`, `width`, `height`, `order` | f64 each, in this order | |
+
+### 6.4 Background (kind 4)
+
+Added on 2026-12-03 (issue #13), within version 1 as a new item kind
+(§12). The item's id MUST be `6261636b67726f75`; a kind-4 item with any
+other id is `value`.
+
+| Field | Encoding | Notes |
+|---|---|---|
+| `flags` | u8 | bit 0: `grid` (the pattern is shown). Bit 1: `major`. Bit 2: `margin`. Bits 3–7 MUST be 0. |
+| `pattern` | u8 | 0 square, 1 dot, 2 lined, 3 graph, 4 isometric; others invalid |
+| `color` | colour | §5.1; alpha MUST be 255 (a translucent colour is `value`) |
+| `spacing` | u8 | 0 small, 1 medium, 2 large; others invalid |
+| `lineOpacity` | u8 | §5.2 |
+
+The default background is the payload `03 00 ff000000ff 01 10`. The apps
+write no background record for a board that has never left the default, so
+such a board's bytes are the same as before backgrounds existed.
+
+Merging: the background is one record, last writer wins as a whole (§9.1);
+two devices changing different fields at once keep only the later change.
+The apps never delete it: a board state without one (an undo step from
+before it was set, a cleared board) writes the default back as a change. A
+tombstone for its id is still valid and means the default.
+
+### 6.5 Comment (kind 5)
+
+Added on 2026-12-04 (collaboration.md §7.6, issue #11), within version 1 as
+a new item kind (§12): a reader from before keeps comments as opaque items.
+Every comment of a thread is its own item: the root carries the pin's
+anchor, each reply names its root. The model:
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | id | §3 |
+| `anchor` | `{x, y}` or null | the pinned board point; set on a root, null on a reply |
+| `root` | id or null | the root's id on a reply; null on a root |
+| `author` | uuid (36 lower-case characters) or `""` | the writer's per-board author token (collaboration.md §7.6.2), never an account id; `""` for none |
+| `at` | integer 0 … 2^53 − 1 | ms since the Unix epoch, when it was first written |
+| `text` | string | plain text |
+| `edited` | boolean | the text was changed after posting |
+| `resolved` | boolean | the thread is resolved; always false on a reply |
+
+| Field | Encoding | Notes |
+|---|---|---|
+| `flags` | u8 | bit 0: root (an anchor follows; else a root id). Bit 1: `resolved` (MUST be 0 on a reply). Bit 2: `edited`. Bits 3–7 MUST be 0. |
+| `author` | bytes(16) | the token's 16 bytes in their written order; all zero for `""` |
+| `at` | varint | |
+| `x`, `y` | f64 each | root only; finite |
+| `root` | bytes(8) | reply only: the root's id |
+| `text` | varint byte length, UTF-8 (§2.4) | |
+
+Rules: a reply naming its own id as `root` is `value`. Whether the root
+exists, is live and is a root is not the codec's business (the apps hide
+such orphans). Comments are not content: content (§8.2) never holds one,
+like a background (decoding one is `value`, encoding one `model`).
+
+*Example:* a root by account `0b7c4f8e-0000-4000-8000-000000000001` at
+`at` = 1733312000123, anchored at (10, −2.5), text "hé", neither resolved
+nor edited, is the item `05 2b` (kind 5, 43 payload bytes) and the payload
+`01`, `0b7c4f8e000040008000000000000001`, `fb e0 c8 8b b9 32` (the varint
+of 1733312000123), `0000000000002440` (10), `00000000000004c0` (−2.5),
+`03 68 c3 a9` ("hé").
 
 ## 7. Messages
 
@@ -602,6 +682,8 @@ items      itemCount × ( id, kind, length, payload )
 Items are in the order given by the writer and keep it. The apps write a
 sticker as its strokes, then its text boxes, then its images, each list in
 the engine's order, which is their paint order. No id appears twice.
+Content never holds a background: decoding one is `value`, and encoding one
+is refused (`model`).
 
 ### 8.3 Worked examples
 
@@ -651,7 +733,7 @@ cb 01                       body length 203
   44 44 44 44 44 44 44 44   id
 ```
 
-A patch with one neon stroke, colour `#ff0066`, fill `#FFDE59`, opacity
+A patch with one highlighter stroke, colour `#ff0066`, fill `#FFDE59`, opacity
 0.5, width 12, precision 3, points (10.03, −4.96), (10.9, −4.1),
 (12.0625, −3.0625); created by `…a1` at clock 5, last written by `…b2` at
 clock 7:
@@ -662,7 +744,7 @@ clock 7:
 01
   11 11 11 11 11 11 11 11  05 00 02 01
   01 13
-    18                      freehand | neon | has a fill
+    18                      freehand | highlighter | has a fill
     ff ff 00 66 ff          RGBA
     02                      fill: palette 2
     64                      opacity 100/200
@@ -682,6 +764,12 @@ tie and goes up to −24.)
 
 This is how the apps use the format (docs/PLAN.md §5); the codec's
 `mergeRecords` / `mergeAll` implement it.
+
+Several accounts may now write one board (a shared board,
+[collaboration.md](collaboration.md)). Nothing here changes for that: every
+device, whichever account it belongs to, has its own device id `p`, and
+merging never looks at accounts. Who wrote a patch is recorded beside it
+(`board_patches.author_id`), not in the format.
 
 ### 9.1 Last writer wins, per item
 
@@ -759,7 +847,7 @@ of a message.
 | `inflate` | DEFLATE form: the stream is invalid, ends early, does not give exactly `bodyLength` bytes, or is followed by more bytes |
 | `checksum` | the uncompressed body does not have the CRC-32 in the header |
 | `utf8` | a text is not well-formed UTF-8 |
-| `value` | a field holds something the format does not allow: a varint over 2^53 − 1 or longer than 8 bytes, a reserved bit or enumeration value, an index outside the device table, a clock over 2^53 − 1, an id used twice, a non-finite float, a quantum or size out of range, a point count below the minimum, a non-positive width, an opacity over 200, a precision outside −16 … 24 |
+| `value` | a field holds something the format does not allow: a varint over 2^53 − 1 or longer than 8 bytes, a reserved bit or enumeration value, an index outside the device table, a clock over 2^53 − 1, an id used twice, a non-finite float, a quantum or size out of range, a point count below the minimum, a non-positive width, an opacity over 200, a precision outside −16 … 24, a background (kind 4) with another id, a translucent background colour, a background in content, a comment (kind 5) with a reserved flag bit, a resolved reply or a reply naming itself as its root, or a comment in content |
 | `canonical` | the message can be read but is not the canonical encoding: a varint not in shortest form, a list out of order, an unused or repeated device, a palette colour as RGBA, a compact width as a float, negative zero |
 
 ### 10.1 Order of checks
@@ -799,7 +887,13 @@ An encoder refuses a model it cannot write (the reference codec throws
 width that is not finite and > 0, a non-finite number in a text box or
 image, a clock that is not an integer 0 … 2^53 − 1 or `c < oc`, a freehand
 stroke with no points or a polygon with fewer than 3, an id used twice, an
-image without a 32-byte hash or with a pixel size outside 1 … 2^32 − 1.
+image without a 32-byte hash or with a pixel size outside 1 … 2^32 − 1, a
+background with another id, a translucent colour, an unknown pattern or
+spacing, or non-boolean flags, a background in content, a comment
+without a finite anchor on a root, with an anchor or `resolved` on a reply,
+naming itself as its root, with an author that is not a lower-case uuid or
+`""`, or with `at` outside 0 … 2^53 − 1, a comment in content, and an
+opaque item of kind 5 or lower.
 
 Stroke coordinates never make encoding fail: NaN becomes 0 and anything
 beyond the grid saturates (§4.1); opacity is clamped (§5.2); a precision
@@ -831,7 +925,8 @@ update and leave the board alone.
 Within version 1, the format can grow in two ways that an older reader
 handles without losing anything:
 
-1. **New item kinds** (kind ≥ 4). A reader that does not know a kind keeps
+1. **New item kinds** (kind ≥ 6; kind 4, the background, and kind 5,
+   comments, were added this way, §6.4, §6.5). A reader that does not know a kind keeps
    the item as an **opaque item**: its kind number and payload bytes, with
    its id and stamps. It does not draw it, but it merges it like any other
    record (§9.1), writes it back byte for byte in snapshots, and can delete
@@ -841,6 +936,10 @@ handles without losing anything:
    them back after the fields it knows. When it changes such an item it
    keeps the extra bytes as they were. (A new field must therefore still
    make sense after an older app has changed the fields before it.)
+
+A reader from before backgrounds keeps a background record as an opaque
+item and shows the default background; it writes the record back
+unchanged, so the newer app's choice is not lost.
 
 So the rule is **preserve, never refuse and never drop**: an older app keeps
 working on a board that a newer app has added to, and nothing the newer app
@@ -880,7 +979,7 @@ sample board.
 | File | Checks |
 |---|---|
 | `primitives.json` | varint, zigzag, quantization (ties, negatives, huge values, NaN), precision from zoom, opacity, width, colours, CRC-32, legacy ids, inferred precision |
-| `items.json` | every kind of item: model → `kind, length, payload` → model |
+| `items.json` | every kind of item, the background included: model → `kind, length, payload` → model |
 | `messages.json` | whole snapshots, patches and content; messages in DEFLATE form |
 | `merge.json` | snapshot + patches → merged snapshot (§9) |
 | `malformed.json` | whole messages with one defect each → the error |

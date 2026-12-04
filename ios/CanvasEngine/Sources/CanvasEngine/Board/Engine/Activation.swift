@@ -26,6 +26,8 @@ public func activateAt(_ engine: BoardEngine, _ point: Point, _ openStroke: Stro
     // Text boxes are hit at the size they are shown (rendered LaTeX).
     let shown = engine.hitBoard.texts
     if let box = shown.last(where: { !isBlankText($0) && pointInRect(point, x: $0.x, y: $0.y, width: $0.width, height: $0.height) }) {
+        // Someone else is typing in it (collaboration §6.2): the toast, and nothing else.
+        if engine.refuseLockedText(box.id) { return true }
         engine.commit(withoutStrokes(board, speckIds(candidates, x: box.x, y: box.y, width: box.width, height: box.height)))
         engine.setTool(.text)
         engine.ui.set { $0.activeImageId = nil }

@@ -1,0 +1,11 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "presence",
+  "cases": [
+    {"name":"fresh","fn":"presence.cursorShown","input":{"idleMs":1000,"inPresence":true,"lastAt":0,"now":300,"x":10},"expected":true},
+    {"name":"just before idle + 4 s","fn":"presence.cursorShown","input":{"idleMs":1000,"inPresence":true,"lastAt":0,"now":4999,"x":10},"expected":true},
+    {"name":"at idle + 4 s it is gone","fn":"presence.cursorShown","input":{"idleMs":1000,"inPresence":true,"lastAt":0,"now":5000,"x":10},"expected":false},
+    {"name":"off the board","fn":"presence.cursorShown","input":{"idleMs":1000,"inPresence":true,"lastAt":0,"now":100,"x":null},"expected":false},
+    {"name":"left presence","fn":"presence.cursorShown","input":{"idleMs":1000,"inPresence":false,"lastAt":0,"now":100,"x":10},"expected":false}
+  ]
+}

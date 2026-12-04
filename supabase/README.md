@@ -15,11 +15,13 @@ migrations/
   20261202000200_base64_rpc.sql         base64 variants of the board functions
   20261202000300_trash_keeps_files.sql  unused_board_files: trashed canvases and new files are protected
   20261202000400_billing.sql            billing tables, plan limits, Trash clock, purge and clean-up helpers
+  20261203184529_user_preferences.sql   user_preferences: the account's quick colours and My colours
 tests/
   access_rules.test.sql          pgTAP: 94 checks (pnpm db:test)
   billing.test.sql               pgTAP: 185 checks, billing and maintenance
   consents.test.sql              pgTAP: 19 checks, consent records after account deletion
   plan_lock.test.sql             pgTAP: 123 checks, read-only canvases on the free plan
+  user_preferences.test.sql      pgTAP: 20 checks, user_preferences access rules and checks
 ../tools/src/supabase-smoke.ts   the same rules through the HTTP API (pnpm db:smoke)
 ```
 
@@ -149,6 +151,27 @@ Clients: select, insert, delete own rows (no update). Index on
 | `created_at`, `updated_at` | timestamptz | |
 
 Clients: select, insert, update, delete own rows.
+
+### `user_preferences` — one row per account
+
+What follows the account to every device (rebuild-spec §9.3, §20): today
+the toolbar's quick colours and the palette's "My colours".
+
+| Column | Type | Notes |
+|---|---|---|
+| `user_id` | uuid PK, default `auth.uid()` | → `auth.users`, cascade (the row goes with the account) |
+| `quick_colours` | text[] | 1–8 colours, each `#` and six hex digits (check) |
+| `custom_colours` | text[], default `{}` | 0–16 colours, the same form (check) |
+| `updated_at` | timestamptz | set by a trigger on insert and on every update: the server's time, whatever a client sends |
+
+Clients: select, insert, update, delete their own row (policy `user_id =
+auth.uid()`). The apps keep a copy on the device, apply a change there at
+once and send the whole row through the outbox as an upsert
+(`POST /rest/v1/user_preferences?on_conflict=user_id`, `Prefer:
+resolution=merge-duplicates`), so the last row to reach the server wins.
+No row means the defaults (the six quick colours of spec/tokens.json, no
+custom colours); "Reset colours to defaults" writes them. A check
+violation answers `23514`.
 
 ## Functions
 

@@ -400,7 +400,9 @@ describe("a board from before the binary format (fixtures/legacy)", () => {
     const records: LiveRecord[] = [
       ...legacy.snapshot.strokes.map((stroke): LiveRecord => {
         const id = idFromLegacy(stroke.id);
-        return { d: { ...stroke, id }, id, k: "stroke", ...stamp(stroke.id) };
+        // The neon brush was removed before launch; the import reads it as pen (store/legacy.ts).
+        const brush = (stroke.brush as string) === "neon" ? "pen" : stroke.brush;
+        return { d: { ...stroke, brush, id }, id, k: "stroke", ...stamp(stroke.id) };
       }),
       ...legacy.snapshot.texts.map((text): LiveRecord => {
         const id = idFromLegacy(text.id);

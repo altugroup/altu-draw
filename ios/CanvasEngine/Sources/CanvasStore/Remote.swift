@@ -23,11 +23,16 @@ public struct NodeRow: Codable, Equatable, Sendable {
     public var parent_id: String?
     public var sort_order: Double
     public var updated_at: String
+    /// The account the node belongs to (collaboration §2.3): a row of
+    /// someone else's shared tree has theirs. Nil on rows stored before
+    /// sharing, which are always the account's own.
+    public var owner_id: String?
 
     public init(
         created_at: String, deleted: Bool, deleted_at: String? = nil, id: String, kind: NodeKind, name: String, parent_id: String?,
-        sort_order: Double, updated_at: String
+        sort_order: Double, updated_at: String, owner_id: String? = nil
     ) {
+        self.owner_id = owner_id
         self.created_at = created_at
         self.deleted = deleted
         self.deleted_at = deleted_at
@@ -99,6 +104,20 @@ public struct NodePatch: Codable, Equatable, Sendable {
         if let sort_order { next.sort_order = sort_order }
         if let parent_id { next.parent_id = parent_id }
         return next
+    }
+}
+
+/// The account's row of `user_preferences` (spec §9.3): sent whole, the
+/// server sets `updated_at`.
+public struct PreferencesRow: Codable, Equatable, Sendable {
+    public var custom_colours: [String]
+    public var quick_colours: [String]
+    public var updated_at: String?
+
+    public init(custom_colours: [String], quick_colours: [String], updated_at: String? = nil) {
+        self.custom_colours = custom_colours
+        self.quick_colours = quick_colours
+        self.updated_at = updated_at
     }
 }
 
@@ -263,13 +282,74 @@ public protocol Remote: AnyObject, Sendable {
     func insertNode(_ row: NodeRow) async throws
     func listNodes() async throws -> [NodeRow]
     func listStickers() async throws -> [StickerRow]
-    func recordBoardFile(_ boardId: String, _ hash: String, _ ext: String, _ byteSize: Int) async throws
+    /// `owner` is the board's owner (collaboration §2.12): the file is in their folder.
+    func recordBoardFile(_ boardId: String, _ hash: String, _ ext: String, _ byteSize: Int, owner: String?) async throws
     func removeFiles(_ paths: [String]) async throws
     func unusedBoardFiles(_ boardId: String, _ keep: [String]) async throws -> [UnusedFile]
     func updateNode(_ id: String, _ patch: NodePatch) async throws
     /// Add the file. One that is already there (409) is the same file.
     func uploadFile(_ path: String, _ bytes: Data, _ contentType: String) async throws
     func upsertSticker(_ row: StickerRow) async throws
+    /// The account's preferences row, or nil when it has none yet.
+    func getPreferences() async throws -> PreferencesRow?
+    /// Write the account's preferences row (insert or replace).
+    func upsertPreferences(_ row: PreferencesRow) async throws
+
+    // ── Sharing (spec/collaboration.md §2.8) ────────────────────────────
+    /// `app_config`'s sharing columns.
+    func sharingConfig() async throws -> SharingConfig
+    func boardAccess(_ boardId: String) async throws -> BoardAccess
+    /// Returns the invite's id.
+    func inviteToNode(_ node: String, _ email: String, _ role: ShareRole) async throws -> String
+    func cancelInvite(_ invite: String) async throws
+    func redeemInvites() async throws -> Int
+    func setLinkAccess(_ node: String, _ mode: String, _ role: ShareRole) async throws -> LinkSharing
+    func resetLink(_ node: String) async throws -> LinkSharing
+    func getSharing(_ node: String) async throws -> LinkSharing
+    func openNodeLink(_ node: String, _ key: String) async throws -> OpenedLink
+    func leaveNode(_ node: String) async throws
+    func setMemberRole(_ node: String, _ user: String, _ role: ShareRole) async throws
+    func removeMember(_ node: String, _ user: String) async throws
+    func markNodeOpened(_ node: String) async throws
+    /// `node_people`; for the owner with each pending invite's id filled in.
+    func nodePeople(_ node: String) async throws -> [SharePerson]
+    func shareSuggestions(_ prefix: String) async throws -> [(email: String, displayName: String?)]
+    func sharedWithMe() async throws -> [SharedEntry]
+    func ownedShareCounts() async throws -> [String: Int]
+    /// This account's author token on a board (collaboration §7.6.2); needs edit access.
+    func authorToken(_ boardId: String) async throws -> String
+    /// `comment_authors`: every author token on the board and whose it is.
+    func commentAuthors(_ boardId: String) async throws -> [CommentAuthorRow]
+    /// The account's own `profiles` row, or nil when it has none yet.
+    func getProfile() async throws -> Profile?
+    func saveProfile(_ profile: Profile) async throws
+}
+
+/// A server without sharing (an older fake): every sharing call is refused
+/// as `sharing_disabled`, and the flag reads as off.
+extension Remote {
+    private var unsupported: RemoteError { RemoteError(.rejected, "sharing_disabled", "PT403") }
+    public func sharingConfig() async throws -> SharingConfig { SharingConfig() }
+    public func boardAccess(_ boardId: String) async throws -> BoardAccess { throw unsupported }
+    public func inviteToNode(_ node: String, _ email: String, _ role: ShareRole) async throws -> String { throw unsupported }
+    public func cancelInvite(_ invite: String) async throws { throw unsupported }
+    public func redeemInvites() async throws -> Int { 0 }
+    public func setLinkAccess(_ node: String, _ mode: String, _ role: ShareRole) async throws -> LinkSharing { throw unsupported }
+    public func resetLink(_ node: String) async throws -> LinkSharing { throw unsupported }
+    public func getSharing(_ node: String) async throws -> LinkSharing { throw unsupported }
+    public func openNodeLink(_ node: String, _ key: String) async throws -> OpenedLink { throw unsupported }
+    public func leaveNode(_ node: String) async throws { throw unsupported }
+    public func setMemberRole(_ node: String, _ user: String, _ role: ShareRole) async throws { throw unsupported }
+    public func removeMember(_ node: String, _ user: String) async throws { throw unsupported }
+    public func markNodeOpened(_ node: String) async throws {}
+    public func nodePeople(_ node: String) async throws -> [SharePerson] { [] }
+    public func shareSuggestions(_ prefix: String) async throws -> [(email: String, displayName: String?)] { [] }
+    public func sharedWithMe() async throws -> [SharedEntry] { [] }
+    public func ownedShareCounts() async throws -> [String: Int] { [:] }
+    public func authorToken(_ boardId: String) async throws -> String { throw unsupported }
+    public func commentAuthors(_ boardId: String) async throws -> [CommentAuthorRow] { [] }
+    public func getProfile() async throws -> Profile? { nil }
+    public func saveProfile(_ profile: Profile) async throws { throw unsupported }
 }
 
 /// PostgREST answers at most this many rows per request (`max_rows`).

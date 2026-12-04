@@ -296,7 +296,7 @@ select throws_ok(
   format($$ update public.boards set read_only = false where id = %L $$, tests.c('lapse', 1)),
   '42501', null, 'a client cannot clear boards.read_only');
 select throws_ok(
-  format($$ insert into public.board_patches (board_id, seq, owner_id, patch_id, body) values (%L, 2, %L, gen_random_uuid(), '\x01') $$,
+  format($$ insert into public.board_patches (board_id, seq, author_id, patch_id, body) values (%L, 2, %L, gen_random_uuid(), '\x01') $$,
          tests.c('lapse', 1), tests.uid('lapse')),
   '42501', null, 'a client cannot insert a patch row directly');
 select throws_ok($$ delete from public.plan_locks $$, '42501', null, 'a client cannot delete its freeze');

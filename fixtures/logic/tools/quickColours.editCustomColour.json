@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"change the second","fn":"quickColours.editCustomColour","input":{"colour":"#ff0000","custom":["#111111","#222222","#333333"],"index":1},"expected":["#111111","#ff0000","#333333"]},
+    {"name":"to a colour the row has: the edited one goes","fn":"quickColours.editCustomColour","input":{"colour":"#333333","custom":["#111111","#222222","#333333"],"index":1},"expected":["#111111","#333333"]},
+    {"name":"to itself in another case","fn":"quickColours.editCustomColour","input":{"colour":"#AAAAAA","custom":["#aaaaaa"],"index":0},"expected":["#AAAAAA"]},
+    {"name":"to itself: unchanged","fn":"quickColours.editCustomColour","input":{"colour":"#aaaaaa","custom":["#aaaaaa"],"index":0},"expected":["#aaaaaa"]},
+    {"name":"out of range: unchanged","fn":"quickColours.editCustomColour","input":{"colour":"#ff0000","custom":["#111111"],"index":3},"expected":["#111111"]},
+    {"name":"not a colour: unchanged","fn":"quickColours.editCustomColour","input":{"colour":"nope","custom":["#111111"],"index":0},"expected":["#111111"]}
+  ]
+}

@@ -54,6 +54,14 @@ enum DebugSession {
                 if words.count > 1 { model.route = .board(words[1]) }
             case "home":
                 model.route = .home
+            case "shared":
+                // The Shared with me page, or a shared folder (collaboration §1.9).
+                model.route = .shared(folder: words.count > 1 ? words[1] : nil)
+            case "link":
+                // A board or folder link, as a universal link would open it (§1.4).
+                if words.count > 1, let url = URL(string: words[1]) { ShareModel.shared.open(url) }
+            case "shares":
+                Task { await model.account?.refreshShares() }
             case "lang":
                 if words.count > 1, let lang = Lang(rawValue: words[1]) { model.setLang(lang) }
             case "plan-notice":
@@ -117,6 +125,9 @@ enum DebugSession {
         case .board(let id):
             route = "board"
             routeId = id
+        case .shared(let folder):
+            route = "shared"
+            routeId = folder ?? ""
         }
         let library = model.account?.library
         let defaults = Bundle.main.bundleIdentifier.flatMap { UserDefaults.standard.persistentDomain(forName: $0) } ?? [:]
@@ -139,6 +150,20 @@ enum DebugSession {
             "lang": model.lang.rawValue,
             "failedCodes": model.account?.outbox.failedEntries().map { $0.code ?? "" } ?? [],
             "liveCanvases": library?.liveCanvases() ?? 0,
+            // Shared boards and folders (collaboration §1.9).
+            "sharing": [
+                "on": ShareModel.shared.on,
+                "entries": (model.account?.shared.entries ?? []).map {
+                    ["id": $0.nodeId, "kind": $0.kind.rawValue, "title": $0.title, "role": $0.role.rawValue, "state": $0.state, "new": $0.isNew]
+                },
+                "owned": model.account?.shared.ownedCounts ?? [:],
+                "sheet": ShareModel.shared.sheet?.id ?? "",
+                "problem": ShareModel.shared.problem.map { "\($0)" } ?? "",
+                "lost": ShareModel.shared.lost ?? "",
+                "profile": model.account?.profile?.displayName ?? "",
+                "live": model.account?.live.state.map { "\($0)" } ?? "",
+                "peers": model.account?.live.peerCount ?? 0,
+            ] as [String: Any],
             // The last export, while its file is still on the device.
             "export": ExportRunner.shared.file?.path ?? "",
             "exporting": ExportRunner.shared.progress != nil,
@@ -153,6 +178,15 @@ enum DebugSession {
             "putFile": model.account?.files.cached("039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81") != nil,
             "tmp": names(files.temporaryDirectory),
             "webBase": AppConfig.webBaseURL?.absoluteString ?? "",
+            // Sign in with Apple / Google (TestSocialProvider.swift).
+            "social": [
+                "authorize": DebugSocial.shared.lastAuthorizeURL, "hashedNonce": DebugSocial.shared.lastHashedNonce,
+                "nonceMatched": DebugSocial.shared.nonceMatched.map { $0 ? "yes" : "no" } ?? "",
+                "deleteBody": DebugSocial.shared.deleteBody ?? [:],
+                "deleteBodies": DebugSocial.shared.deleteBodies,
+                "providers": AppConfig.authProviders.map(\.rawValue),
+                "identities": (model.identities ?? []).map { ["provider": $0.provider, "email": $0.email] },
+            ] as [String: Any],
             // What the device keeps.
             "accounts": names(support.appendingPathComponent("Accounts")),
             "support": names(support),

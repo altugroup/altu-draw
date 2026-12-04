@@ -14,6 +14,9 @@ installed packages on 2026-12-02.
 | Hanken Grotesk (font) | web (via `next/font`), iOS (`ios/Canvas/Resources/Fonts/HankenGrotesk.ttf`) | SIL Open Font License 1.1 — full text in `ios/Canvas/Resources/Fonts/HankenGrotesk-OFL.txt` | https://github.com/marcologous/hanken-grotesk |
 | lucide icons 1.80.0 | web (`lucide-react`), iOS (`spec/icons/*.svg` → `Icons.xcassets`) | ISC (parts derived from Feather: MIT) | https://lucide.dev |
 | KaTeX 0.16.47 | web; iOS (in an offscreen web view; `katex.min.js`, `katex.min.css` and the fonts are copied into the app at build time from the same npm package by `ios/katex-sync.mjs`, not committed) | MIT. The bundled KaTeX fonts (`katex/dist/fonts`) are published by the KaTeX project under SIL OFL 1.1; the package's own `license` field and `LICENSE` file name only MIT | https://katex.org |
+| pix2text-mfr 1.5 (math formula recognition model: `encoder_model.onnx`, `decoder_model.onnx`, `tokenizer.json`, revision `1cef9f0`) | web and iOS ("Convert to math"; on the web served from `web/public/math`, fetched and checked by `web/math-model.mjs`; the iPad app downloads the same files on first use and checks their SHA-256; not committed) | MIT, © Breezedeus | https://huggingface.co/breezedeus/pix2text-mfr-1.5 |
+| ONNX Runtime Web (`onnxruntime-web` 1.31.1) | web; iOS (in an offscreen web view) — runs the math model in WebAssembly; `ort.wasm.min.mjs` and its `.wasm` are copied to `web/public/math/ort` by `web/math-model.mjs` and into the iPad app by `ios/math-sync.mjs`, from the same npm package, not committed | MIT, © Microsoft | https://onnxruntime.ai |
+| Compute Engine (`@cortex-js/compute-engine` 0.204.5), with what its published build includes: `complex.js` 2.4.3 (MIT, © Robert Eisele) and `@arnog/colors` 0.7.3 (MIT) | web ("Autocomplete": loaded on first use); iOS (the same code, bundled with `web/src/app/_lib/board/math/cas.ts` into `cas.js` by `ios/cas-sync.mjs` at build time and run in JavaScriptCore, not committed) | MIT, © 2019 CortexJS | https://cortexjs.io/compute-engine/ |
 | pdf.js (`pdfjs-dist` 5.4.296) | web | Apache-2.0, with bundled components under their own licences (see "Bundled inside pdf.js" below) | https://mozilla.github.io/pdf.js/ |
 | React, React DOM 19.3.1 | web | MIT | https://react.dev |
 | Next.js 16.4.6 | web | MIT | https://nextjs.org |
@@ -163,6 +166,7 @@ listed with it.
 | lucide-static 1.80.0 (source of the pinned SVGs) | ISC |
 | playwright-core 1.65.1 | Apache-2.0 |
 | vitest 5.1.2, vite 8.4.0 | MIT |
+| esbuild 0.28.2 (bundles the iPad's `cas.js`, `ios/cas-sync.mjs`) | MIT |
 | XcodeGen | MIT |
 | pgTAP | PostgreSQL License |
 
@@ -227,7 +231,7 @@ shipped next to the font file: `ios/Canvas/Resources/Fonts/HankenGrotesk-OFL.txt
 ### MIT and Apache-2.0 components
 
 The MIT and Apache-2.0 licence texts and the copyright notices of KaTeX,
-pdf.js, React, Next.js and the other packages are included in each package
+the Compute Engine (also copied beside the iPad's `cas.js` as `LICENSE`), pdf.js, React, Next.js and the other packages are included in each package
 under `node_modules/<package>/LICENSE` after `pnpm install`. GRDB.swift's is in
 its checkout (`ios/CanvasEngine/.build/checkouts/GRDB.swift/LICENSE`, or
 Xcode's `SourcePackages/checkouts`) after the package is resolved. A full,

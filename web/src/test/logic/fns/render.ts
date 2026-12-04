@@ -9,8 +9,8 @@ import {
   type ImageCache,
   type Viewport,
 } from "../../../app/_lib/board/render/scene";
-import type { FileRef } from "../../../app/_lib/board/types";
-import { drawFill, drawStroke } from "../../../app/_lib/board/render/strokes";
+import type { FileRef, Stroke } from "../../../app/_lib/board/types";
+import { drawFill, drawStroke, inkPaintOrder } from "../../../app/_lib/board/render/strokes";
 import { area, type FnSpec, type In } from "../harness";
 
 /**
@@ -182,12 +182,12 @@ export const RENDER_FNS: FnSpec[] = area("render", "_lib/board/render/scene.ts",
     input: {
       board: "Board (an image is named by its file hash here)",
       camera: "Camera",
-      grid: "boolean",
+      grid: "boolean: the view shows the board's pattern (the golden 'zoom' view does not)",
       notLoaded: "string[] (optional): file hashes of images that have not loaded yet and are skipped",
       viewport: "{ dpr, height, width }",
     },
     notes:
-      "The board canvas: clear, black background, grid, behind-ink images, fills (largest area first, stable), then ink in order; strokes whose ink bounds miss the view are skipped. " +
+      "The board canvas: clear, the board's background colour (default black), its pattern when both the view and the board show it, behind-ink images, fills (largest area first, stable), then highlighter strokes in order, then pen strokes in order; strokes whose ink bounds miss the view are skipped. On light paper, default white ink and fills are shown as the light-paper ink colour. " +
       "See fixtures/logic/README.md § Draw lists for the entry format.",
     output: OPS,
     run: (i: In) => {
@@ -203,12 +203,12 @@ export const RENDER_FNS: FnSpec[] = area("render", "_lib/board/render/scene.ts",
     },
   },
   "scene.paintStrokeOverlay": {
-    input: { camera: "Camera", strokes: "Stroke[]", viewport: "{ dpr, height, width }" },
-    notes: "The live-stroke overlay: clear, then every stroke (no culling).",
+    input: { camera: "Camera", light: "boolean (optional): the board's background is light", strokes: "Stroke[]", viewport: "{ dpr, height, width }" },
+    notes: "The live-stroke overlay: clear, then every stroke (no culling). On light paper, default white ink is shown as the light-paper ink colour.",
     output: OPS,
     run: (i: In) => {
       const ctx = context(i.viewport);
-      paintStrokeOverlay(as2d(ctx), i.strokes, i.camera, i.viewport);
+      paintStrokeOverlay(as2d(ctx), i.strokes, i.camera, i.viewport, i.light ?? false);
       return ctx.ops;
     },
   },
@@ -225,13 +225,20 @@ export const RENDER_FNS: FnSpec[] = area("render", "_lib/board/render/scene.ts",
     file: "_lib/board/render/strokes.ts",
     input: { scale: "{ dpr, zoom }", stroke: "Stroke" },
     notes:
-      "The context transform is left at identity here; in the app it maps board units to device pixels. Pen: one pass. Neon: aura, three tube passes, white core, each with its shadow blur in device px.",
+      "The context transform is left at identity here; in the app it maps board units to device pixels. Pen and highlighter: the same single pass at the stroke opacity (they differ only in paint order, strokes.inkPaintOrder).",
     output: OPS,
     run: (i: In) => {
       const ctx = context();
       drawStroke(as2d(ctx), i.stroke, i.scale);
       return ctx.ops;
     },
+  },
+  "strokes.inkPaintOrder": {
+    file: "_lib/board/render/strokes.ts",
+    input: { strokes: "Stroke[]" },
+    notes: "The order the board layer, thumbnails and exports paint ink in (spec §13): highlighter strokes, then pen strokes, each in creation order. Returned as stroke ids.",
+    output: "string[] (stroke ids)",
+    run: (i: In) => inkPaintOrder(i.strokes as Stroke[]).map((stroke) => stroke.id),
   },
   "strokes.drawFill": {
     file: "_lib/board/render/strokes.ts",
@@ -245,12 +252,13 @@ export const RENDER_FNS: FnSpec[] = area("render", "_lib/board/render/scene.ts",
   },
   "grid.drawGrid": {
     file: "_lib/board/render/grid.ts",
-    input: { camera: "Camera", height: "number (CSS px)", width: "number (CSS px)" },
-    notes: "One stroke per visible grid level; line positions are snapped to half pixels with Math.round(v - 0.5) + 0.5.",
+    input: { background: "BoardBackground (optional; absent: the default)", camera: "Camera", height: "number (CSS px)", width: "number (CSS px)" },
+    notes:
+      "The board's pattern (spec §13): one stroke (dots: one fill) per visible level, then lined paper's margin. Horizontal and vertical lines are snapped to half pixels with Math.round(v - 0.5) + 0.5; isometric diagonals are not.",
     output: OPS,
     run: (i: In) => {
       const ctx = context();
-      drawGrid(as2d(ctx), i.camera, i.width, i.height);
+      drawGrid(as2d(ctx), i.camera, i.width, i.height, i.background);
       return ctx.ops;
     },
   },

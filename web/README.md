@@ -6,7 +6,7 @@
 An infinite whiteboard for the iPad with Apple Pencil (mouse, trackpad and
 finger touch work too). You sign in with a code sent to your email; the library of folders and
 canvases is saved to your account on Supabase and opens on every device you
-sign in on. Each device keeps a copy, so it also works offline. Drawing, shapes with hold-to-snap, neon ink, fill,
+sign in on. Each device keeps a copy, so it also works offline. Drawing, shapes with hold-to-snap, a highlighter, fill,
 text boxes with LaTeX, images and PDFs, stickers, copy/paste and undo are all
 in the browser on an HTML canvas.
 
@@ -127,14 +127,16 @@ Signed in, the browser holds:
 | localStorage | `altu-draw.user` | which account's database to open while offline |
 | localStorage | `altu-canvas-clipboard` | what was last copied on a board |
 | localStorage | `canvas.pencilOnly` | the Pencil-only setting |
+| localStorage | `canvas.importLayout` | the page layout for imports, once chosen |
+| localStorage | `canvas.lastBackground` | the last board background chosen, for new boards |
 | localStorage | `altu-draw.lang` | the language, when set |
 | localStorage | `altu-draw.legacy-imported` | that boards from before accounts were taken in |
 
 No cookies, no analytics. **Signing out (or deleting the account) removes
 all of it** — every `altu-draw:*` database, Cache Storage, sessionStorage and
-every localStorage key — except three settings that say nothing about the
-account or the device: `canvas.pencilOnly`, `altu-draw.lang` and
-`altu-draw.legacy-imported`. The page then loads afresh, so nothing stays in
+every localStorage key — except five settings that say nothing about the
+account or the device: `canvas.pencilOnly`, `canvas.importLayout`,
+`canvas.lastBackground`, `altu-draw.lang` and `altu-draw.legacy-imported`. The page then loads afresh, so nothing stays in
 memory either. Device ids (the 8-byte ids that stamp changes) live in the
 account's database and are made anew at each sign-in.
 

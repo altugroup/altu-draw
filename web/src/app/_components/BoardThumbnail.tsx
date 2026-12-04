@@ -5,6 +5,7 @@
 import { useEffect, useRef } from "react";
 import { ImageCache } from "../_lib/board/render/scene";
 import { paintThumbnail } from "../_lib/board/render/thumbnail";
+import type { BoardBackground } from "../_lib/board/background";
 import type { BoardContent } from "../_lib/board/types";
 
 /**
@@ -15,9 +16,12 @@ import type { BoardContent } from "../_lib/board/types";
 export function BoardThumbnail({
   className,
   content,
+  paper = false,
 }: {
   className?: string;
-  content: BoardContent;
+  content: BoardContent & { background?: BoardBackground };
+  /** Show the board's background (library cards); stickers have none. */
+  paper?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -30,7 +34,7 @@ export function BoardThumbnail({
       frame = requestAnimationFrame(() => {
         const rect = canvas.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
-          paintThumbnail(canvas, content, rect.width, rect.height, images);
+          paintThumbnail(canvas, content, rect.width, rect.height, images, paper);
         }
       });
     };
@@ -42,7 +46,7 @@ export function BoardThumbnail({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [content]);
+  }, [content, paper]);
 
   return (
     <canvas

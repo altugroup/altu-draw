@@ -150,6 +150,8 @@ export function encodeContent(items: CodecItem[]): Uint8Array {
   writer.varint(items.length);
   for (const item of items) {
     if (ids.has(item.id)) fail("model", `id ${item.id} appears twice`);
+    if (item.k === "background") fail("model", "content cannot hold a background");
+    if (item.k === "comment") fail("model", "content cannot hold a comment");
     ids.add(item.id);
     writer.bytes(idBytes(item.id));
     writeItem(writer, item);
@@ -247,6 +249,8 @@ function decodeContentBody(reader: Reader): CodecItem[] {
   for (let i = 0; i < count; i += 1) {
     const id = readId(reader);
     const item = readItem(reader, id);
+    if (item.k === "background") fail("value", "content cannot hold a background");
+    if (item.k === "comment") fail("value", "content cannot hold a comment");
     if (ids.has(id)) fail("value", `id ${id} appears twice`);
     ids.add(id);
     items.push(item);

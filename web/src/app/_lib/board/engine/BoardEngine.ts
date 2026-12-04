@@ -8,6 +8,7 @@ import {
   zoomAround,
   type Camera,
 } from "../camera";
+import { backgroundOf, isLightColor, sameBackground, shownInk, type BoardBackground } from "../background";
 import { History, sameBoard } from "../history";
 import { existingIds } from "../selection";
 import { fontSizePx, isBlankText } from "../text";
@@ -19,11 +20,11 @@ import {
   type ShapeChoice,
   type ToolMode,
 } from "../tools";
-import type { Board, Point, Stroke, TextBox } from "../types";
+import type { Board, Point, Stroke, StrokeGeometry, TextBox } from "../types";
 import type { ToolPressHandler } from "./actions";
 import { BrushPreview } from "./brushPreview";
 import { Renderer } from "./renderer";
-import { UiStore, type BoardUiState } from "./uiState";
+import { switchStyleSlot, UiStore, type BoardUiState } from "./uiState";
 
 /**
  * The board's state and the operations on it, independent of React and of
@@ -44,6 +45,8 @@ export type SyncPort = {
   commit(board: Board): void;
   /** Content changed outside history: save soon. */
   saveSoon(): void;
+  /** Whether another device has written the item since this one (collaboration §5.2): undo skips it. */
+  isForeign?(id: string): boolean;
 };
 
 const noSync: SyncPort = {
@@ -68,6 +71,17 @@ export const LIVE_GROUP_SEND_MS = 150;
 
 type Listener = () => void;
 
+/**
+ * This device's stroke in progress, for the live channel (collaboration
+ * §4.3 `live`): its start, every change (the whole geometry; freehand points
+ * grow in place) and its end. The tip is the pointer in board units.
+ */
+export type StrokeOut = {
+  start(id: string, style: Pick<Stroke, "brush" | "color" | "fill" | "opacity" | "width">, geometry: StrokeGeometry | null, tip: Point): void;
+  update(id: string, geometry: StrokeGeometry | null, tip: Point): void;
+  end(id: string, how: "commit" | "abandon"): void;
+};
+
 export class BoardEngine {
   readonly ui = new UiStore();
   readonly renderer: Renderer;
@@ -80,6 +94,25 @@ export class BoardEngine {
   lastPointer: Point | null = null;
   /** The next canvas press only calls preventDefault (spec §8.4). */
   pressConsumed = false;
+  /**
+   * Whether someone else is typing in a text box (collaboration §6.2, from
+   * presence): the toast to show instead of opening it, or null when free.
+   */
+  textLock: (id: string) => string | null = () => null;
+  /** Where this device's stroke in progress goes (the live channel, while a shared board is joined). */
+  strokeOut: StrokeOut | null = null;
+  /**
+   * Other people's strokes in progress (collaboration §6.3), drawn in the
+   * live layer beneath this device's own. Render only: never board items.
+   */
+  ghostStrokes: () => readonly Stroke[] = () => [];
+  /**
+   * A press the page takes before any tool (collaboration §7.3 Laser, §7.6
+   * Comment): an action, used up, or null to leave it to the tool.
+   */
+  pressHook: ToolPressHandler | null = null;
+  /** Called when a tool or brush is picked (a page tool such as the Laser gives way). */
+  onToolPicked: (() => void) | null = null;
 
   private live: Board;
   private readonly history: History;
@@ -108,6 +141,8 @@ export class BoardEngine {
   private readonly localTexts = new Set<string>();
   private liveSendTimer: ReturnType<typeof setTimeout> | null = null;
   private liveSendAt = 0;
+  /** The box this device last typed in, and when (collaboration §6.2, the race). */
+  private typed: { at: number; id: string } | null = null;
   /**
    * Heights text boxes are shown at when that is more than their stored
    * height (rendered LaTeX can be taller than the source was), in board
@@ -122,17 +157,21 @@ export class BoardEngine {
   constructor(initial: Board) {
     this.live = initial;
     this.history = new History(initial);
+    this.ui.set({ grid: backgroundOf(initial).grid });
     this.renderer = new Renderer({
       board: () => this.live,
       camera: () => this.cameraValue,
       grid: () => this.ui.get().grid,
-      liveStrokes: () => (this.localLive ? [this.localLive] : []),
+      liveStrokes: () => {
+        const ghosts = this.ghostStrokes();
+        return this.localLive ? [...ghosts, this.localLive] : [...ghosts];
+      },
     });
     this.preview = new BrushPreview(() => {
       const state = this.ui.get();
       return {
         brush: state.brush,
-        color: state.color,
+        color: shownInk(state.color, isLightColor(this.background.color)),
         opacity: state.opacity,
         size: state.size,
         zoom: this.cameraValue.zoom,
@@ -165,8 +204,11 @@ export class BoardEngine {
 
   private setLive(next: Board) {
     if (next === this.live) return;
+    const repaintLive = next.background !== this.live.background;
     this.live = next;
-    this.renderer.invalidate("board", "front");
+    // The Grid tile shows the board's own setting (spec §14.4).
+    this.ui.set({ grid: backgroundOf(next).grid });
+    this.renderer.invalidate("board", "front", ...(repaintLive ? (["live"] as const) : []));
     for (const listener of this.boardListeners) listener();
   }
 
@@ -229,6 +271,7 @@ export class BoardEngine {
       this.group = { dirty: false, key, version: null };
     }
     if (next === this.live) return;
+    if (key.startsWith("text:")) this.typed = { at: performance.now(), id: key.slice(5) };
     this.group.dirty = true;
     this.setLive(next);
     this.sync.saveSoon();
@@ -288,12 +331,13 @@ export class BoardEngine {
     this.group = null;
   }
 
+  /** Undo this device's last step on the live board (item-scoped, spec §12). */
   undo() {
-    this.jump(() => this.history.undo());
+    this.jump(() => this.history.undo(this.live, (id) => this.sync.isForeign?.(id) ?? false));
   }
 
   redo() {
-    this.jump(() => this.history.redo());
+    this.jump(() => this.history.redo(this.live, (id) => this.sync.isForeign?.(id) ?? false));
   }
 
   private jump(step: () => Board | null) {
@@ -319,12 +363,40 @@ export class BoardEngine {
 
   /**
    * A change from another device (spec §12, §17): applied to the live board
-   * and folded into every history step, and items a peer removed are no
-   * longer active.
+   * and folded into history (collaboration §5.3: the items it touched leave
+   * every undo step, and steps left empty go), and items a peer removed are
+   * no longer active. `apply` is called with `current` true for every board.
    */
   applyRemote(apply: (board: Board, current: boolean) => Board) {
-    this.setLive(apply(this.live, true));
-    this.history.rebase(apply);
+    let next = apply(this.live, true);
+    // Two people typing in one box (collaboration §6.2): while this person
+    // keeps typing (within the last second), the open editor keeps their
+    // text over a remote record that won, and it is written again at once
+    // with a newer stamp. Moves, resizes and colours from the remote stay.
+    const editing = this.ui.get().editingTextId;
+    const mine = editing ? this.live.texts.find((box) => box.id === editing) : undefined;
+    const theirs = editing ? next.texts.find((box) => box.id === editing) : undefined;
+    const keep =
+      mine !== undefined &&
+      theirs !== undefined &&
+      theirs.text !== mine.text &&
+      this.typed?.id === editing &&
+      performance.now() - this.typed.at < IDLE_COMMIT_MS;
+    if (keep) next = replaceText(next, { ...theirs, text: mine.text });
+    this.history.fold((board) => apply(board, true), next);
+    this.setLive(next);
+    if (keep) {
+      const key = `text:${editing}`;
+      if (this.group?.key !== key) this.group = { dirty: false, key, version: null };
+      this.group.dirty = true;
+      // Not from inside the store's merge: on the next turn.
+      setTimeout(() => {
+        if (!this.group?.dirty) return;
+        this.sync.saveSoon();
+        this.sendGroupLive();
+      }, 0);
+    }
+    this.syncHistoryFlags();
     const { activeImageId, editingTextId, selection } = this.ui.get();
     const ids = new Set<string>([
       ...this.live.strokes.map((item) => item.id),
@@ -423,10 +495,15 @@ export class BoardEngine {
 
   // ── Live stroke ────────────────────────────────────────────────────
 
-  /** The stroke in progress: painted at once. It stays on this device. */
+  /** The stroke in progress: painted at once. It stays on this device (others see it through `strokeOut`). */
   setLocalLive(stroke: Stroke | null) {
     this.localLive = this.readOnly ? null : stroke;
     this.renderer.paintLiveNow();
+  }
+
+  /** The ghosts changed: repaint the live layer on the next frame. */
+  repaintGhosts() {
+    this.renderer.invalidate("live");
   }
 
   // ── Camera ─────────────────────────────────────────────────────────
@@ -514,7 +591,22 @@ export class BoardEngine {
   // ── Toolbar settings ───────────────────────────────────────────────
 
   setTool(tool: ToolMode) {
-    const patch: Partial<BoardUiState> = { tool };
+    this.setToolAndBrush({ tool });
+  }
+
+  /** Picking a brush also switches to Draw. */
+  setBrush(brush: BrushChoice) {
+    this.setToolAndBrush({ brush, tool: "draw" });
+  }
+
+  /**
+   * One tool and/or brush change. It may switch the colour/size/opacity
+   * slot (spec §9.4), which saves the old slot's values and loads the new.
+   */
+  private setToolAndBrush(change: { brush?: BrushChoice; tool: ToolMode }) {
+    this.onToolPicked?.();
+    const { tool } = change;
+    const patch: Partial<BoardUiState> = switchStyleSlot(this.ui.get(), change);
     // Any tool but Select clears the selection and any marquee.
     if (tool !== "select") {
       patch.selection = [];
@@ -527,12 +619,6 @@ export class BoardEngine {
     }
     this.ui.set(patch);
     this.preview.hide(true);
-  }
-
-  /** Picking a brush also switches to Draw. */
-  setBrush(brush: BrushChoice) {
-    this.ui.set({ brush });
-    this.setTool("draw");
   }
 
   /** Picking a shape also switches to Draw. */
@@ -571,9 +657,32 @@ export class BoardEngine {
     this.preview.update();
   }
 
+  /** The board's background and paper (spec §13). */
+  get background(): BoardBackground {
+    return backgroundOf(this.live);
+  }
+
+  /**
+   * Change the background. It belongs to the board (saved and synced) but
+   * is not an undo step: every step of the history takes it, so undo and
+   * redo never change it. Refused on a read-only board.
+   */
+  setBackground(background: BoardBackground): boolean {
+    if (this.readOnly) return false;
+    if (sameBackground(background, this.background)) return false;
+    const next = { ...background };
+    this.endGroup();
+    const atStep = this.history.current === this.live;
+    this.history.rebase((board) => ({ ...board, background: next }));
+    this.setLive(atStep ? this.history.current : { ...this.live, background: next });
+    this.sync.commit(this.live);
+    return true;
+  }
+
+  /** The Grid tile: the pattern on or off (Blank), kept with the board. */
   toggleGrid() {
-    this.ui.set({ grid: !this.ui.get().grid });
-    this.renderer.invalidate("board");
+    const background = this.background;
+    this.setBackground({ ...background, grid: !background.grid });
   }
 
   toggleLatex() {
@@ -610,10 +719,23 @@ export class BoardEngine {
   setEditingText(id: string | null) {
     if (id !== null && this.readOnly) return;
     if (this.ui.get().editingTextId === id) return;
+    if (id !== null && this.refuseLockedText(id)) return;
     this.endGroup();
     if (id) this.localTexts.add(id);
     this.ui.set({ editingTextId: id });
     this.removeBlankTexts(id);
+  }
+
+  /**
+   * Someone else is typing in the box (collaboration §6.2): say so and
+   * return true; it is not opened. Moving, resizing, recolouring and
+   * deleting it stay allowed.
+   */
+  refuseLockedText(id: string): boolean {
+    const toast = this.textLock(id);
+    if (!toast) return false;
+    this.showNotice(toast);
+    return true;
   }
 
   /** Remember a box made here, so it is cleaned up if left empty. */

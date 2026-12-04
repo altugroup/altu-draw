@@ -386,6 +386,19 @@ extension ShapeChoice {
 /// A colour swatch: a circle with a panel-coloured border and a 1 px ring;
 /// the active one has the 2 px accent ring and the 4 px halo (§14.3). The
 /// rings are outside the swatch's own size, as a CSS box-shadow is.
+/// Whether the open board's background is light (spec §13): swatches of the
+/// default white ink are then shown in the near-black it is drawn in.
+private struct LightBoardKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var lightBoard: Bool {
+        get { self[LightBoardKey.self] }
+        set { self[LightBoardKey.self] = newValue }
+    }
+}
+
 struct Swatch: View {
     let colour: String
     let active: Bool
@@ -394,6 +407,7 @@ struct Swatch: View {
     let identifier: String
     let action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lightBoard) private var lightBoard
 
     var body: some View {
         let ring = active ? Tokens.Color.accentBase : Tokens.Color.panelBorder
@@ -403,10 +417,11 @@ struct Swatch: View {
             "size": size, "border": border, "borderColour": Tokens.Color.panelBackground.css, "ring": ring.css, "ringWidth": ringWidth,
             "halo": active ? Tokens.Color.accentRing.css : "", "haloWidth": active ? ToolbarMetrics.swatchHalo : 0,
             "transition": Motion.duration(Tokens.Duration.base, reduced: reduced),
+            "fill": shownInk(colour, lightBoard),
         ])
         return Button(action: action) {
             Circle()
-                .fill(Color(hex: colour))
+                .fill(Color(hex: shownInk(colour, lightBoard)))
                 .frame(width: size - 2 * border, height: size - 2 * border)
                 .padding(border)
                 .background(Circle().fill(Color(Tokens.Color.panelBackground)))

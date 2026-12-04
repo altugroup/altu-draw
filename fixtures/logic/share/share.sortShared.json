@@ -1,0 +1,9 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"last opened: newest first, never opened last","fn":"share.sortShared","input":{"entries":[{"lastOpenedAt":null,"nodeId":"a","sharedAt":"2026-12-03T10:00:00Z"},{"lastOpenedAt":"2026-12-01T10:00:00Z","nodeId":"b","sharedAt":"2026-11-01T10:00:00Z"},{"lastOpenedAt":"2026-12-02T10:00:00Z","nodeId":"c","sharedAt":"2026-11-02T10:00:00Z"},{"lastOpenedAt":null,"nodeId":"d","sharedAt":"2026-12-04T10:00:00Z"}],"mode":"lastOpened"},"expected":["c","b","d","a"]},
+    {"name":"date shared: newest first","fn":"share.sortShared","input":{"entries":[{"lastOpenedAt":"2026-12-02T10:00:00Z","nodeId":"a","sharedAt":"2026-11-01T10:00:00Z"},{"lastOpenedAt":null,"nodeId":"b","sharedAt":"2026-12-01T10:00:00Z"},{"lastOpenedAt":null,"nodeId":"c","sharedAt":"2026-11-15T10:00:00Z"}],"mode":"dateShared"},"expected":["b","c","a"]},
+    {"name":"ties by node id","fn":"share.sortShared","input":{"entries":[{"lastOpenedAt":null,"nodeId":"y","sharedAt":"2026-12-01T10:00:00Z"},{"lastOpenedAt":null,"nodeId":"x","sharedAt":"2026-12-01T10:00:00Z"}],"mode":"lastOpened"},"expected":["x","y"]}
+  ]
+}

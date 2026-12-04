@@ -1,0 +1,13 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "input",
+  "cases": [
+    {"name":"no movement","fn":"momentum.easeInPan","input":{"dx":0,"dy":0},"expected":{"x":0,"y":0}},
+    {"name":"1 px","fn":"momentum.easeInPan","input":{"dx":1,"dy":0},"expected":{"x":0.5950000000000001,"y":0}},
+    {"name":"3 px diagonal","fn":"momentum.easeInPan","input":{"dx":-1.8,"dy":2.4},"expected":{"x":-1.3589999999999998,"y":1.8119999999999996}},
+    {"name":"most lag (s = R/3)","fn":"momentum.easeInPan","input":{"dx":0,"dy":3.3333333333333335},"expected":{"x":0,"y":2.592592592592593}},
+    {"name":"9.9 px","fn":"momentum.easeInPan","input":{"dx":9.9,"dy":0},"expected":{"x":9.899505,"y":0}},
+    {"name":"exactly R: one-to-one","fn":"momentum.easeInPan","input":{"dx":6,"dy":-8},"expected":{"x":6,"y":-8}},
+    {"name":"past R: one-to-one","fn":"momentum.easeInPan","input":{"dx":120,"dy":50},"expected":{"x":120,"y":50}}
+  ]
+}

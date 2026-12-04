@@ -1,0 +1,8 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"lower-cased, :audience","fn":"share.audienceTopic","input":{"boardId":"3F2E8B1C-0D4A-4E5F-9A6B-7C8D9E0F1A2B","epoch":7},"expected":"board:3f2e8b1c-0d4a-4e5f-9a6b-7c8d9e0f1a2b:7:audience"},
+    {"name":"epoch zero","fn":"share.audienceTopic","input":{"boardId":"3f2e8b1c-0d4a-4e5f-9a6b-7c8d9e0f1a2b","epoch":0},"expected":"board:3f2e8b1c-0d4a-4e5f-9a6b-7c8d9e0f1a2b:0:audience"}
+  ]
+}

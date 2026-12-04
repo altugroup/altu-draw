@@ -75,9 +75,20 @@
   font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
-  transform: translate(-50%, -100%);
   cursor: pointer;
   pointer-events: auto;
+}
+
+/* The pills above the selection frame, side by side, centred 8 px above it. */
+.selectionPills {
+  display: flex;
+  gap: 6px;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.stickerPill:disabled[data-busy] {
+  cursor: progress;
 }
 
 .stickerPill:hover:not(:disabled) {
@@ -149,4 +160,57 @@
   .imageGrip {
     transition: none;
   }
+}
+
+/* Autocomplete results (spec §9.7): centred 8 px under the selection frame,
+   in the look of the board's popovers. */
+.autocompleteMenu {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+  max-width: min(560px, calc(100vw - 16px));
+  padding: 6px;
+  border: 1px solid var(--t-color-panel-border);
+  border-radius: var(--t-radius-panel);
+  background: var(--t-color-panel-background);
+  box-shadow: var(--t-shadow-panel);
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.autocompleteOption {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--t-color-panel-text-strong);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.autocompleteOption:hover,
+.autocompleteOption:focus-visible {
+  background: var(--t-color-panel-raised);
+}
+
+.autocompleteLabel {
+  flex: none;
+  min-width: 5.5em;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.autocompleteResult {
+  overflow-x: auto;
+  font-size: 1.05rem;
+  white-space: nowrap;
 }

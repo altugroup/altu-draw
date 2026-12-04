@@ -74,10 +74,12 @@ final class TextEditor: NSObject, UITextViewDelegate {
 
     /// Follow the engine: the box being edited, where it is and how it looks.
     func sync() {
-        guard let box = engine.editingBox(), let host, let canvas else {
+        guard var box = engine.editingBox(), let host, let canvas else {
             if view != nil { stop() }
             return
         }
+        // On light paper, default white text is shown near-black (spec §13).
+        box.color = shownInk(box.color, isLightColor(engine.background.color))
         if boxId != box.id {
             stop(focusCanvas: false)
             start(box, in: host)

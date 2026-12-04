@@ -24,6 +24,12 @@ WEB_URL = https:/$()/draw.altu.se
 // for a subscription bought on the web.
 STRIPE_MANAGED = 1
 
+// Sign in with Apple and with Google beside the emailed code, once both are
+// switched on in the hosted project's Auth (docs/SUPABASE-CLOUD-SETUP.md
+// §1.8). A self-hosted Release build sets its own, or leaves it empty.
+// Switch on (apple,google) once the privacy policy covers social sign-in (docs/legal).
+AUTH_PROVIDERS =
+
 SOURCE_URL = https:/$()/github.com/altugroup/altu-draw
 TERMS_URL = https:/$()/draw.altu.se/terms
 TERMS_URL_SV = https:/$()/draw.altu.se/sv/terms
@@ -34,5 +40,10 @@ SUPPORT_URL_SV = https:/$()/draw.altu.se/sv/support
 CONTACT_EMAIL = gustav.brochmann@altu.se
 
 DEVELOPMENT_TEAM = D7JJTK572V
+
+// The entitlements the app is signed with (Sign in with Apple). A device
+// build on a free Apple developer team, which cannot have that capability,
+// sets this empty in its local xcconfig (and leaves AUTH_PROVIDERS without apple).
+CANVAS_ENTITLEMENTS = Canvas/Canvas.entitlements
 
 #include? "Config.release.local.xcconfig"

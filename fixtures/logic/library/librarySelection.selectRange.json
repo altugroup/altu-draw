@@ -1,0 +1,15 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "library",
+  "cases": [
+    {"name":"down from the anchor","fn":"librarySelection.selectRange","input":{"anchor":"B","order":["A","B","c","d","e"],"selected":["B"],"target":"d"},"expected":["B","c","d"]},
+    {"name":"up from the anchor","fn":"librarySelection.selectRange","input":{"anchor":"d","order":["A","B","c","d","e"],"selected":["d"],"target":"A"},"expected":["A","B","c","d"]},
+    {"name":"keeps what was selected outside the range","fn":"librarySelection.selectRange","input":{"anchor":"c","order":["A","B","c","d","e"],"selected":["A","c"],"target":"e"},"expected":["A","c","d","e"]},
+    {"name":"no anchor: only the target","fn":"librarySelection.selectRange","input":{"anchor":null,"order":["A","B","c","d","e"],"selected":[],"target":"c"},"expected":["c"]},
+    {"name":"anchor not on the page: only the target","fn":"librarySelection.selectRange","input":{"anchor":"zz","order":["A","B","c","d","e"],"selected":["A"],"target":"d"},"expected":["A","d"]},
+    {"name":"anchor is the target","fn":"librarySelection.selectRange","input":{"anchor":"c","order":["A","B","c","d","e"],"selected":[],"target":"c"},"expected":["c"]},
+    {"name":"target not on the page: unchanged, in page order","fn":"librarySelection.selectRange","input":{"anchor":"A","order":["A","B","c","d","e"],"selected":["d","A"],"target":"zz"},"expected":["A","d"]},
+    {"name":"the result is in page order","fn":"librarySelection.selectRange","input":{"anchor":"e","order":["A","B","c","d","e"],"selected":["e","A"],"target":"c"},"expected":["A","c","d","e"]},
+    {"name":"selected ids from another page are dropped","fn":"librarySelection.selectRange","input":{"anchor":"A","order":["A","B","c","d","e"],"selected":["elsewhere"],"target":"B"},"expected":["A","B"]}
+  ]
+}

@@ -6,11 +6,10 @@ import { useStrings } from "../../../_lib/i18n";
 import { openPaywall, openSettings } from "../../../_lib/ui/dialogs";
 import {
   Eraser,
+  Highlighter,
   LayoutGrid,
-  Lightbulb,
   MousePointer2,
   PaintBucket,
-  Palette,
   Pen,
   Redo,
   Sticker,
@@ -19,8 +18,9 @@ import {
   Undo,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { toBoard } from "../../../_lib/board/camera";
+import { localPoint } from "../../../_lib/board/input/pointers";
 import type { BoardEngine } from "../../../_lib/board/engine/BoardEngine";
 import {
   deleteActive,
@@ -30,11 +30,11 @@ import {
 } from "../../../_lib/board/engine/contentOps";
 import type { BoardUiState } from "../../../_lib/board/engine/uiState";
 import { canMoveLayer } from "../../../_lib/board/layers";
-import { PALETTE, QUICK_COLOURS } from "../../../_lib/board/tools";
-import { StickerPanel } from "../../StickerPanel";
+import { boardSurfaceAt, StickerPanel } from "../../StickerPanel";
 import { AccountButton } from "../../AccountButton";
 import { Popover } from "../../ui/Popover";
 import { useLiveBoard } from "../useEngineState";
+import { ColourControls } from "./ColourControls";
 import { MoreMenu } from "./MoreMenu";
 import { ShapePicker } from "./ShapePicker";
 import styles from "./toolbar.module.css";
@@ -48,11 +48,20 @@ import styles from "./toolbar.module.css";
  */
 export function Toolbar({
   engine,
+  extra,
   libraryHref,
+  notice,
   readOnly = false,
+  readOnlyLabel,
   ui,
   unsynced = false,
 }: {
+  /** Shown before the account button (the Share button of a shared board, collaboration §1.6). */
+  extra?: ReactNode;
+  /** In place of the free-plan banner: why a shared board is read-only, and what can be done (collaboration §1.1, §3.2, §8.2). */
+  notice?: ReactNode;
+  /** The read-only chip's text when not the free plan's. */
+  readOnlyLabel?: string;
   /** Read-only on the free plan (spec §17.8): the tools give way to a notice. */
   readOnly?: boolean;
   engine: BoardEngine;
@@ -81,7 +90,7 @@ export function Toolbar({
         <Divider />
         {readOnly ? (
           <span className={styles.readOnlyChip} data-testid="read-only-chip">
-            {t.readOnlyBadge}
+            {readOnlyLabel ?? t.readOnlyBadge}
           </span>
         ) : (
           <>
@@ -126,12 +135,12 @@ export function Toolbar({
             onClick={() => engine.setBrush("pen")}
           />
           <ToolButton
-            active={drawing && ui.brush === "neon"}
+            active={drawing && ui.brush === "highlighter"}
             hints={ui.hints}
-            icon={<Lightbulb aria-hidden="true" size={14} strokeWidth={2.6} />}
-            keyName="N"
-            label="Neon"
-            onClick={() => engine.setBrush("neon")}
+            icon={<Highlighter aria-hidden="true" size={14} strokeWidth={2.6} />}
+            keyName="H"
+            label="Highlighter"
+            onClick={() => engine.setBrush("highlighter")}
           />
           <ToolButton
             active={drawing && ui.brush === "eraser"}
@@ -162,45 +171,7 @@ export function Toolbar({
 
         <ShapePicker hints={ui.hints} onChange={(shape) => engine.setShape(shape)} value={ui.shape} />
 
-        <div aria-label="Quick colours" className={styles.swatches} role="group">
-          {QUICK_COLOURS.map((colour) => (
-            <button
-              aria-label={`Use ${colour}`}
-              aria-pressed={ui.color.toLowerCase() === colour.toLowerCase()}
-              className={styles.swatch}
-              key={colour}
-              onClick={() => engine.setColor(colour)}
-              onPointerDown={keepTextFocus}
-              style={{ background: colour }}
-              title={colour}
-              type="button"
-            />
-          ))}
-        </div>
-
-        <Popover
-          ariaLabel="More colours"
-          panelClassName={styles.palettePanel}
-          title="More colours"
-          trigger={<Palette aria-hidden="true" size={18} strokeWidth={2.6} />}
-          triggerClassName={styles.iconButton}
-        >
-          <div className={styles.palette} role="group" aria-label="Colours">
-            {PALETTE.map((colour) => (
-              <button
-                aria-label={`Use ${colour}`}
-                aria-pressed={ui.color.toLowerCase() === colour.toLowerCase()}
-                className={styles.paletteSwatch}
-                key={colour}
-                onClick={() => engine.setColor(colour)}
-                onPointerDown={keepTextFocus}
-                style={{ background: colour }}
-                title={colour}
-                type="button"
-              />
-            ))}
-          </div>
-        </Popover>
+        <ColourControls engine={engine} ui={ui} />
 
         {showDelete ? (
           <button
@@ -228,11 +199,18 @@ export function Toolbar({
           {(close) => (
             <StickerPanel
               canSave={ui.selection.length > 0}
+              onDrop={(sticker, client) => {
+                const surface = boardSurfaceAt(client);
+                if (!surface) return;
+                placeSticker(engine, sticker, toBoard(engine.camera, localPoint(surface, { clientX: client.x, clientY: client.y })));
+                close();
+              }}
               onPlace={(sticker) => {
                 placeSticker(engine, sticker, toBoard(engine.camera, engine.viewCenterScreen()));
                 close();
               }}
               onSave={() => void saveSelectionAsSticker(engine)}
+              zoom={() => engine.camera.zoom}
             />
           )}
         </Popover>
@@ -240,11 +218,16 @@ export function Toolbar({
           </>
         )}
 
+        {extra}
         <AccountButton triggerClassName={styles.iconButton} />
         <MoreMenu engine={engine} onAskClear={() => setConfirmClear(true)} readOnly={readOnly} ui={ui} />
       </div>
 
-      {readOnly || unsynced ? (
+      {notice ? (
+        <div className={styles.readOnly} data-testid="share-banner" role="status">
+          {notice}
+        </div>
+      ) : readOnly || unsynced ? (
         <div className={styles.readOnly} data-testid="read-only-banner" role="status">
           {readOnly ? <p>{t.readOnlyBanner}</p> : null}
           {unsynced ? <p data-testid="read-only-unsynced">{t.readOnlyUnsynced}</p> : null}
@@ -260,8 +243,8 @@ export function Toolbar({
       ) : null}
 
       {confirmClear && !readOnly ? (
-        <div className={styles.confirm} role="alertdialog" aria-label="Clear the whole board?">
-          <span>Clear the whole board?</span>
+        <div className={styles.confirm} role="alertdialog" aria-label={t.clearBoardAsk}>
+          <span>{t.clearBoardAsk}</span>
           <button
             className={styles.confirmDanger}
             onClick={() => {
@@ -270,14 +253,14 @@ export function Toolbar({
             }}
             type="button"
           >
-            Clear
+            {t.clearBoard}
           </button>
           <button
             className={styles.textButton}
             onClick={() => setConfirmClear(false)}
             type="button"
           >
-            Cancel
+            {t.cancel}
           </button>
         </div>
       ) : null}
@@ -313,12 +296,6 @@ function LayerButtons({ engine, hints, imageId }: { engine: BoardEngine; hints: 
     </>
   );
 }
-
-/**
- * Colour swatches don't take focus, so a text box being edited keeps its
- * caret while it is recoloured (the click still fires).
- */
-const keepTextFocus = (event: ReactPointerEvent) => event.preventDefault();
 
 function Divider() {
   return <span aria-hidden="true" className={styles.divider} />;

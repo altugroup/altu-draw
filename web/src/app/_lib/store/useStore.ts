@@ -24,6 +24,7 @@ const serverState: AppState = {
   pending: 0,
   ready: false,
   sessionEnded: false,
+  signInProblem: null,
   user: null,
 };
 const subscribeNothing = () => () => {};
@@ -119,5 +120,11 @@ export function useBoardSync(canvasId: string | null, handlers: ActiveBoardHandl
     if (canvasId) getApp().account?.boards.saveSoon();
   }, [canvasId]);
 
-  return { commitLocal, saveSoon };
+  /** Whether another device has written the item since this one (undo skips it). */
+  const isForeign = useCallback(
+    (itemId: string) => (canvasId ? (getApp().account?.boards.isForeign(canvasId, itemId) ?? false) : false),
+    [canvasId]
+  );
+
+  return { commitLocal, isForeign, saveSoon };
 }

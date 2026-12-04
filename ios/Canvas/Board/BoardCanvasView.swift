@@ -16,6 +16,7 @@ import UIKit
 /// frontLayer       pictures in front of the ink    CALayer, cached bitmap
 /// predictionLayer  where the Pencil is about to be (never stored)
 /// liveView         the stroke being drawn          dirty-rectangle repaint
+/// ghosts.view      others' strokes in progress     dirty-rectangle repaint (collaboration §6.3)
 /// boardLayer       background, grid, pictures behind, fills, ink — cached bitmap
 /// ```
 ///
@@ -48,6 +49,8 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
 
     private let boardLayer = CALayer()
     private let liveView = LiveInkView()
+    /// Others' strokes in progress, beneath this device's own (collaboration §6.3).
+    let ghosts: GhostInk
     private let predictionLayer = CAShapeLayer()
     private let frontLayer = CALayer()
     private let textLayer = CALayer()
@@ -86,6 +89,11 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
     var onEmptyHold: (CGPoint) -> Void = { _ in }
     /// A press began on the board, or the held finger moved on.
     var onPress: () -> Void = {}
+    /// Where a finger, mouse or Pencil is over the board (nil: it left), for
+    /// others' cursors (collaboration §4.3): the point, whether it is a
+    /// Pencil, and whether that Pencil hovers.
+    var onPointer: (CGPoint?, Bool, Bool) -> Void = { _, _, _ in }
+    private var hoveringPencil = false
     private var holdStart = CGPoint.zero
     /// Touches that began on a text box in the Text tool: the box took them.
     private var swallowed: Set<ObjectIdentifier> = []
@@ -109,6 +117,8 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
 
     private(set) var inputStats = TimingStats()
     private var displayLink: CADisplayLink?
+    /// Drives a pan's glide after the finger lifts (spec §2.2.1).
+    private var glideLink: CADisplayLink?
     private var lastFrameAt: CFTimeInterval = 0
     private(set) var frames = 0
     private(set) var slowFrames = 0
@@ -117,6 +127,7 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
     init(session: BoardSession) {
         self.session = session
         renderer = BoardRenderer(images: session.images)
+        ghosts = GhostInk(session: session)
         super.init(frame: .zero)
         backgroundColor = .black
         isOpaque = true
@@ -135,6 +146,7 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
             layer.minificationFilter = .linear
         }
         layer.addSublayer(boardLayer)
+        addSubview(ghosts.view)
         addSubview(liveView)
         predictionLayer.fillColor = nil
         predictionLayer.lineCap = .round
@@ -184,6 +196,9 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
         addInteraction(pencil)
 
         engine.renderer = self
+        // Pan momentum: the engine decides, this view gives it display frames.
+        mount.reduceMotion = { Motion.reduced(UIAccessibility.isReduceMotionEnabled) }
+        mount.onGlide = { [weak self] in self?.startGlideClock() }
         engine.preview.onChange = { [weak self] circle in self?.showPreview(circle) }
         unsubscribe.append(engine.ui.subscribe { [weak self] in
             guard let self else { return }
@@ -217,6 +232,7 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
     deinit {
         unsubscribe.forEach { $0() }
         displayLink?.invalidate()
+        glideLink?.invalidate()
     }
 
     private var dpr: Double { Double(max(1, traitCollection.displayScale)) }
@@ -243,6 +259,7 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
         followCamera()
         liveView.camera = camera
         liveView.show(liveView.strokes, dirty: nil)
+        ghosts.repaint(camera: camera, light: liveView.light)
         predictionLayer.path = nil
         updateOverlay()
         setNeedsRender()
@@ -258,6 +275,13 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
     // ── The live stroke ────────────────────────────────────────────────
 
     private func updateLive() {
+        // On light paper, default white ink is shown near-black (spec §13).
+        let light = isLightColor(engine.background.color)
+        if liveView.light != light {
+            liveView.light = light
+            liveView.show(liveView.strokes, dirty: nil)
+            ghosts.repaint(camera: camera, light: light)
+        }
         let next = engine.localLive
         let previous = shownLive
         if next == previous { return }
@@ -298,7 +322,8 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
         for touch in predicted { path.addLine(to: touch.preciseLocation(in: self)) }
         predictionLayer.path = path
         predictionLayer.lineWidth = CGFloat(max(1, live.width * camera.zoom))
-        predictionLayer.strokeColor = (CSSColor(live.color) ?? CSSColor(r: 1, g: 1, b: 1)).cgColor
+        let shownColor = shownInk(live.color, isLightColor(engine.background.color))
+        predictionLayer.strokeColor = (CSSColor(shownColor) ?? CSSColor(r: 1, g: 1, b: 1)).cgColor
         predictionLayer.opacity = Float(live.opacity)
     }
 
@@ -307,6 +332,7 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
     override func layoutSubviews() {
         super.layoutSubviews()
         liveView.frame = bounds
+        ghosts.view.frame = bounds
         predictionLayer.frame = bounds
         overlayLayer.frame = bounds
         guard bounds.size != lastSize else { return }
@@ -314,6 +340,7 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
         // The engine keeps the middle of the view where it was (§2.1).
         mount.resize(width: Double(bounds.width), height: Double(bounds.height), dpr: dpr)
         liveView.camera = camera
+        ghosts.repaint(camera: camera, light: liveView.light)
         followCamera()
         setNeedsRender()
     }
@@ -368,6 +395,7 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
                 self.isRendering = false
                 self.followCamera()
                 self.finishHandoff(scene.board)
+                self.ghosts.boardPainted(scene.board)
                 CATransaction.commit()
                 self.renderIfNeeded()
             }
@@ -473,7 +501,11 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
         var pass = TextPass(camera: scene.camera, dpr: scene.viewport.dpr, width: pixels.width, height: pixels.height)
         let k = scene.camera.zoom * scene.viewport.dpr
         let view = CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height)
-        for box in scene.board.texts where box.id != state.editingTextId && !box.text.isEmpty {
+        // On light paper, default white text is shown near-black (spec §13).
+        let light = isLightColor(backgroundOf(scene.board).color)
+        for stored in scene.board.texts where stored.id != state.editingTextId && !stored.text.isEmpty {
+            var box = stored
+            box.color = shownInk(stored.color, light)
             let shown = engine.hitBoard.texts.first { $0.id == box.id } ?? box
             let x = (box.x * scene.camera.zoom + scene.camera.x) * scene.viewport.dpr
             let y = (box.y * scene.camera.zoom + scene.camera.y) * scene.viewport.dpr
@@ -507,7 +539,10 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
             if asLatex {
                 usesLatex = true
                 let k = camera.zoom * dpr
-                guard let height = latex.height(for: box, scale: k) else { continue }
+                // As the text pass draws it (the colour is part of the picture's key).
+                var shownBox = box
+                shownBox.color = shownInk(box.color, isLightColor(engine.background.color))
+                guard let height = latex.height(for: shownBox, scale: k) else { continue }
                 reported[box.id] = (box, true)
                 engine.noteShownHeight(box.id, height)
             } else if reported[box.id].map({ $0.box != box || $0.latex }) ?? true {
@@ -564,6 +599,7 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
         out.button = secondary ? 2 : 0
         out.buttons = touch.phase == .ended || touch.phase == .cancelled ? 0 : (secondary ? 2 : 1)
         out.detail = touch.tapCount
+        out.timeStamp = touch.timestamp * 1000
         if coalesced, let samples = event?.coalescedTouches(for: touch), samples.count > 1 {
             out.coalesced = samples.map {
                 let p = $0.preciseLocation(in: self)
@@ -576,9 +612,48 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         // A press on the board is a press outside every menu (§14.8).
         session.closeMenus()
+        // A touch stops a glide at once, even one the board itself does not get (a text box).
+        stopGlideClock()
         onPress()
+        // A press on the board stops following (collaboration §7.1).
+        MainActor.assumeIsolated { session.teaching.boardPressed(touches.count) }
         if !isFirstResponder { becomeFirstResponder() }
         for touch in touches {
+            // The Comment tool places a draft pin where the press lands (§7.6.5).
+            if MainActor.assumeIsolated({ session.comments.toolOn }) && !(session.pencilOnly.getSnapshot().enabled && touch.type != .pencil) {
+                swallowed.insert(ObjectIdentifier(touch))
+                pointerIds[ObjectIdentifier(touch)] = nil
+                let at = touch.location(in: self)
+                let board = toBoard(engine.camera, Point(x: Double(at.x), y: Double(at.y)))
+                MainActor.assumeIsolated { session.comments.draftAt(board) }
+                continue
+            }
+            // The Laser tool takes the touch; the board never sees it (§7.3).
+            // While fingers navigate the board, a new one joins them instead.
+            if touchesDown.isEmpty,
+               MainActor.assumeIsolated({ session.teaching.takesTouch(touch, pencilOnly: session.pencilOnly.getSnapshot().enabled) }) {
+                swallowed.insert(ObjectIdentifier(touch))
+                pointerIds[ObjectIdentifier(touch)] = nil
+                MainActor.assumeIsolated { session.teaching.laserBegan(touch, in: self) }
+                continue
+            }
+            if MainActor.assumeIsolated({ session.teaching.laserOn }) && touch.type != .pencil
+                && !session.pencilOnly.getSnapshot().enabled && touchesDown.isEmpty {
+                if let first = MainActor.assumeIsolated({ session.teaching.handOffLaserFinger() }) {
+                    // A second finger while a finger draws the laser: the trail
+                    // ends and both fingers go to the board, which pans and
+                    // zooms with two as it does with a drawing tool.
+                    swallowed.remove(ObjectIdentifier(first))
+                    let down = pointerEvent(first, event)
+                    touchesDown[down.pointerId] = down.kind
+                    mount.pointerDown(down)
+                } else {
+                    // A finger while the Pencil points: nothing (a resting hand).
+                    swallowed.insert(ObjectIdentifier(touch))
+                    pointerIds[ObjectIdentifier(touch)] = nil
+                    continue
+                }
+            }
             let down = pointerEvent(touch, event)
             // In the Text tool a press on a box edits it, and never reaches
             // the board (§9.6). In Pencil-only mode a finger only navigates.
@@ -593,14 +668,20 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
             touchesDown[down.pointerId] = down.kind
             mount.pointerDown(down)
         }
+        if let touch = touches.first { onPointer(touch.location(in: self), touch.type == .pencil, false) }
         startFrameClock()
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         let started = CACurrentMediaTime()
+        for touch in touches where swallowed.contains(ObjectIdentifier(touch)) {
+            MainActor.assumeIsolated { session.teaching.laserMoved(touch, in: self, event: event) }
+            onPointer(touch.location(in: self), touch.type == .pencil, false)
+        }
         for touch in touches where !swallowed.contains(ObjectIdentifier(touch)) {
             let move = pointerEvent(touch, event, coalesced: true)
             mount.pointerMove(move)
+            onPointer(touch.location(in: self), touch.type == .pencil, false)
             if let open = mount.input.openPointer, open.pointerId == move.pointerId {
                 showPrediction(event?.predictedTouches(for: touch) ?? [])
             }
@@ -609,8 +690,14 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        MainActor.assumeIsolated { session.teaching.boardLifted(touches.count) }
         for touch in touches {
-            if swallowed.remove(ObjectIdentifier(touch)) != nil { continue }
+            // The Pencil's tip shows while it touches or hovers; off the glass it is gone.
+            onPointer(touch.location(in: self), false, false)
+            if swallowed.remove(ObjectIdentifier(touch)) != nil {
+                _ = MainActor.assumeIsolated { session.teaching.laserEnded(touch) }
+                continue
+            }
             let up = pointerEvent(touch, event)
             mount.pointerUp(up)
             // A finger's or a mouse's double-tap (§8.1). The Pencil's is
@@ -621,8 +708,12 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        MainActor.assumeIsolated { session.teaching.boardLifted(touches.count) }
         for touch in touches {
-            if swallowed.remove(ObjectIdentifier(touch)) != nil { continue }
+            if swallowed.remove(ObjectIdentifier(touch)) != nil {
+                _ = MainActor.assumeIsolated { session.teaching.laserEnded(touch) }
+                continue
+            }
             let cancel = pointerEvent(touch, event)
             mount.pointerCancel(cancel)
             forget(touch, cancel.pointerId)
@@ -675,10 +766,19 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
         switch recognizer.state {
         case .began, .changed:
             if touchesDown[event.pointerId] == nil { mount.pointerMove(event) }
+            // A hovering Pencil's tip (iPads with Pencil hover), or a pointer.
+            if touchesDown.isEmpty { onPointer(at, kind == .pen, kind == .pen) }
+            hoveringPencil = kind == .pen
         case .ended, .cancelled:
             // Hover also ends when the tip or the button goes down: that is
             // a press, not the pointer leaving the board.
-            if touchesDown.isEmpty { mount.pointerLeave(event) }
+            if touchesDown.isEmpty {
+                mount.pointerLeave(event)
+                // A Pencil lifted away (or about to touch) keeps its last point
+                // without a tip; a mouse pointer left the board.
+                onPointer(hoveringPencil ? at : nil, false, false)
+            }
+            hoveringPencil = false
         default: break
         }
     }
@@ -837,6 +937,8 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
     }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        // A key counts as input for keeping the screen awake (spec §17.9).
+        ScreenAwake.shared.input()
         var rest: Set<UIPress> = []
         for item in presses {
             if let key = item.key, let event = keyEvent(key), press(event) { continue }
@@ -851,6 +953,31 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
             if let key = press.key, key.keyCode == .keyboardLeftAlt || key.keyCode == .keyboardRightAlt { mount.keyUp(KeyEvent(key: "Alt")) }
         }
         super.pressesEnded(presses, with: event)
+    }
+
+    // ── Pan momentum (spec §2.2.1) ─────────────────────────────────────
+
+    private func startGlideClock() {
+        guard glideLink == nil else { return }
+        let link = CADisplayLink(target: self, selector: #selector(glideFrame(_:)))
+        // Up to the display's full rate (ProMotion), as a scroll view glides.
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        link.add(to: .main, forMode: .common)
+        glideLink = link
+    }
+
+    private func stopGlideClock() {
+        mount.stopGlide()
+        glideLink?.invalidate()
+        glideLink = nil
+    }
+
+    @objc private func glideFrame(_ link: CADisplayLink) {
+        // The frame's display time, on the touches' time base (both are CACurrentMediaTime).
+        if !mount.glideFrame(at: link.targetTimestamp * 1000) {
+            glideLink?.invalidate()
+            glideLink = nil
+        }
     }
 
     // ── Frame pacing while a touch is down ─────────────────────────────
@@ -914,12 +1041,26 @@ final class BoardCanvasView: UIView, RendererPort, UIGestureRecognizerDelegate, 
                 ("canRedo", state.canRedo ? "1" : "0"),
                 ("history", "\(history.index)/\(history.length)"),
                 ("grid", state.grid ? "1" : "0"),
+                // The board's background (spec §13): colour, pattern, spacing, line opacity, grid, major, margin.
+                ("background", { () -> String in
+                    let bg = backgroundOf(board)
+                    let flags = [bg.grid, bg.major, bg.margin].map { $0 ? "1" : "0" }.joined(separator: ",")
+                    return "\(bg.color),\(bg.pattern.rawValue),\(bg.spacing.rawValue),\(jsNumberString(bg.lineOpacity)),\(flags)"
+                }()),
                 ("latex", state.latex ? "1" : "0"),
                 ("hints", state.hints ? "1" : "0"),
                 ("selection", "\(state.selection.count)"),
                 ("editing", state.editingTextId ?? "none"),
                 ("activeImage", state.activeImageId ?? "none"),
                 ("stickers", "\(session.stickers.list().count)"),
+                ("carryPreview", session.lastCarryPreview.map { String(format: "%.0f,%.0f", $0.x, $0.y) } ?? "none"),
+                ("carryFaded", session.lastCarryFaded ? "1" : "0"),
+                ("quick", ColourPrefsModel.shared.prefs.quick.joined(separator: ",")),
+                ("custom", ColourPrefsModel.shared.prefs.custom.joined(separator: ",")),
+                ("colourGap", session.lastColourDrag.gap.map { "\($0)" } ?? "none"),
+                ("colourReplace", session.lastColourDrag.replace.map { "\($0)" } ?? "none"),
+                ("colourTrash", session.lastColourDrag.trash),
+                ("colourPreview", session.lastColourDrag.preview.map { String(format: "%.0f,%.0f", $0.x, $0.y) } ?? "none"),
                 ("importing", "\(session.importer.running)"),
                 ("latexRenders", usesLatex ? "\(latex.renders)" : "0"),
                 ("pencilOnly", pencil.enabled ? "1" : "0"),

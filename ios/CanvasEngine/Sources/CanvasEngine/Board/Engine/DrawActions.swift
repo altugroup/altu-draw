@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-/// The Draw tool's two actions: a stroke (Pen/Neon, any shape; spec §6, §7)
+/// The Draw tool's two actions: a stroke (Pen/Highlighter, any shape; spec §6, §7)
 /// and a stroke-eraser sweep (spec §6.7). Ownership is enforced by the
 /// caller; these only see their own pointer's events.
 /// Mirrors web/src/app/_lib/board/engine/drawActions.ts.
@@ -34,7 +34,7 @@ public final class StrokeAction: PointerAction {
         let start = toBoard(engine.camera, event.position)
         lastBoard = start
         capture = StrokeCapture(engine.createId(), start, state.shape, StrokeStyle(
-            brush: state.brush == .neon ? .neon : .pen,
+            brush: state.brush == .highlighter ? .highlighter : .pen,
             color: state.color,
             opacity: state.opacity,
             // One grid step is at most 1/8 screen px at the zoom it is drawn at.
@@ -66,23 +66,20 @@ public final class StrokeAction: PointerAction {
         var up: Point?
         if case .up(let at) = reason { up = toBoard(engine.camera, at) }
         let stroke = capture.finish(up, zoom)
+        var committed = false
         if let stroke {
             var next = engine.board
             next.strokes.append(stroke)
-            engine.commit(next)
+            committed = engine.commit(next)
             engine.recent.add(stroke, zoom, engine.clock.now)
         }
         // After the commit, so the finished stroke is on the board before its
-        // preview disappears.
-        engine.sync.endLive()
+        // preview disappears. A tap that stores nothing ends the stream as
+        // dropped (collaboration §4.3).
+        engine.sync.endLive(committed)
         engine.setLocalLive(nil)
-
-        // The Pencil double-tap is decided on a real lift (spec §8.2).
-        if let stroke, case .up = reason, kind == .pen {
-            if isPencilDoubleTap(engine.recent.list(), engine.camera.zoom), let first = firstPoint(stroke.geometry) {
-                activateAt(engine, first, nil)
-            }
-        }
+        // Two quick taps of the Pencil tip are writing (":", "=", "i"), never a
+        // double-tap: they activate nothing (spec §8.2).
     }
 
     public func abort() {
@@ -98,14 +95,20 @@ public final class StrokeAction: PointerAction {
         finished = true
         hold.cancel()
         ctx.engine.setLocalLive(nil)
-        ctx.engine.sync.endLive()
+        ctx.engine.sync.endLive(false)
     }
 
-    /// The pen rested for 500 ms: try to snap (spec §7).
+    /// The pen rested for 500 ms (spec §7): a hold at the stroke start makes a
+    /// straight line; otherwise try to snap the stroke to a shape.
     private func onHold() {
         let engine = ctx.engine
         if finished || !ctx.isOpen(self) || !capture.isFreehand { return }
         let zoom = engine.camera.zoom
+        if isStartHold(capture.freehandPoints, zoom) {
+            capture.startLine(lastBoard)
+            engine.setLocalLive(capture.stroke)
+            return
+        }
         guard let snap = recognizeShape(capture.freehandPoints, snapMinSize(zoom)) else { return }
         capture.applySnap(snap, lastBoard)
         engine.setLocalLive(capture.stroke)
@@ -127,6 +130,8 @@ public final class EraserAction: PointerAction {
         kind = event.kind
         pointerId = event.pointerId
         ctx.engine.preview.hide(true)
+        // An open typing session is its own step, not part of this sweep's.
+        ctx.engine.endGroup()
         last = toBoard(ctx.engine.camera, event.position)
         sweep(last, last)
     }
@@ -163,12 +168,19 @@ public final class EraserAction: PointerAction {
         let zoom = engine.camera.zoom
         let radius = eraserRadiusPx(engine.state.size, zoom) / zoom
         let board = engine.board
-        let touched = strokesTouchedBy(board.strokes, a, b, radius)
-        if touched.isEmpty { return }
-        let gone = Set(touched)
+        let strokes = strokesTouchedBy(board.strokes, a, b, radius)
+        // Text boxes are hit at the height they are shown (rendered LaTeX can
+        // be taller than the stored box).
+        let texts = textsTouchedBy(engine.hitBoard.texts, a, b, radius)
+        if strokes.isEmpty && texts.isEmpty { return }
+        let goneStrokes = Set(strokes)
+        let goneTexts = Set(texts)
         removedAny = true
         var next = board
-        next.strokes = board.strokes.filter { !gone.contains($0.id) }
+        if !strokes.isEmpty { next.strokes = board.strokes.filter { !goneStrokes.contains($0.id) } }
+        if !texts.isEmpty { next.texts = board.texts.filter { !goneTexts.contains($0.id) } }
         engine.setLiveBoard(next)
+        // An erased box that was being edited stops being edited.
+        if let editing = engine.state.editingTextId, goneTexts.contains(editing) { engine.setEditingText(nil) }
     }
 }

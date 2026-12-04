@@ -19,8 +19,9 @@
 {$SITE_ADDRESS} {
 	{$CADDY_TLS}
 
-	# The Supabase API: Auth, PostgREST, Storage (through Kong).
-	@api path /auth/v1/* /rest/v1/* /storage/v1/*
+	# The Supabase API: Auth, PostgREST, Storage, Realtime (through Kong).
+	# reverse_proxy passes Realtime's WebSocket upgrade on by itself.
+	@api path /auth/v1/* /rest/v1/* /storage/v1/* /realtime/v1/*
 	handle @api {
 		reverse_proxy kong:8000
 	}

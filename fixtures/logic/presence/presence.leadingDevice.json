@@ -1,0 +1,10 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "presence",
+  "cases": [
+    {"name":"the device whose view came last","fn":"presence.leadingDevice","input":{"entries":[{"key":"bob:b1","since":100,"userId":"bob"},{"key":"bob:b2","since":200,"userId":"bob"}],"userId":"bob","viewAt":{"bob:b1":500,"bob:b2":900}},"expected":"bob:b2"},
+    {"name":"no view yet: the earliest since","fn":"presence.leadingDevice","input":{"entries":[{"key":"bob:b2","since":200,"userId":"bob"},{"key":"bob:b1","since":300,"userId":"bob"}],"userId":"bob","viewAt":{}},"expected":"bob:b2"},
+    {"name":"ties go by key","fn":"presence.leadingDevice","input":{"entries":[{"key":"bob:b2","since":100,"userId":"bob"},{"key":"bob:b1","since":100,"userId":"bob"}],"userId":"bob","viewAt":{"bob:b1":400,"bob:b2":400}},"expected":"bob:b1"},
+    {"name":"the person is not there","fn":"presence.leadingDevice","input":{"entries":[{"key":"ann:a1","since":1,"userId":"ann"}],"userId":"bob","viewAt":{}},"expected":null}
+  ]
+}

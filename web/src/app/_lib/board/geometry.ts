@@ -190,13 +190,13 @@ const inkBoundsCache = new WeakMap<Stroke, Rect>();
 
 /**
  * Everything a stroke paints, in board units: the geometry plus half the
- * widest pass (the neon aura is 2.2 × width). Used for culling, so it errs
- * on the large side. Cached per (immutable) stroke object.
+ * line width (pen and highlighter alike). Used for culling, so it errs on
+ * the large side. Cached per (immutable) stroke object.
  */
 export function strokeInkBounds(stroke: Stroke): Rect {
   let rect = inkBoundsCache.get(stroke);
   if (!rect) {
-    const reach = (stroke.brush === "neon" ? 1.1 : 0.5) * stroke.width;
+    const reach = 0.5 * stroke.width;
     rect = padRect(geometryBounds(stroke.geometry), reach);
     inkBoundsCache.set(stroke, rect);
   }

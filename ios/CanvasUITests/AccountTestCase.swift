@@ -147,6 +147,11 @@ final class Device {
             },
             getBoard: { [weak self] in self?.board ?? Board() }
         ))
+        // `boards.open` answers with the device's own copy and asks the server
+        // in the background. A board B already has a copy of (one it made)
+        // would otherwise be read before that check lands: wait for what the
+        // server has, as the page does once its first check is in.
+        await account.boards.checkActive()
     }
 
     func close() {
@@ -194,10 +199,11 @@ class AccountTestCase: BoardTestCase {
     /// A fresh address per run, so the local stack's old accounts do not matter.
     static func address(_ name: String) -> String { "ipad-\(name)-\(UUID().uuidString.prefix(8).lowercased())@e2e.test" }
 
-    /// The settings that outlive a sign-out: Pencil only and the language,
-    /// which are the device's and not the account's, and StoreKit's own note
+    /// The settings that outlive a sign-out: Pencil only, the language, the
+    /// page layout for imports and the last background (spec §17), which are
+    /// the device's and not the account's, and StoreKit's own note
     /// of when it last looked for transactions (the system writes it).
-    static let keptSettings: Set<String> = [PENCIL_ONLY_STORAGE_KEY, "altu-draw.lang", "SKTransactionUpdatesLastChecked"]
+    static let keptSettings: Set<String> = [PENCIL_ONLY_STORAGE_KEY, "altu-draw.lang", "SKTransactionUpdatesLastChecked", "canvas.lastBackground", "canvas.importLayout"]
 
     /// Further launch environment for every launch of this test (the plan tests' App Store).
     var environment: [String: String] = [:]

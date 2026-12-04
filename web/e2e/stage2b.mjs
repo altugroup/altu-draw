@@ -147,6 +147,8 @@ await page.getByRole("button", { name: "Pencil only" }).click();
 await page.keyboard.press("Escape");
 
 // ── PDF over 80 pages ──
+// The page layout is chosen already (spec §10.3: otherwise the import asks first).
+await page.evaluate(() => localStorage.setItem("canvas.importLayout", "horizontal"));
 const many = makePdf(82);
 await page.evaluate((b64) => {
   const dt = new DataTransfer();

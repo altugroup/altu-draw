@@ -16,5 +16,14 @@ SUPABASE_ANON_KEY = your-anon-key
 // linking App Store purchases, if you sell any). Leave it out otherwise.
 // WEB_URL = https:/$()/draw.example.com
 
+// Optional: "Sign in with Apple" / "Sign in with Google" beside the emailed
+// code, when your server's Auth has the provider switched on and your app id
+// has the Sign in with Apple capability. Leave it out for the emailed code only.
+// AUTH_PROVIDERS = apple,google
+
+// A free Apple developer team cannot sign Sign in with Apple: then uncomment
+// this (and keep apple out of AUTH_PROVIDERS).
+// CANVAS_ENTITLEMENTS =
+
 // Your Apple developer team id, needed to run on a real iPad.
 DEVELOPMENT_TEAM =

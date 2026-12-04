@@ -25,13 +25,17 @@ describe("sample boards", () => {
 
   for (const [name, board] of Object.entries(boards)) {
     it(`${name}.json is current and a valid engine board`, () => {
-      const { images, strokes, texts, version, sync } = board;
-      checkOrWrite(`boards/${name}.json`, itemPerLine({ version, strokes, texts, images, ...(sync ? { sync } : {}) }));
+      const { background, images, strokes, texts, version, sync } = board;
+      checkOrWrite(
+        `boards/${name}.json`,
+        itemPerLine({ version, ...(background ? { background } : {}), strokes, texts, images, ...(sync ? { sync } : {}) })
+      );
       // Nothing is dropped by the engine's own validation.
       const normal = normalizeBoard(JSON.parse(JSON.stringify(board)));
       expect(normal.strokes.length).toBe(strokes.length);
       expect(normal.texts.length).toBe(texts.length);
       expect(normal.images.length).toBe(images.length);
+      expect(normal.background).toEqual(background);
       const ids = [...strokes, ...texts, ...images].map((item) => item.id);
       expect(new Set(ids).size).toBe(ids.length);
     });

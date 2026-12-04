@@ -150,7 +150,7 @@ when a variable it needs is missing, checked on every request.
 | `SMTP_HOST` | the mail provider (EU provider, checklist D7) | withdraw, reminders |
 | `SMTP_PORT` | default 587 (STARTTLS, required); 465 means TLS from the start | withdraw, reminders |
 | `SMTP_USER`, `SMTP_PASS` | the mail provider; both or neither | withdraw, reminders |
-| `MAIL_FROM` | the sender, e.g. `Altu Draw <no-reply@altu.se>` (SPF/DKIM/DMARC on the domain) | withdraw, reminders |
+| `MAIL_FROM` | the sender: `Altu Draw <no-reply@mail.altu.se>` (SPF/DKIM/DMARC on the domain) | withdraw, reminders |
 | `SITE_URL` (optional) | the public address, e.g. `https://draw.altu.se`; used for the link in the renewal reminder, else the request's own origin | reminders |
 
 Billing is switched on in the database, not by a variable:

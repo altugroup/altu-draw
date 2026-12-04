@@ -18,6 +18,10 @@ struct BoardToolbar: View {
     let maxWidth: CGFloat
     /// Read-only on the free plan (spec §17.8): the tools give way to a notice.
     var readOnly = false
+    /// On a shared board (collaboration §1.6): the Share button, before the account button.
+    var extra: AnyView?
+    /// The chip's words on a shared board ("View only", "Paused").
+    var readOnlyLabel: String?
 
     private var ui: BoardUiState { session.ui }
     private var engine: BoardEngine { session.engine }
@@ -54,7 +58,8 @@ struct BoardToolbar: View {
                 session.toolbar { onAllCanvases?() }
             }
             ToolbarDivider()
-            if readOnly { ReadOnlyChip() } else { editing }
+            if readOnly { ReadOnlyChip(label: readOnlyLabel) } else { editing }
+            if let extra { extra }
             if session.link != nil {
                 ToolbarAccountButton(session: session)
             } else {
@@ -120,8 +125,9 @@ struct BoardToolbar: View {
                 session.toolbar { engine.setBrush(.pen) }
             }
             ToolButton(
-                icon: .lightbulb, label: "Neon", keyName: "N", identifier: "tool-neon", active: drawing && ui.brush == .neon, hints: ui.hints
-            ) { session.toolbar { engine.setBrush(.neon) } }
+                icon: .highlighter, label: "Highlighter", keyName: "H", identifier: "tool-highlighter", active: drawing && ui.brush == .highlighter,
+                hints: ui.hints
+            ) { session.toolbar { engine.setBrush(.highlighter) } }
             ToolButton(
                 icon: .eraser, label: "Stroke eraser", keyName: "X", identifier: "tool-eraser", active: drawing && ui.brush == .eraser,
                 hints: ui.hints
@@ -168,25 +174,16 @@ struct BoardToolbar: View {
         .menuTrigger(.shape)
     }
 
-    private var quickColours: some View {
-        HStack(spacing: ToolbarMetrics.swatchGap) {
-            ForEach(QUICK_COLOURS, id: \.self) { colour in
-                Swatch(
-                    colour: colour, active: ui.color.lowercased() == colour.lowercased(), size: ToolbarMetrics.swatch,
-                    border: ToolbarMetrics.swatchBorder, identifier: "swatch-\(colour)"
-                ) { session.toolbar { engine.setColor(colour) } }
-            }
-        }
-        .padding(.horizontal, ToolbarMetrics.swatchesPadding)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Quick colours")
-    }
+    /// The account's quick colours (spec §9.3; ColourControls.swift).
+    private var quickColours: some View { QuickColours(session: session) }
 }
 
 /// "Read-only", where the tools were (spec §17.8; the web's `.readOnlyChip`).
 private struct ReadOnlyChip: View {
+    var label: String?
+
     var body: some View {
-        let text = Strings.current.readOnlyBadge
+        let text = label ?? Strings.current.readOnlyBadge
         Text(text)
             .font(.canvas(size: 0.8 * 16, weight: .bold))
             .lineLimit(1)
@@ -216,10 +213,11 @@ struct Chevron: View {
 /// The inline "Clear the whole board?" bar under the toolbar (§14.4).
 struct ConfirmClearBar: View {
     @ObservedObject var session: BoardSession
+    private let strings = Strings.current
 
     var body: some View {
         HStack(spacing: 6) {
-            Text("Clear the whole board?")
+            Text(strings.clearBoardAsk)
                 .font(.canvas(size: ToolbarMetrics.triggerFont, weight: Font.Weight(css: ToolbarMetrics.weight)))
                 .foregroundStyle(Color(Tokens.Color.panelTextStrong))
             Button {
@@ -228,7 +226,7 @@ struct ConfirmClearBar: View {
                     session.engine.clearBoard()
                 }
             } label: {
-                Text("Clear")
+                Text(strings.clearBoard)
                     .font(.canvas(size: ToolbarMetrics.triggerFont, weight: .bold))
                     .foregroundStyle(Color(Tokens.Color.white))
                     .padding(.horizontal, ToolbarMetrics.textButtonPadding)
@@ -237,12 +235,12 @@ struct ConfirmClearBar: View {
             }
             .buttonStyle(PlainPress())
             .accessibilityIdentifier("confirm-clear")
-            TextButton(title: "Cancel", identifier: "confirm-cancel") { session.guarded { session.confirmClear = false } }
+            TextButton(title: strings.cancel, identifier: "confirm-cancel") { session.guarded { session.confirmClear = false } }
         }
         .padding(.leading, 12 - 5)
         .modifier(PanelLook(padding: 5))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Clear the whole board?")
+        .accessibilityLabel(strings.clearBoardAsk)
         .accessibilityIdentifier("confirm-bar")
     }
 }

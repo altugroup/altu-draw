@@ -55,10 +55,13 @@ const isNum = (value: unknown): value is number => typeof value === "number" && 
 
 function legacyStroke(raw: unknown): Stroke | null {
   if (!isObj(raw) || typeof raw.id !== "string" || !isGeometry(raw.geometry)) return null;
-  if ((raw.brush !== "pen" && raw.brush !== "neon") || typeof raw.color !== "string") return null;
+  // Old boards could hold the neon brush, which was removed before launch:
+  // its strokes come in as pen.
+  const brush = raw.brush === "neon" ? "pen" : raw.brush;
+  if ((brush !== "pen" && brush !== "highlighter") || typeof raw.color !== "string") return null;
   if (!isNum(raw.width) || raw.width <= 0 || !isNum(raw.opacity)) return null;
   return {
-    brush: raw.brush,
+    brush,
     color: raw.color,
     ...(typeof raw.fill === "string" ? { fill: raw.fill } : {}),
     geometry: raw.geometry,

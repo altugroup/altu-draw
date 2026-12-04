@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import CryptoKit
 import XCTest
 
 /// Twins of the text box and LaTeX parts of web/e2e/stage2.mjs,
@@ -220,5 +221,47 @@ final class TextTwinTests: BoardTestCase {
         XCTAssertEqual(num(texts.first, "fontSize"), max(18, 4 * size), accuracy: 0.01, "stage2b-005")
         key("z", .command)
         waitFor("stage2b-006: one undo") { self.num(self.texts.first, "fontSize") == 18 }
+    }
+
+    // ── web/e2e/stage2.mjs: the eraser removes text boxes, never images (spec §6.7, issue #12) ──
+
+    func test_stage2_093_stage2_094_stage2_095_theEraserRemovesTextBoxes() {
+        let png = Data(base64Encoded: Self.dotPNG)!
+        let hash = SHA256.hash(data: png).map { String(format: "%02x", $0) }.joined()
+        let board = """
+        {"images":[{"id":"00000000000000a1","x":0,"y":0,"width":960,"height":960,"layer":"behind","order":0,
+        "format":"png","hash":"\(hash)","fileWidth":1,"fileHeight":1}],
+        "texts":[{"id":"00000000000000b1","x":500,"y":300,"width":260,"height":80,"fontSize":18,"color":"#ffffff","text":"erase me"},
+        {"id":"00000000000000b2","x":500,"y":520,"width":260,"height":80,"fontSize":18,"color":"#ffffff","text":"$$x^2$$"}]}
+        """
+        launch(files: ["DOT": Self.file("dot.png", "image/png", png)], boards: ["ERASE": board.replacingOccurrences(of: "\n", with: "")])
+        run("store DOT;seed ERASE")
+        waitFor("the board") { self.int("images") == 1 && self.int("texts") == 2 }
+        key("p")
+        drag((300, 200), (300, 450))
+        waitFor("a stroke") { self.int("strokes") == 1 }
+
+        element("tool-eraser").tap()
+        waitFor("the eraser") { self.field("brush") == "eraser" }
+        run("down 9 mouse 250 330;move 9 mouse 620 330;move 9 mouse 620 540;move 9 mouse 200 150;up 9 mouse 200 150")
+        waitFor("stage2-093: the stroke and both text boxes (the LaTeX one too) go") { self.int("strokes") == 0 && self.int("texts") == 0 }
+        XCTAssertEqual(int("images"), 1, "stage2-093: never the image")
+
+        key("z", .command)
+        waitFor("stage2-094: one undo brings both kinds back") { self.int("strokes") == 1 && self.int("texts") == 2 }
+
+        element("tool-text").tap()
+        waitFor("the Text tool") { self.field("tool") == "text" }
+        tap(560, 330)
+        waitFor("editing") { self.editing && self.exists("text-editor") }
+        type(" now")
+        element("tool-eraser").tap()
+        waitFor("the eraser") { self.field("brush") == "eraser" && self.field("tool") == "draw" }
+        run("down 9 mouse 480 400;move 9 mouse 520 360;up 9 mouse 520 360")
+        waitFor("stage2-095: the box is erased with no editor left") {
+            self.int("texts") == 1 && !self.editing && !self.exists("text-editor") && self.str(self.texts.first, "text") == "$$x^2$$"
+        }
+        key("z", .command)
+        waitFor("stage2-095: one undo brings it back with its typing") { self.texts.contains { self.str($0, "text") == "erase me now" } }
     }
 }

@@ -9,6 +9,7 @@ import {
   sizeCanvas,
   type Viewport,
 } from "../render/scene";
+import { backgroundOf, isLightColor } from "../background";
 import type { Board, Stroke } from "../types";
 
 /**
@@ -122,7 +123,13 @@ export class Renderer {
         });
         break;
       case "live":
-        paintStrokeOverlay(ctx, this.source.liveStrokes(), camera, this.viewport);
+        paintStrokeOverlay(
+          ctx,
+          this.source.liveStrokes(),
+          camera,
+          this.viewport,
+          isLightColor(backgroundOf(this.source.board()).color)
+        );
         break;
       case "front":
         paintFrontImages(ctx, this.source.board(), this.images, camera, this.viewport);

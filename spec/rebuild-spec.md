@@ -49,7 +49,7 @@ Where the current canvas has a bug, this spec describes the *intended* behaviour
 
 ## 1. Page and surface
 
-- **Full-screen board.** The canvas page is a full-screen board: black (#000000), with no page padding or frame. The page never scrolls or zooms as a page.
+- **Full-screen board.** The canvas page is a full-screen board in the board's background colour (#000000 by default, §13), with no page padding or frame. The page never scrolls or zooms as a page.
 - **Viewport.** The viewport uses `viewport-fit=cover`.
   - The board runs under the safe areas.
   - The toolbar, menus and notices stay out of them.
@@ -67,8 +67,8 @@ Where the current canvas has a bug, this spec describes the *intended* behaviour
   - Defaults to "Altu Draw", with the description "An infinite whiteboard." Search engines are told not to index or follow.
   - While a canvas is open, the title is "{canvas name} · Altu Draw".
 - **Content layers on the board, from bottom to top:**
-  1. Board canvas: background, grid, images behind the ink, and the committed ink.
-  2. This device's in-progress stroke, on its own overlay layer.
+  1. Board canvas: background, grid, images behind the ink, and the committed ink (highlighter beneath pen, §13).
+  2. This device's in-progress stroke, on its own overlay layer (a highlighter stroke too: it shows above the ink while drawn, §13).
   3. Nothing. (A second overlay layer showed other devices' strokes in progress until phase 2, §17; it has been removed. The numbering is kept.)
   4. Images in front of the ink.
   5. Brush preview circle.
@@ -105,9 +105,33 @@ A finger pans the board when it is not drawing. That covers:
 A **mouse or pen** pans only while a modifier key is held at press time: ⌘/Ctrl, Alt/Option or Shift. A modified press never starts a tool action.
 
 How a pan behaves:
-- It is absolute: offset = offset at start + total pointer movement since start. The board follows the pointer one-to-one.
+- It is absolute: offset = offset at start + total pointer movement since start. The board follows the pointer one-to-one (a finger's pan after its first 10 px; see the soft start in §2.2.1).
 - Only the pointer that started the pan moves the camera.
 - The pan ends when that pointer lifts or is cancelled, or when a mouse leaves the board.
+
+#### 2.2.1 Finger pan: soft start and momentum
+
+Only **finger** pans have these; a mouse or pen pan (with a modifier) follows one-to-one and stops dead, as in desktop drawing apps. A trackpad already glides through the system's own scroll inertia (the wheel, §2.4), so the board adds none. The constants are `MOMENTUM` in `board/input/momentum.ts` (the iPad's `Momentum.swift`); the logic vectors `momentum.*` pin them on both platforms.
+
+- **Soft start.** Instead of the raw movement d since the pan began, the camera moves by d scaled to the eased length g(s), s = |d|, R = 10 px, k = 0.5, u = s / R:
+  - g(s) = R × ((k − 1) u³ + 2(1 − k) u² + k u) for s < R, and g(s) = s from R on.
+  - So g(0) = 0, it starts at half speed, rises all the way, and joins one-to-one at R with no kink. The board trails the finger by at most 0.74 px (at s = R/3), which takes the edge off a finger's first jitter without a felt lag.
+  - It applies to every finger pan, including the pan that continues when a pinch drops to one finger (§2.3).
+- **Velocity at release.** While a finger pans, keep its samples (time, position). When it lifts:
+  - Velocity = the movement between the oldest and the newest sample of the last **80 ms** before the lift, over the time between them.
+  - Zero when the newest sample is more than **40 ms** older than the lift (the finger was held still), or when fewer than two samples at different times are in the window.
+  - Times are the events' own timestamps (the DOM `timeStamp`; the iPad touch's `timestamp`).
+- **When it glides.** Only when the lifting finger was panning, it is a real lift (not a cancel), it was the last finger on the board (a pinch that ends glides on nothing), and the system's Reduce Motion setting is off (`prefers-reduced-motion: reduce` on the web, `UIAccessibility.isReduceMotionEnabled` on the iPad).
+  - Below **0.25 px/ms** (250 px/s) the board stays where it was left, so slow, precise pans stop exactly.
+  - Above **8 px/ms** the speed is clamped, keeping the direction.
+- **The glide.** Exponential decay, the curve of `UIScrollView.DecelerationRate.normal`: v(t) = v₀ × r^t with **r = 0.998 per ms**.
+  - Each display frame moves the camera by the exact distance covered since the last frame, v × (r^Δt − 1) / ln r, and sets v ← v × r^Δt, so the path does not depend on the frame rate.
+  - A glide from v₀ covers |v₀| / −ln r ≈ 500 ms × |v₀| in all (1000 px/s → about 500 px). It ends once slower than **0.02 px/ms** (20 px/s).
+  - The board is unbounded (§2.1), so there are no edges and no rubber-banding.
+- **Stopping.** A glide stops at once, keeping the camera where it is, when:
+  - any pointer goes down on the board (a finger, the Pencil, a mouse), so the next touch or stroke starts on a still board;
+  - a wheel or trackpad scroll arrives, or the window loses focus;
+  - anything else moves the camera (a key, the zoom slider, back to start, a resize): the glide notices the camera is not the one it set and ends.
 
 ### 2.3 Two-finger pinch
 
@@ -223,7 +247,7 @@ Checks run in this order:
 5. **A stroke is already open under a different pointer:**
    - If the new pointer is a pen and the open stroke belongs to a finger, discard the finger's stroke without committing it, and let the pen open a new one. The finger stroke was the palm landing just before the Pencil.
    - Otherwise ignore the new pointer completely.
-6. **An image is active.** If an image is active, this press only deactivates it. It draws nothing. See §18 for the double-tap case.
+6. **An image is active.** If an image is active, this press only deactivates it. It draws nothing. See §18 for the double-click case.
 7. **Otherwise,** dispatch by tool.
 
 ### 4.2 Ownership
@@ -324,7 +348,8 @@ This applies with Pencil-only off.
   - shape
   - opacity: the opacity slider value
   - width: the size slider value, in **board units**, so a setting draws the same width on the board at any zoom
-- **Draw immediately** on the live overlay.
+  - With the Highlighter these are the highlighter slot's colour, size and opacity (§9.4).
+- **Draw immediately** on the live overlay. A highlighter stroke is drawn on the overlay too, above all ink, while it is open; once committed it is painted beneath the pen ink (§13).
 
 ### 6.2 Freehand points
 
@@ -343,14 +368,15 @@ This applies with Pencil-only off.
 ### 6.4 End
 
 This happens on the owner's `pointerup` or `pointercancel`.
-- **Last point.** On a real `pointerup` only, add the up position to a freehand stroke, using the same spacing rule, unless the stroke has been frozen by a polygon snap.
+- **Last point.** On a real `pointerup` only, add the up position to a freehand stroke, using the same spacing rule, unless the stroke has been frozen by a polygon snap. A snapped line or circle (and a start-hold line, §7) takes the up position as its end or rim point.
+- **A start-hold line that stayed short** (§7): if it is shorter than 6 screen px at the current zoom when the stroke ends (on `pointerup` with the up position, on `pointercancel` with the last known position), the stroke is stored as the freehand points it had when the hold fired — a slow dot stays a dot.
   - A quick dash often lifts before the last move event reaches the page.
   - A cancel's position is unreliable, so it is not used.
 - **Cancel** any pending snap timer.
 - **Commit** the stroke as one undo step and hand it to the store (§17.4). A cancelled stroke is kept as far as it got.
 - **Remember** the stroke as recently completed with a timestamp. Keep the last 4.
 - **Clear** the overlay and ownership.
-- **Then** evaluate the Pencil double-tap (§8.2).
+- Nothing else: two quick taps of the Pencil tip are never a double-tap (§8.2).
 
 ### 6.5 Taps and tiny strokes
 
@@ -361,8 +387,8 @@ This happens on the owner's `pointerup` or `pointercancel`.
 ### 6.6 Brush hover preview
 
 - **When it shows.** In the Draw tool, with no stroke open, a hovering mouse or Pencil shows a circle at the pointer.
-- **Pen and Neon:**
-  - Filled with the active colour at the stroke opacity.
+- **Pen and Highlighter:**
+  - Filled with the active colour at the stroke opacity (the Highlighter's own colour, size and opacity, §9.4).
   - Diameter is width × zoom.
   - 1 px outline in rgba(23,32,38,0.16).
 - **Stroke eraser:**
@@ -373,9 +399,9 @@ This happens on the owner's `pointerup` or `pointercancel`.
 
 ### 6.7 Stroke eraser
 
-The stroke eraser deletes whole strokes.
-- **Press.** Capture the pointer, mark a sweep as open with this pointer as owner, and remove every stroke touched at the press point. Palm rejection and pinch-abort rules apply as for a stroke.
-- **Each move** removes every stroke that touches the **segment** from the previous position to the current one. A fast flick across a thin line still catches it.
+The stroke eraser deletes whole strokes and whole text boxes.
+- **Press.** Capture the pointer, mark a sweep as open with this pointer as owner, and remove every stroke and text box touched at the press point. Palm rejection and pinch-abort rules apply as for a stroke.
+- **Each move** removes every stroke and text box that touches the **segment** from the previous position to the current one. A fast flick across a thin line still catches it.
 - **Reach.**
   - Radius on screen = max(size × zoom ÷ 2, 6) screen px.
   - A stroke is touched when the segment comes within radius + half that stroke's width of the stroke's outline.
@@ -384,8 +410,10 @@ The stroke eraser deletes whole strokes.
     - line: a segment
     - square, triangle and right triangle: the closed outline
     - circle: the ring only; the inside of a circle is not part of it
-- **Cannot erase:** text boxes and images.
-- **Undo.** Strokes vanish as they are touched. The whole sweep is **one** undo step, committed on lift and only if something was removed.
+  - A **text box** (LaTeX/maths boxes too) is touched when the segment comes within radius of its rectangle, the inside included. The rectangle is the box at the height it is shown (a rendered formula can be taller than the stored box, §9.6). The **whole box** is removed; its text is never split. Always on, no setting.
+- **Cannot erase:** images, including sticker pictures. They stay protected so erasing notes on a PDF page cannot remove the page.
+- **A box being edited.** If a removed text box is being edited, editing ends at once (no caret, no keyboard); the box is not kept as an empty box. A typing session still open when the sweep starts is recorded first as its own undo step.
+- **Undo.** Strokes and text boxes vanish as they are touched. The whole sweep — strokes and text boxes together — is **one** undo step, committed on lift and only if something was removed. A palm's sweep (§4.1) puts back everything it removed; a sweep interrupted by a second finger (§4.4) keeps it.
 
 ---
 
@@ -393,11 +421,17 @@ The stroke eraser deletes whole strokes.
 
 The existing shape-recognition code may be reused and adapted. This section is the required behaviour.
 
-- **Freehand strokes only.**
+- **Freehand strokes only,** with the Pen or the Highlighter, from any pointer (Pencil or pen, finger, mouse).
 - **Timer:**
   - Hold time is **500 ms**, with a jitter tolerance of **6 screen px**.
+  - The timer starts at the press (the press position is the first anchor).
   - On each move, if there is no anchor or the pointer is more than 6 px from it, set the anchor to the current position and restart the 500 ms timer.
-  - When the timer fires, test the stroke only if it is still open and still freehand.
+  - When the timer fires, test the stroke only if it is still open and still freehand: first the start hold, then, only if that fails, recognition.
+- **Start hold → straight line** (`isStartHold(points, zoom)` in `holdToSnap`):
+  - It applies when **every point of the stroke so far** is within **6 screen px** (≤ 6 ÷ zoom board units, at the current zoom) of the stroke's **first point**. A stroke that moved further away and came back is not a start hold.
+  - The stroke becomes a **line** from the first point (the anchor) to the current pointer position, and from then on behaves exactly like a snapped line (below): the end point follows the pen until lift, and snap does not re-arm.
+  - The freehand points it had when the timer fired are kept: if the line is **shorter than 6 screen px** when the stroke ends, the stroke is stored as those points instead (a press held still and lifted is a dot, not a line; §6.4).
+  - No angle snapping: the line goes wherever the pen goes.
 - **Recognition** (minimum size m = 24 screen px in board units; resample the path to 64 evenly spaced points):
   - **Line:**
     - the chord is at least m
@@ -418,7 +452,7 @@ The existing shape-recognition code may be reused and adapted. This section is t
     - swept angle at least 270°, or end gap at most 0.6 × the radius
 - **After a snap:**
   - Replace the live stroke immediately.
-  - **Line or circle:** keeps following the pen until lift. The end point (line) or the rim point (circle) tracks the pen. Snap does not re-arm.
+  - **Line or circle** (and a start-hold line): keeps following the pen until lift. The end point (line) or the rim point (circle) tracks the pen; a `pointercancel` keeps the last position. Snap does not re-arm.
   - **Triangle or rectangle:** frozen. Later moves and the lift point are ignored.
 
 ---
@@ -442,15 +476,10 @@ The existing shape-recognition code may be reused and adapted. This section is t
      - if the most recently created text box is empty and its top-left is inside that image, delete it (the first click made it in the Text tool)
      - consume the next canvas press
 
-### 8.2 Apple Pencil double-tap
+### 8.2 Apple Pencil
 
-- **Never act on a pen pointerdown,** whatever the click count. Two quick short strokes, as in "=", ":" or a decimal point, are ordinary writing.
-- **Decide on lift.** On a real `pointerup` it is a double-tap when all of these hold:
-  - the stroke just committed is a click artifact
-  - the previous committed stroke was committed within the last **800 ms**
-  - the previous stroke is also a click artifact
-  - the two strokes are within 24 screen px of each other
-- **Effect:** the same as §8.1, steps 1 and 2. If no box or image is under the point, the two dots stay on the board.
+- **The tip has no double-tap.** Two quick taps or short strokes of the Pencil tip, as in "=", ":", "i" or a decimal point, are ordinary writing wherever they land, also on a text box or picture: they stay on the board and activate nothing. Writing on an imported PDF page must never select the page. A Pencil user edits a text box with the Text tool (§9.3) and moves or resizes a picture with the Select tool (§10.5), as in other note apps.
+- **The barrel double-tap and squeeze** (iPad only; the web cannot see them) do what the user chose in Settings › Apple Pencil — switch to the eraser and back, back to the last brush, show the palette or the ⋯ menu, or nothing — wherever the tip is hovering. They never activate a text box or picture.
 
 ### 8.3 Click-speck cleanup
 
@@ -472,13 +501,9 @@ The tool modes are **Draw** (the default), **Select**, **Fill** and **Text**. Sw
 
 The toolbar offers three:
 - **Pen** (P): solid. Round caps and joins. Width = size. Opacity = the slider value.
-- **Neon** (N): a glowing tube with a white core, drawn in three passes.
-  - **Aura:** width 2.2 × size, stroke colour at 0.35 × opacity. Coloured shadow blur = clamp(6 × w, 24, 240) screen px.
-  - **Tube:** width 1 × size, stroke colour at the stroke opacity, drawn **3 times** so the glow builds up. Shadow blur = clamp(3.5 × w, 12, 160).
-  - **Core:** width 0.45 × size, white #ffffff, at the stroke opacity. White shadow blur = clamp(1.2 × w, 4, 60).
-    - Web: WebKit paints a draw at full alpha when its shadow changed since the previous draw and `globalAlpha` did not, which made the core of a translucent stroke solid white. Draw the core inside its own `save()` level, entered at a different alpha (`pnpm fixtures:golden:neon` checks it).
-  - Here w = max(1, size × zoom), so the glow scales with zoom between the clamps.
-  - Neon shapes and dots glow too.
+- **Highlighter** (H): drawn exactly like the Pen — one pass along the geometry, round caps and joins, width = size, at the stroke opacity — in its own colour, size and opacity (§9.4; it starts at #f5c542, 16, 50%).
+  - The only difference is **paint order**: on the board, every highlighter stroke is painted after the fills and **before every pen stroke**, whenever either was drawn, so handwriting and text stay crisp on top (§13). Highlighter strokes keep their creation order among themselves.
+  - Highlighter shapes, dots and fills work as for the Pen; hold-to-snap and the start hold (§7) too.
 - **Stroke eraser** (X): see §6.7.
 
 Common rules:
@@ -499,21 +524,41 @@ Chosen from the Shape dropdown. Choosing a shape also switches to Draw.
 
 ### 9.3 Colours
 
-- **Quick colours** (six, always on the toolbar): #ffffff, #333B61, #e4572e, #2563eb, #2e7d32, #f5c542.
-- **Full palette** (fifteen, in this order, in the "More colours" popover):
+- **Quick colours** (always on the toolbar): the account's own list, **1 to 8** colours. A new account, and "Reset colours to defaults", has six: #ffffff, #333B61, #e4572e, #2563eb, #2e7d32, #f5c542.
+- **Full palette** (fifteen, in this order, in the "More colours" popover). Fixed: they cannot be removed or moved.
   - #ffffff, #333B61, #FFDE59, #F7B5A6, #00a6a6
   - #66bfbf, #e4572e, #ff8a4c, #f5c542, #2e7d32
   - #7ac943, #7b2cbf, #d946ef, #2563eb, #64748b
+- **My colours:** under the palette, up to **16** colours of the account's own, in the order they were added, then a "+". Free on every plan.
+- **Changing them** (the rules are `quickColours.ts`, logic vectors `quickColours.*`). A colour is "#rrggbb"; colours are compared without regard to case, and no list holds a colour twice. Typed colours are stored in lower case.
+  - **Dragging.** Any swatch of the palette, My colours or the quick colours can be dragged. A press becomes a drag exactly as a sticker leaves its drawer (§11, `StickerDrag`): a mouse drags once it moves 6 px; a finger or the Pencil first holds still for 300 ms (moving sooner scrolls the toolbar, or does nothing), then drags. While dragging, a preview — the swatch in the sticker preview's dashed box — follows the pointer. A tap still chooses the colour; a held press let go without moving does too (on a custom colour it opens the editor, below). Escape cancels. A resting hand drags nothing (§4.5). No Pencil gesture is added.
+  - **Add to the toolbar:** drop a palette or custom colour on the quick-colour group (its box, 14 px around counting). While a colour is over the group, a gap — a swatch in a dashed ring — opens where it would land: before the first swatch whose centre is right of the pointer (the centres are measured when the drag starts). A colour already among the quick colours moves there instead of being added twice. With **8** quick colours, the swatch nearest the pointer is marked and the drop **replaces** it.
+  - **Reorder:** drag a quick colour along the group; it moves to the gap.
+  - **Remove:** while a quick colour is dragged, a round trash target (40 px) shows 12 px under the toolbar, centred under the group. Dropping the colour there, or on the open palette, removes it. The **last** quick colour cannot be removed (the trash is dimmed and the drop does nothing).
+  - Dropping anywhere else changes nothing.
+  - **Add a custom colour:** "+" opens the picker under My colours — a swatch, a hex field and Hue, Saturation and Lightness sliders (on the iPad, the system colour picker, which has an eyedropper and a hex field). "Add" puts the colour at the end of My colours and makes it the active colour. "+" is disabled at 16.
+  - **Edit or delete one:** hold a custom colour (a right click with a mouse) to open the picker for it with "Save", "Delete" and "Cancel". Saving a colour My colours already has removes the edited one.
+  - Pressing a quick colour does not close the palette (§14.8), so the palette and the toolbar can be used together.
+  - None of this is an undo step (§12), and none of it changes the active colour except "Add".
+- **Kept in the account** (`user_preferences`, supabase/README.md) and the same on every device. Offline first: a change shows at once, is kept on the device and sent when online (the whole row; the last row to reach the server wins). When a device catches up (§17.3) it takes the server's row unless a change of its own is still waiting to be sent. **Settings → Colours → "Reset colours to defaults"** gives back the six quick colours and empties My colours, on every device.
+- On a narrow screen every quick colour stays on the toolbar; the toolbar scrolls sideways as a whole (§14.1).
 - **What the active colour applies to:**
   - new strokes, fills and text boxes
   - if a text box is being edited, that box is recoloured too, as one undo step
-- **Default colour:** white.
+- **Default colour:** white. The Highlighter keeps its own colour (§9.4).
 
 ### 9.4 Size and opacity
 
 - **Size:** 1–600, step 0.5, default 1.5, in board units.
   - While a text box is being edited, changing the size sets that box's font size to max(18, 4 × size) ÷ zoom, as one undo step.
 - **Opacity:** 5%–100%, step 5%, default 100%. The stroke eraser ignores it.
+- **Two slots.** The toolbar's colour, size and opacity are kept in two slots:
+  - the **highlighter slot**, active when the tool is Draw and the brush is the Highlighter;
+  - the **default slot**, active for everything else: Pen, stroke eraser, Fill, Text, Select.
+  - Whenever a tool or brush change switches the active slot, the current colour, size and opacity are saved into the slot being left and the other slot's values are loaded (`switchStyleSlot` in `uiState`). A change that stays in the same slot changes nothing. Picking a shape switches to Draw, so with the Highlighter chosen it loads the highlighter slot.
+  - Starting values: the default slot has the defaults above (white, 1.5, 100%); the highlighter slot has **#f5c542** (a quick colour), size **16**, opacity **50%** (`ink.highlighter` in spec/tokens.json).
+  - Changing the colour, size or opacity changes the active slot only. Recolouring and resizing the text box being edited (§9.3, above) work as before; the Text tool uses the default slot.
+  - Both slots reset each time a canvas opens (§20).
 
 ### 9.5 Fill (K, "cell" cursor)
 
@@ -581,6 +626,7 @@ Chosen from the Shape dropdown. Choosing a shape also switches to Draw.
   - Shadow: 0, 2 px, 8 px blur, rgba(47,128,237,0.35).
   - Sits 28 px above the box's top-left corner.
   - Moves 4 px inside the box when the box's top edge is within 26 screen px of the top of the view.
+  - **The top of the view** for a grip is the first line a press can reach: below the top safe-area inset (on iPad the status bar, where a drag opens the system's notifications), and below the toolbar's bottom edge when the grip's 36 px span overlaps the toolbar horizontally. A grip is never placed under the toolbar or the status bar.
   - Drag moves the box by the pointer movement ÷ zoom.
 - **Corner handles (four):**
   - 12 px white squares with a #2f80ed 1.5 px border, centred 7 px outside each corner.
@@ -645,6 +691,27 @@ Chosen from the Shape dropdown. Choosing a shape also switches to Draw.
   - Backspace/Delete deletes the selection, as one step.
   - The toolbar Delete button also shows while there is a selection.
 - **Clearing:** Escape and tool switches clear the selection. Undo and redo clear it too.
+- **"Convert to math" pill:**
+  - Shown beside "Save as sticker" (the two pills sit side by side, 6 px apart, centred 8 px above the frame) when the selection is **only ink** (one or more strokes, no text boxes or images) and the board is editable. Same look as the sticker pill; Sigma icon 13 px; tooltip "Turn the selected handwriting into a LaTeX formula".
+  - Nothing is converted automatically: only the selected ink is read, and only when the pill is pressed.
+  - **Reading** happens on the device, with the same model (pix2text-mfr 1.5) and the same runtime (ONNX Runtime Web) on both apps. The web app serves the files itself and the browser caches them. The iPad runs the runtime it bundles in an offscreen web view (as for KaTeX); it downloads the model from the app's own web server (WEB_URL `/math/…`) the first time, checks each file's SHA-256 and keeps it in Application Support. No handwriting or picture leaves the device. While it runs, the pill is disabled and reads "Loading math model… {n}%" during the first download, then "Reading…".
+  - **The picture read:** the strokes (shapes by their outlines) drawn black on white with the ink scaled to 96 px tall (never wider than 1536 px), a 12 px margin and a pen 2–6 px wide, then resampled to 384 × 384 without keeping the aspect ratio (`web/src/app/_lib/board/math/rasterize.ts`; the iPad's `Rasterize.swift` gives the same bytes, checked by `fixtures/math/raster.json`).
+  - **Result:** the selected strokes are replaced, as **one undo step**, by a text box holding `$$…$$` with the LaTeX read. The box is centred on the ink's box, at least the size of the ink plus the text padding and never smaller than the minimum box size; its font size is 0.6 × the ink's height, between 14 and 160 screen px; its colour is the colour most of the strokes have. The new box is then selected. Undo brings the handwriting back.
+  - **Nothing read:** the notice "No math found in the selection." and nothing changes. **Download or runtime failure:** "Couldn't load math recognition. Check your connection and try again." **Ink changed meanwhile** (any selected stroke deleted or edited before reading finished): "The handwriting changed while it was being read, so it was not converted." and nothing changes.
+  - Free on every plan. Read-only boards do not show the pill.
+- **"Autocomplete" pill** (web and iPad):
+  - Shown beside "Save as sticker" (after "Convert to math" when both show; 6 px apart, centred 8 px above the frame) when the selection is **exactly one text box whose only content is one formula** (any LaTeX delimiters of §9.6, nothing else but whitespace) and the board is editable. Same look as the sticker pill; Equal icon 13 px; tooltip "Complete this formula: calculate, simplify or solve it". Read-only boards do not show it.
+  - Nothing is completed automatically: the results are worked out only when the pill is pressed, and nothing is added until one is chosen. Only the answer is given, not the steps.
+  - **Working out** happens on the device, with the Compute Engine (`web/src/app/_lib/board/math/cas.ts`; the iPad runs the same code in JavaScriptCore). The web app loads it the first time it is needed; nothing about the formula leaves the device. While it runs, the pill is disabled and reads "Calculating…". Each operation gets at most 3 s.
+  - **What is offered**, in this order, each only when it gives something the formula does not already show and no earlier result gave the same line. A trailing `=`, or a leading `=` or `\approx` (a result completed again), is ignored.
+    - An expression without variables: **Calculate** (exact: `=87`, `=\frac{1}{3}`), then **Decimal** (`\approx 0.3333333333`: at most 10 significant digits, `=` when nothing was rounded away, `m\times10^{e}` below 10⁻⁶ and from 10¹⁰).
+    - An expression with variables: **Calculate** (derivatives, integrals, limits, sums), **Simplify**, **Expand**, **Factor**.
+    - An equation with variables: **Solve for x** for each variable (x, y, z, t first, then the others; at most 3): `x=2,\quad x=3` with real roots from smallest to largest; at most 6 roots, and nothing when the equation is already solved for it.
+    - Undefined results (division by zero, NaN) are not offered.
+  - **The results** are listed in a popover centred 8 px under the frame (the look of §14.8 popovers; option rows 8 × 12 px padding, a label column 5.5 em wide at 70% opacity, then the result rendered with KaTeX). Choosing one closes it; so do the pill again, Escape, a press elsewhere and a change of selection.
+  - **Result:** a new text box holding `$$…$$` with the result line, directly under the formula's box as shown (same left edge, width, font size and colour; height 2.5 × the font size + the vertical padding; it grows to fit), added as **one undo step** and then selected. The formula itself is not changed. If the formula changed after the results were worked out: the notice "The formula changed, so nothing was added." and nothing changes.
+  - **Nothing to offer:** the notice "There's nothing to calculate in this formula." **Not readable as math:** "This formula couldn't be read as math." **The engine could not be loaded:** "Couldn't load the math engine. Check your connection and try again."
+  - Free on every plan. There is no setting to turn it off (yet): the pill only appears when a formula is selected.
 - **"Save as sticker" pill:**
   - Position: centred 8 px above the frame.
   - Size and type: 26 px tall pill, white text 0.72 rem weight 700, Sticker icon 13 px.
@@ -698,9 +765,12 @@ Every picture on a board is a **file**: JPEG or PNG, at most 1600 px on its long
 ### 10.3 Placement
 
 - **One image box per page.**
-- **Grid:** pages go in a grid up to 4 wide, left to right and then wrapping down.
-  - The gap is 6% of the page width.
-  - Each row is as tall as its tallest page, and pages are top-aligned.
+- **Page layout:** a file's pages are laid out by the person's chosen layout (stored per device, §20):
+  - **Horizontal:** a grid up to 4 wide, left to right and then wrapping down.
+  - **Vertical:** one column, top to bottom.
+  - Either way the gap is 6% of the page width, and each row is as tall as its tallest page, with pages top-aligned.
+  - **Choosing:** nothing is stored at first. The first import of a file with more than one page shows a notice card, "How should pages be laid out?", with **Horizontal** and **Vertical** (each with a small preview). The import waits for the answer, which is stored and used silently from then on. A file of one page never asks. Leaving the board while asked places that file horizontally and stores nothing.
+  - **Settings:** "Page layout" (Horizontal / Vertical) changes the stored choice: Settings → Imports on the web, Settings → This iPad on the iPad.
 - **Page width:**
   - When continuing a column, the column's width.
   - Otherwise clamp(0.8 × view width, 360, 1000) screen px converted at the current zoom, assuming a 900 px view width if it hasn't been measured yet.
@@ -713,8 +783,9 @@ Every picture on a board is a **file**: JPEG or PNG, at most 1600 px on its long
   - Find the lowest edge of any content (images, text boxes, and strokes including their width).
   - Find the image with the lowest bottom edge; its left edge and width define the column. With no images, the column starts at x = 0 and the width comes from the zoom.
   - The first file goes at (column left, lowest edge + 6% of the page width). On an empty board it goes at (0, 0).
+  - Each file's pages follow the page layout from there (the file picker on the iPad places the same way as paste).
   - Each later file in the same paste goes 6% of its page width below the previous file.
-  - Then the camera centres on the first new page, keeping the zoom.
+  - Then the camera moves to the first new page, keeping the zoom: centred on it horizontally, and vertically too unless that would put the page's top edge less than **104 screen px** below the top of the view (the floating toolbar, then the move grip 28 px above the corner). Then the page's top edge goes exactly 104 px below the top of the view, so a page taller than the view shows from its top, with its grip reachable.
 - **After placing:** imported pages go **behind the ink**. The first page becomes the active image. Each file is one undo step.
 
 ### 10.4 Layers
@@ -730,7 +801,7 @@ Every picture on a board is a **file**: JPEG or PNG, at most 1600 px on its long
 
 ### 10.5 Active image
 
-- **How an image becomes active:** a double-click or double-tap (§8), being newly imported, or Select-tool editing.
+- **How an image becomes active:** a mouse double-click or finger double-tap (§8.1), being newly imported, or Select-tool editing. Never by the Pencil tip alone in the Draw tool (§8.2).
 - **Deactivating:** a press anywhere on the board deactivates it (§4.1).
 - **Look:**
   - 1.5 px solid #4a63d6 outline, 2 px outside the image.
@@ -738,7 +809,7 @@ Every picture on a board is a **file**: JPEG or PNG, at most 1600 px on its long
     - #2b44b7 with a #4a63d6 border; hover or press #3a55d0 with a #7f92e8 border.
     - Shadow: 0, 4 px, 12 px blur, black at 50%.
     - GripHorizontal icon at 70% of the grip size.
-    - Moves 4 px inside the image near the top of the view, like the text grip.
+    - Moves 4 px inside the image near the top of the view (below the status bar and the toolbar, §9.6), like the text grip.
   - Resize handle: an 18 px square at the bottom-right corner.
 - **Move:** by the pointer movement ÷ zoom.
 - **Resize:** follows the horizontal drag only, keeps the aspect ratio, and keeps the top-left fixed. Minimum width 36 screen px.
@@ -766,6 +837,13 @@ Every picture on a board is a **file**: JPEG or PNG, at most 1600 px on its long
 - **Numbering:** the lowest free positive whole number, reusing gaps. The list is kept in number order.
 - **Placing:**
   - **From the drawer:** clicking a tile places the sticker centred in the view and closes the drawer.
+  - **Dragging from the drawer:** press a tile and drag it onto the board, with the Pencil, a finger or a mouse (`stickerDrag.StickerDrag`).
+    - A press that moves more than **6 px** (screen) is a drag; less is a tap (above).
+    - With a finger or the Pencil, when the drawer's grid scrolls (more stickers than fit), a quick swipe scrolls the grid: the press must rest **300 ms** first, then it drags (a rest and a lift without moving is a tap). A mouse always drags. When the grid does not scroll, finger and Pencil drag at once.
+    - While carried, a preview of the sticker follows the pointer, centred on it, at the size it will have on the board at the current zoom, with a dashed #7f92e8 outline and 85% opacity; it never takes input.
+    - While dragging, the drawer fades to 25% opacity (120 ms) so the board under it shows.
+    - Released over the board: the sticker is placed centred on that point (in board coordinates at the current zoom) and the drawer closes. Released on the drawer, the toolbar or anywhere off the board, or cancelled (Escape, the system): nothing is placed and the drawer stays open at full opacity.
+    - A finger that the toolbar palm guard would block (§4.5) does not drag. Read-only boards (§17.8) place nothing.
   - **With number keys:**
     - Digits build up a number.
     - If the digits so far could still grow into a longer existing number, wait **600 ms** for the next digit; otherwise place immediately.
@@ -780,7 +858,7 @@ Every picture on a board is a **file**: JPEG or PNG, at most 1600 px on its long
 
 ## 12. Undo and redo
 
-- **History model:** a linear list of board states.
+- **History model:** a linear list of steps; each step is the set of items it changed, before and after ([collaboration.md §5](collaboration.md#5-item-scoped-undo)). Undo and redo are **item-scoped**: they change back only the items that step changed, applied to the live board.
   - The **opened board is step 0**, so the first change can be undone.
   - A new change drops any redo steps.
   - Keep at most **200** steps, dropping the oldest. Store states efficiently: unchanged items may be shared between steps.
@@ -790,9 +868,11 @@ Every picture on a board is a **file**: JPEG or PNG, at most 1600 px on its long
   - ⌘/Ctrl + Shift + Z, or ⌘/Ctrl + Y, for redo
   - The shortcuts also work while a text box has focus, where they replace the textarea's own undo.
 - **After undo or redo:** deactivate the active text box or image, clear the selection, and hand the new state to the store as an ordinary change (§17.4).
+- **Not on the board, so not undone:** changing the quick colours or My colours (§9.3).
+- **On the board but not undone:** changing the background or pressing the Grid tile (§13). It is saved at once and applies to every step, like a change from another device.
 - **Each of these is one step:**
   - a stroke
-  - an eraser sweep
+  - an eraser sweep (the strokes and text boxes it removed)
   - a fill
   - creating a text box
   - an editing session in a text box
@@ -806,22 +886,42 @@ Every picture on a board is a **file**: JPEG or PNG, at most 1600 px on its long
   - placing a sticker
   - clearing the board
 - **No empty steps:** an action that changes nothing creates no step.
-- **Changes from other devices** are applied to the live board **and to every step in history**, so undo and redo only walk back this device's own work and never remove another device's (§17.3).
+- **Changes from other devices** (of this account or, on a shared board, of other accounts) are applied to the live board and folded into history: an item another device has written since a step is removed from that step and skipped by undo and redo, so undo and redo only walk back this device's own work, never remove or revert another device's, and never bring back what another device deleted (§17.3; exact rules and examples in [collaboration.md §5](collaboration.md#5-item-scoped-undo)).
 
 ---
 
 ## 13. Board rendering
 
-- **Background:** #000000.
-- **Grid:**
-  - On by default; the Grid tile toggles it. The setting is not persisted.
-  - The grid is fixed in board space, so it pans and zooms with the content.
-  - **Minor lines** every 40 board units, white at 8%, 1 px.
-  - **Major lines** every 200 board units, white at 16%, 1.25 px, drawn over the minor lines.
-  - Lines are snapped to half pixels so they stay crisp.
-  - A level is hidden when its on-screen spacing is under 8 px.
-  - At most 900 lines are drawn per level.
-- **Canvas layer order:** background, grid, behind-ink images (back first), fills (largest first), then ink in creation order.
+- **Background:** every board has one, stored with the board (§16, [board-format.md §6.4](board-format.md)). It is free on every plan.
+  - **Fields:** a colour (opaque `#rrggbb`), a paper pattern, whether the pattern is shown, a spacing, a line opacity, major lines on or off, and a margin line on or off.
+  - **Default** (any board without one, including every board made before backgrounds existed): #000000, Square grid shown, Medium spacing, line opacity 0.08, major lines on, no margin. A board left at the default stores nothing, so its saved bytes are unchanged.
+  - **Colour presets:** Black #000000, Navy #333b61, White #ffffff, Cream #f6f0e1, plus any custom colour (the system colour picker or a typed `#rgb`/`#rrggbb`). Tokens `board.background` in tokens.json.
+  - **New boards** take the last background chosen on this device (`canvas.lastBackground`, §20): every change in the Background panel and every press of the Grid tile is remembered. No choice yet, or the default chosen: the new board stores nothing. There is no account-wide default.
+  - **Not an undo step** (§12): a background change is saved and synced at once and applies to every history step, so undo and redo never change it. Clearing the board keeps it.
+  - **Several devices:** last writer wins for the background as a whole (board-format §6.4).
+- **Light or dark:** a background is **light** when black contrasts with it more than white does: with L its WCAG relative luminance, light when (L + 0.05)² > 0.0525. Black and Navy are dark; White and Cream are light.
+  - **Pattern lines** are white on a dark background and black on a light one, at the alpha of their level.
+  - **Default ink on light paper:** stored colours never change. Only the default white ink, exactly `#ffffff` (any letter case), is **shown** as #1a1a1a (`board.background.lightInk`) while the board is light. This covers stroke colours, fills, text boxes (and their LaTeX), the live stroke, the brush preview, thumbnails, and the #ffffff swatch in the toolbar. Every other colour is shown as stored. On a dark board #ffffff is shown as white again.
+- **Patterns** ("paper"). The pattern is fixed in board space, so it pans and zooms with the content. With s the spacing in board units and a the line opacity:
+
+  | Paper | Small / Medium / Large s | Levels drawn (spacing, alpha, width) |
+  |---|---|---|
+  | **Blank** | – | nothing (the pattern is kept, only hidden) |
+  | **Square grid** | 20 / 40 / 80 | (s, a, 1 px); with major lines also (5s, min(1, 2a), 1.25 px) |
+  | **Dot grid** | 20 / 40 / 80 | dots at the crossings: radius 1 px, alpha min(1, 4a); with major lines also every 5s, radius 1.5 px, alpha min(1, 8a) |
+  | **Lined** | 24 / 32 / 48 | horizontal lines only, (s, a, 1 px); major lines do not apply. With the margin line: one vertical line at board x = 3s, rgba(224, 82, 82, 0.6) (`board.background.margin`), 1.25 px |
+  | **Graph (mm)** | 5 / 8 / 10 | (s, a, 1 px), (5s, min(1, 2a), 1 px), (10s, min(1, 3a), 1.25 px) |
+  | **Isometric** | 20 / 40 / 80 | vertical lines s·√3/2 apart and the two diagonal families y = ±x/√3 + k·s; (s, a, 1 px); with major lines also the same lines for 5s (every 5th of each family) at (min(1, 2a), 1.25 px). A level is hidden when s·√3/2 on screen is under 8 px |
+
+  - **Line opacity** steps in the panel: Faint 0.04, Normal 0.08, Strong 0.16. The default Square grid is exactly the earlier fixed grid: minor lines every 40 units at 8%, major every 200 at 16%, 1.25 px.
+  - Levels are drawn finest first, so coarser lines lie on top.
+  - Horizontal and vertical lines are snapped to half pixels (round(v − 0.5) + 0.5) so they stay crisp; diagonals are not snapped.
+  - **Level of detail:** a level is hidden when its on-screen spacing is under 8 px (dots: under 12 px). At most 900 lines are drawn per direction and level.
+  - **Later (not in v1):** polar axes and music staff paper.
+- **Canvas layer order:** background colour, pattern, behind-ink images (back first), fills (largest first), **highlighter strokes** in creation order, then **pen strokes** in creation order. Images in front of the ink are on their own layer above (§1).
+  - The same order is used wherever board content is painted with the same scene code: thumbnails (library cards, sticker tiles) and exported pictures (`inkPaintOrder` in `render/strokes`).
+  - **Thumbnails** of boards in the library paint the board's background colour and pattern, with the ink swap above. Sticker tiles do not (a sticker has no background).
+  - A highlighter stroke being drawn is on the live overlay, above all ink. On lift it is committed to the board canvas and settles beneath the pen ink.
 - **Culling.** Skip strokes that are entirely off-screen. Shape bounds must cover the whole drawn shape, including a circle's far side.
 - **High-DPI screens.** Every canvas is sized to CSS size × devicePixelRatio (rounded) and scaled to match.
 - **Live overlays:**
@@ -857,11 +957,11 @@ All icons are lucide icons, 18 px with stroke width 2.6 unless noted.
 5. **Tools group.** Labelled "Tools", 14 px icons, exactly one highlighted.
    - **Select:** MousePointer2, key V. Tooltip "Select — drag an area, then move or resize it".
    - **Pen:** Pen, key P.
-   - **Neon:** Lightbulb, key N.
+   - **Highlighter:** Highlighter, key H. (iPad identifier `tool-highlighter`.)
    - **Stroke eraser:** Eraser, key X.
    - **Fill:** PaintBucket, key K. Tooltip "Fill — tap inside a closed shape to colour it in".
    - **Text:** Type, key T.
-   - Pen, Neon and Stroke eraser are highlighted only when Draw is active and that brush is chosen.
+   - Pen, Highlighter and Stroke eraser are highlighted only when Draw is active and that brush is chosen.
    - Clicking a brush selects it and switches to Draw.
 6. **Shape type dropdown.**
    - The trigger shows the current shape's icon and a ChevronDown (12 px, stroke 3).
@@ -873,8 +973,8 @@ All icons are lucide icons, 18 px with stroke width 2.6 unless noted.
      - Circle: Circle, key C.
      - Triangle: Triangle, key G.
      - Right Triangle: key R. Its icon is a custom 24-unit outline right triangle with the right angle at the bottom-left, drawn in the current colour, stroke 2.6, round joins.
-7. **Quick colours.** A group labelled "Quick colours" with six swatches. Each is named "Use {hex}" and marked pressed when active.
-8. **More colours.** Palette icon. Opens a popover with the 15-colour palette. Picking a colour does not close it.
+7. **Quick colours.** A group labelled "Quick colours" with the account's quick colours (1–8, §9.3). Each is named "Use {hex}" and marked pressed when active. They can be dragged (§9.3).
+8. **More colours.** Palette icon. Opens a popover with the 15-colour palette, then "My colours" (0.74 rem, weight 600, #eceef7, 10 px above, 6 px below) with the custom colours and a "+" (named "Add a colour"), then the hint "Hold a colour and drag it onto the toolbar." (#8a90a8, 0.7 rem) or the picker (§9.3). Picking a colour does not close it.
 9. **Delete.** Trash2 icon, tooltip "Delete (⌫)". Shown while a text box or image is active, or while there is a selection.
 10. **Layer down and Layer up.** Text buttons, shown only while an image is active.
     - Tooltips: "Send back ([)" and "Bring forward (])".
@@ -906,6 +1006,13 @@ All icons are lucide icons, 18 px with stroke width 2.6 unless noted.
 - **Palette swatch:**
   - 24 px with a 3 px border, 5 px gap, wrapping within 244 px
   - the panel has 12 px padding
+  - My colours' "+": 24 px circle with a 1 px dashed #2a2f45 border and a 14 px Plus; hover border #7f92e8; disabled 42%
+- **Colour drag (§9.3):**
+  - the preview: the sticker preview's box (1 px dashed #7f92e8, 8 px radius, 85% opacity), 32 px, with a 24 px palette swatch inside, centred on the pointer
+  - the gap where a colour would land: a 20 px quick swatch of that colour with a 1 px dashed #7f92e8 outline 1 px out; the swatch a drop would replace: the same outline 3 px out
+  - the quick colour being dragged stays in place at 30% opacity
+  - the trash target: 40 px circle, #0e1020, 1 px #2a2f45 border, Trash2 18 px in #c3c8da; under the pointer #e05252 with white; dimmed to 42% when the last quick colour is dragged
+- **Colour picker (web):** under a 1 px #2a2f45 rule, 10 px gaps; a 32 px swatch beside the hex field (30 px tall, #151a30, 1 px #2a2f45 border, 8 px radius); three range rows (label 5.6 em at 70%, accent #2b44b7); buttons 30 px tall, 12 px padding, 8 px radius — the first #2b44b7 with white, Delete turning #e05252 on hover, Cancel #151a30.
 - **Transitions:** 180 ms ease on background, colour, transform and shadow. None with reduced motion.
 
 ### 14.4 More tools menu (⋯)
@@ -929,11 +1036,19 @@ All icons are lucide icons, 18 px with stroke width 2.6 unless noted.
   | Tile | Icon | Behaviour |
   |---|---|---|
   | **Back to start** | LocateFixed | Resets the camera. Hint "O". Menu stays open. |
-  | **Grid** | Grid3x3 | Toggles the grid. |
+  | **Grid** | Grid3x3 | Switches the board's paper between Blank and its pattern (§13); the pattern, colour and settings are kept. Saved with the board, not an undo step, and remembered for new boards. Hidden on a read-only board. |
+  | **Background** | Wallpaper | Opens the Background panel in place of the menu's contents (below). Hidden on a read-only board. |
   | **LaTeX** | Sigma | Toggles LaTeX. Tooltip "Show LaTeX as formulas". |
   | **Pencil only** | PencilLine | Toggles Pencil-only. Tooltip "Only an Apple Pencil draws — one finger pans the board, two fingers zoom". |
   | **Shortcuts** | Keyboard | Closes the menu and toggles shortcut hints. Hidden on coarse-pointer (touch) devices. |
-  | **Clear board** | Trash2 | Danger tile; hover background rgba(224,82,82,0.16) with text #f3a6a6. Closes the menu and asks inline "Clear the whole board?" with **Clear** and **Cancel**. Clear removes all strokes, text and images as one undo step. |
+  | **Clear board** | Trash2 | Danger tile; hover background rgba(224,82,82,0.16) with text #f3a6a6. Closes the menu and asks inline "Clear the whole board?" with **Clear** and **Cancel**. Clear removes all strokes, text and images as one undo step; the background stays. |
+
+- **Background panel** (§13): replaces the menu's contents; a back button (chevron, name "Back to more tools") and the title "Background" return to the tiles. Every change applies to the board at once and becomes this device's choice for new boards.
+  - **Paper:** six choices in a 3-column grid (Blank, Square grid, Dot grid, Lined, Graph (mm), Isometric), each with a small preview drawn by the board's own pattern code at about 14 px per fine line, in the board's colour. The current one is pressed; Blank is pressed when the pattern is hidden.
+  - **Colour:** round 26 px swatches for Black, Navy, White and Cream; a custom swatch (a "+" until a custom colour is chosen, then that colour) opening the system colour picker; and a hex field that takes `#rgb` or `#rrggbb` on Enter or when it loses focus (anything else is put back).
+  - **Spacing:** Small, Medium, Large. **Lines:** Faint, Normal, Strong. Then **Major lines** (on/off), or **Margin line** for Lined paper. These three rows are shown only while a pattern is shown.
+  - **Note** under the controls: "Saved with this board. New boards start with the last background you chose."
+  - Names in Swedish: Bakgrund, Papper, Tomt, Rutor, Prickar, Linjerat, Millimeter, Isometriskt, Färg, Svart, Marinblå, Vit, Gräddvit, Egen färg, Hexfärg, Avstånd (Litet, Mellan, Stort), Linjer (Svaga, Normala, Starka), Tjockare linjer, Marginallinje.
 
 ### 14.5 Sticker drawer
 
@@ -952,7 +1067,8 @@ The existing drawer markup may be reused; the look is described here.
   - Square, black, with a 1 px #2a2f45 border, 8 px radius and 4 px padding, showing a thumbnail.
   - Hover or focus border #7f92e8.
   - **Number badge** at the top-left, 4 px in: 18 px pill, #2b44b7, white, 0.68 rem, weight 700.
-  - Name "Place sticker {n} on the board". Tooltip "Place on the board — or press {n}".
+  - Name "Place sticker {n} on the board". Tooltip "Place on the board — or drag it there, or press {n}".
+  - A press on a tile can drag the sticker out onto the board (§11).
 - **Delete button on a tile:**
   - A 20 px round × (12 px X icon), 5 px outside the tile's top-right corner.
   - #0e1020 with a 1 px #2a2f45 border; hover #e05252 with white.
@@ -1009,7 +1125,7 @@ The same button sits in the library's header.
 - **Rendered** into `document.body` with fixed position, above everything.
 - **Opening and closing:**
   - the trigger toggles them and is marked expanded while open
-  - they close on an outside **pointerdown** (not mousedown: iOS skips mousedown when the canvas handles a touch)
+  - they close on an outside **pointerdown** (not mousedown: iOS skips mousedown when the canvas handles a touch). For "More colours", a press on the quick colours is not outside (§9.3).
   - Escape closes them and returns focus to the trigger; while a menu is open, Escape does nothing else
 - **Positioning:** they reposition on scroll (capture phase, including the toolbar's sideways scroll) and on resize.
 - **Look:**
@@ -1064,12 +1180,19 @@ The board listens on the window. Checks run in this order:
     - T: new text box (§9.6)
     - O: back to start
     - P: Pen
-    - N: Neon
+    - H: Highlighter
     - X: stroke eraser
     - F, L, S, C, G, R: the shapes in §9.2
     - Picking a brush or shape also switches to Draw.
 
 The last pointer position over the board, in board units, is always tracked, including hover and fingers. It is used by T, paste and sticker numbers; without it, those use the view centre.
+
+**In the library** (§17.2 "Selecting several"; not in Recently deleted, not while a dialog is open or a name is being typed):
+
+- **⌘/Ctrl + A:** select every folder and board on the page (starts selection mode).
+- **Escape:** end selection mode (an open "⋯" menu closes first).
+- **Delete/Backspace** while selecting, with something selected: ask to move it to Recently deleted.
+- On the iPad these work with a hardware keyboard; ⌘/Ctrl-click and Shift-click are the web's (§17.2).
 
 ---
 
@@ -1085,11 +1208,12 @@ Design a fresh board format that meets these requirements.
     - freehand: ordered points in board units
     - shapes: geometry that can be hit-tested and given bounds exactly; for example, a circle as centre and radius, not a centre plus a point on the rim
   - colour
-  - brush (pen or neon)
+  - brush (pen or highlighter)
   - width in board units
   - opacity
   - an optional fill colour
 - **Text boxes:** id, position, width and height (board units), text, colour, font size (board units).
+- **Background** (optional; absent means the default, §13): colour, pattern (square, dot, lined, graph, isometric), shown or not, spacing (small, medium, large), line opacity, major lines, margin line. It is one record per board with a fixed id, merged last-writer-wins as a whole and never deleted (board-format §6.4).
 - **Images:** id, position, width, height, the image source, and an explicit stacking position: behind or in front of the ink, plus an order within the group that stays stable as images are moved.
 
 **Format rules**
@@ -1097,7 +1221,7 @@ Design a fresh board format that meets these requirements.
 - **A version field,** so the format can evolve.
 - **Ids:** an item's id is 8 random bytes, written as 16 lower-case hex characters ([board-format.md](board-format.md) §3).
 - **Stroke precision:** a stroke carries the grid it is stored on, chosen from the zoom it was drawn at; it stays with the stroke when it is moved, copied or placed from a sticker, and rises when the stroke is scaled down (board-format §4.2). A stroke without one (from before the format) gets one when it is written (§4.4).
-- **Merging:** each item is merged on its own by id, last writer wins; a deleted item leaves a tombstone that holds only its id and the stamp of the deletion (board-format §1.2, §9).
+- **Merging:** each item is merged on its own by id, last writer wins; a deleted item leaves a tombstone that holds only its id and the stamp of the deletion (board-format §1.2, §9). Several accounts may write one shared board ([collaboration.md](collaboration.md)); the model and the merge are the same.
 - **Images** name their file by hash (§10.2); the bytes are not in the board.
 - **Unknown data is kept:** an item of a kind this version does not know, and bytes a newer version appended to an item, are stored and written back untouched (board-format §12).
 
@@ -1109,28 +1233,55 @@ The stored and transmitted form is the binary board format, [board-format.md](bo
 
 ## 17. Accounts, saving and how the canvas fits into the app
 
-Everything is saved to an **account** on the server (docs/PLAN.md §5; the tables and functions are in `supabase/README.md`). The device keeps a full copy, so the app opens and works without a network. There is no device-to-device sync and no live view of another device's stroke in progress: one person, several devices, each catching up with the others through the server.
+Everything is saved to an **account** on the server (docs/PLAN.md §5; the tables and functions are in `supabase/README.md`). The device keeps a full copy, so the app opens and works without a network. Every device catches up with the others through the server. Boards and folders can also be shared with other accounts (Plus): people and links, the Shared with me page, pushed changes over Realtime, presence and the live view of others' strokes in progress are specified in [collaboration.md](collaboration.md); everything in this section holds for shared boards too unless it says otherwise.
 
 ### 17.1 Signing in
 
-- **The app needs an account.** Signed out, every page — the library and any canvas link — shows the sign-in page instead: the app name in the navy header, and a white card on the light page.
-- **Step 1, "Sign in":** an email field and the button "Email me a code". Below: "Altu Draw is open source." with the **Source code** link (§14.6).
-- **Step 2, "Enter the code":** "We sent a 6-digit code to {email}. It works for 15 minutes.", a field for the six digits (numeric keyboard, one-time-code autofill, letter spacing 0.3 em), the button "Sign in" (enabled with six digits) and "Use another email". The email contains the code and no link. The same two steps create the account the first time.
-- **Errors** show in the card: a wrong or expired code, too many attempts, no connection.
+- **The app needs an account.** Signed out, every page — the library and any canvas link — shows the sign-in page instead.
+- **Layout** (web `SignIn.tsx` / `account.module.css`, iPad `SignInView.swift`): two parts, the **product** on brand navy and the **form** beside it.
+  - Wide and landscape (web: at least 960 px wide and landscape; iPad: landscape): a split, the product on the left (55%), the form on the right, centred, at most 400 px wide. Narrow or portrait: stacked, the product above the form; on a phone-sized web page (under 600 px) the picture moves below the form, so the buttons stay near the top.
+  - Product, from the top: the brand mark (BrandMark, §17.2) and "Altu Draw"; the headline "Your infinite notebook for lectures and problem sets" (brand yellow, Hanken Grotesk 800, letter spacing −0.025 em, up to 3.6 rem / 54 pt); three benefits, each marked with the icon's squiggle in pink, teal and yellow: "Write by hand on lecture slides and PDFs", "Keeps working offline", "The same boards on your iPad and in the browser"; a picture of a board (the App Store screenshot's screen, `web/public/signin/board-*.{avif,webp}`, iPad asset `SignInBoard`) in an 8 px brand-navy-raised frame with 22 px top corners, cut off by the page's bottom edge. The squiggle, 14 px wide in brand yellow, crosses the frame's top-right corner; it is drawn once (1.1 s) when the page opens, and simply there with reduced motion. The picture loads lazily and never holds up the form.
+  - Light: the form on white, navy ink. Dark, on the web (`prefers-color-scheme: dark`): the form on #0e1020 with #eceef7 ink, fields #151a30, links and focus #7f92e8, the main button yellow with navy text, Apple's button white and Google's in Google's dark theme; the product side is the same in both. The iPad app is light only (Info.plist `UIUserInterfaceStyle = Light`), so its sign-in page is always the light one.
+- **Step 1, "Sign in":** under the title, "New here? Signing in creates your free account." Where configured, Sign in with Apple and Sign in with Google come first as the main way in (52 px / pt high here; 44 elsewhere), then the relay note and "or". Then the email field and the button "Email me a code" — outlined (secondary) when Apple or Google are there, navy (yellow in dark) when it is the only way. Below: the trust list — "Free to start"; on Altu's own service only (web `ALTU_HOSTED`, iPad terms on altu.se) "Made at Chalmers in Gothenburg" and "Stored in the EU. No ads, no tracking."; "Altu Draw is open source." with the **Source code** link (§14.6) — and the terms line (checklist §H1) last. The email field takes the focus only when there are no Apple or Google buttons.
+- **Step 2, "Enter the code":** "We sent a 6-digit code to {email}. It works for 15 minutes." Six boxes (64 px high, 12 px radius, 1.75 rem / 28 pt digits, weight 800) over one ordinary field (numeric keyboard, one-time-code autofill, paste; its label is "Code"); the box where the next digit goes is outlined in the focus colour with a blinking caret (still with reduced motion). What arrives is read by `codeAfterInput` (logic vectors `signIn.codeAfterInput`): only ASCII digits, at most six; a change that brings in a whole code at once (paste, autofill) replaces a half-typed one. Then "Can't find it? Check your spam folder.", the button "Sign in" (enabled with six digits), and a row with **"Send a new code"** and "Use another email". "Send a new code" waits 60 s from each code sent — Supabase Auth's minimum interval per address on the hosted service — counting down as "Send a new code in {n} s"; pressed, it sends a new code, empties the boxes, says "We sent a new code." and starts the wait again. The email contains the code and no link. The same two steps create the account the first time.
+- **Errors** show in the form: a wrong or expired code, too many attempts, no connection.
+- **Words in Swedish** (i18n.ts / Strings.swift): headline "Din oändliga anteckningsbok för föreläsningar och övningsuppgifter"; benefits "Skriv för hand på föreläsningsbilder och PDF:er", "Fungerar även offline", "Samma tavlor på din iPad och i webbläsaren"; "Logga in", "Ny här? Ditt konto skapas gratis när du loggar in.", "E-post", "Mejla mig en kod", "Ange koden", "Vi har skickat en sexsiffrig kod till {email}. Den gäller i 15 minuter.", "Hittar du den inte? Titta i skräpposten.", "Skicka en ny kod (om {n} s)", "Vi har skickat en ny kod.", "Använd en annan e-postadress"; trust "Gratis att börja", "Gjord på Chalmers i Göteborg", "Lagras i EU. Ingen reklam, ingen spårning.", "Altu Draw har öppen källkod." / "Källkod"; signed out "Du har loggats ut. Logga in igen för att fortsätta – det du har ritat på den här enheten finns kvar."
 - **Staying signed in:** the session survives reloads and restarts. A signed-in device opens the app from its own copy even with no network at all; the session is renewed when the network is back.
-- **A session the server ended** (expired or revoked) shows the sign-in page with "You were signed out. Sign in again to carry on — what you drew on this device is still here." The device's copy and unsent changes are kept and sent after signing in again.
+- **A session the server ended** (expired or revoked) shows the sign-in page with "You were signed out. Sign in again to carry on — what you drew on this device is still here." in place of the "New here?" line, on a yellow note (4 px yellow left edge). The device's copy and unsent changes are kept and sent after signing in again.
 
 ### 17.2 The library
 
+- **Look** (colours from `color.brand` in `spec/tokens.json`; light page in both the system's light and dark appearance): the header is brand navy and starts with the Altu Draw mark — the app icon's yellow squiggle on a navy rounded square, 30 px — and "Altu Draw" in Hanken Grotesk extra-bold (the name is hidden at 560 px wide and below), a thin line, then the folder breadcrumb. **New board** is brand yellow with navy text. Folder cards have a pale teal preview with a navy folder; board cards show the board's own background (§13). A card under the pointer gets a teal edge and lifts by 2 px (not with reduced motion). The Trash count is a pink pill with navy text. The empty library shows the mark at 72 px in a pink frame, the sentence in navy at 20.8 px bold, and **New board**.
 - Folders and canvases are rows in the account, created with ids made on the device, so a canvas can be created and drawn on offline.
 - **Catching up:** the whole library is reloaded when the app starts, when it comes back to the front or goes online, and every 30 s while the library is on screen. This device's unsent changes stay on top of what the server answers.
 - **Conflicts:** rename, move and delete are separate changes; for the same field the last one to reach the server wins.
 - **Delete** moves a canvas — or a folder with everything in it — to the **trash**: it disappears from every device, and its board, pictures and rows stay on the server. After **30 days** in the trash it is purged for good, together with the pictures no other canvas or sticker uses. The purge is done by the server once a day (so it also happens for an account nobody opens again), and by any signed-in device as a fallback. The server sets the time of deletion (`deleted_at`) itself.
+- **Shared with me** (Plus sharing): a link in the library header beside Recently deleted opens the boards and folders other accounts share with this one, and a shared board or folder in one's own library shows a people icon with its count; both are specified in [collaboration.md §1.9](collaboration.md#19-the-shared-with-me-page). Shared items are not part of this library's tree and do not count toward the free plan's limit.
 - **Recently deleted** (the Trash): a link in the library header opens the list of what was deleted — a deleted folder is one entry, with the number of canvases in it — newest first, each with "Deleted for good in {n} days", **Restore** and **Delete now**, and **Empty Trash** above the list. The intro reads "Deleted boards and folders stay here for 30 days and are then deleted for good."; empty: "Nothing here. Deleted boards and folders stay for 30 days."
   - The delete dialog says where things go: "The board moves to Recently deleted on all your devices and is deleted for good after 30 days." (for a folder: the folder and everything in it).
   - **Restore** puts the item back, with everything deleted inside it; if its folder is gone it comes back at the top level. On the free plan a restore that would pass the canvas limit is refused and the paywall opens (§17.8); this holds for every account at or over the limit, so an account with read-only canvases restores nothing until it is within the limit or subscribes. In Swedish the Trash is called "Nyligen raderade" everywhere.
   - **Delete now** and **Empty Trash** ask first ("… deleted for good, on all your devices. This can't be undone."), then remove the canvases' unshared pictures, the canvases, and then the folders.
 - **Thumbnails** are drawn from the device's copy of each board; canvases on screen that this device has not looked at lately are caught up in the background, one at a time.
+- **Folder cards** show how many items are directly inside, as a small white pill at the bottom right of the preview (none for an empty folder).
+- **Delete** of one item from its "⋯" menu asks as before, then shows the same Undo toast as a bulk delete (below).
+
+#### Selecting several
+
+Several folders and boards on one page can be selected, then moved or deleted together, or dragged together into a folder. The rules that decide what moves are shared logic (`_lib/store/librarySelection.ts`, `CanvasEngine/LibrarySelection.swift`, vectors in `fixtures/logic/library`).
+
+- **Entering selection.** A **Select** button in the header (between Recently deleted and New folder; not on an empty page or in Recently deleted). On the iPad, also a **long press** on any card: selection starts with that card selected (lifting without moving leaves it selected; moving on drags it, below). On the web, also **⌘/Ctrl-click** (selects the card, toggles it after that), **Shift-click** (everything from the last card clicked without Shift to this one, in the page's order, joins the selection) and **⌘/Ctrl-A** (§15). With a mouse on the web, dragging on empty space draws a **rubber band** (accent-blue edge, 10 % fill) that selects every card it touches; with ⌘/Ctrl or Shift held it adds to the selection.
+- **While selecting** a tap or click on a card toggles it and opens nothing; the "⋯" menus are hidden. Every card shows a round check at its top left: empty (white with a navy ring) or, selected, brand yellow with a navy tick, popping in with a small spring. A selected card has a 2 px navy edge, is lifted by 3 px and its preview is tinted with 30 % brand teal. Selection belongs to one page: opening another folder, the Trash or a board ends it.
+- **The selection bar** — web: a white bar directly under the header; iPad: a navy bar floating at the bottom — shows the count ("3 selected") and **Select all** (**Deselect all** when everything is selected; deselecting keeps selection mode), **Move to…**, **Delete** (both disabled with nothing selected) and **Done** (ends selecting). On the iPad the count also replaces the Select button in the header.
+- **What acts.** A selected folder carries everything inside it; an item inside a selected folder is not moved or deleted on its own. The counts ("5 items") count what acts (`selectionRoots`).
+- **Move to…** opens the folder picker titled "Move 3 items" (one item: "Move “name”"): **Boards (top level)**, every folder by its path, and **New folder…**. A folder is never offered for itself or a folder inside it; where every item already is is shown but disabled (`dropVerdict` = none). **New folder…** makes a folder "New folder" on the current page, moves the items into it and starts renaming it. After a move, selecting ends.
+- **Delete** asks once: "Move 5 items to Recently deleted?" — "They move to Recently deleted on all your devices, with everything in them, and are deleted for good after 30 days." Everything goes to the Trash as **one** change, selecting ends, and a toast at the bottom says "5 items moved to Recently deleted" with **Undo** for 6 s.
+- **Undo** brings back exactly what that delete moved to the Trash — not what was in the Trash before — as one change; an item whose folder is gone comes back at the top level. Undo **is a restore**: the restore rule applies (§17.8). When it would bring back canvases and the plan has no room for them (`canAddCanvases`), nothing is restored, the paywall opens and the items stay in Recently deleted, where Restore works as usual. (An account over the free limit therefore cannot undo deleting a board; the server would refuse it anyway. Folders alone always come back.) Like Restore, the boards are fetched again when shown, since a delete drops this device's copy.
+- **Dragging many.** Pick up a selected card and every selected item comes along as a stacked pile with a pink count badge (the card alone if it is not selected, or outside selection mode). On the iPad the standard multi-item drag also works: while dragging, tap other cards to add them to the pile. The dragged cards fade to 40 %. Over a folder card or a breadcrumb the target gets the accent outline; held over a folder card for **0.7 s** the folder opens (spring-loading), so the pile can go into a folder inside it. Dropping moves everything as one change: the pile flies into the folder, which bounces once, its count updates, and the other cards reflow smoothly. Dropping on the **Recently deleted** link deletes everything dragged, without asking, with the Undo toast. After a drop, selecting ends.
+- **Refused drops.** A folder into itself or a folder inside it (`dropVerdict` = invalid) changes nothing: the target's outline turns red while over it, and on the drop it shakes gently (with reduced motion its edge flashes red instead) and the toast says "A folder can't go into itself." Dropping where everything already is does nothing.
+- **Feel.** Selecting, lifting and dropping use spring animations; with reduced motion there is no lift, pop, fly, bounce or shake and changes happen in place. The iPad gives light haptics: a selection tick for each card toggled, a light impact on a drop, a warning on a refused drop.
+- **Free plan.** Read-only canvases (§17.8) are selected, moved and deleted like any other.
+- **Offline and sync.** Everything works offline. A bulk move or delete is written to the device in one step, and its per-item changes (one row update each, §17.2 "Conflicts") are queued together in the outbox and sent one after another; no new server call is involved.
+- **Words** (English / Swedish): Select / Välj, "3 selected" / "3 markerade", Select all / Markera alla, Deselect all / Avmarkera alla, Move to… / Flytta till…, Delete / Radera, Done / Klar, Undo / Ångra, "Move 3 items" / "Flytta 3 objekt", Boards (top level) / Tavlor (översta nivån), New folder… / Ny mapp…, "Move 5 items to Recently deleted?" / "Flytta 5 objekt till Nyligen raderade?", "5 items moved to Recently deleted" / "5 objekt flyttades till Nyligen raderade", "A folder can't go into itself." / "En mapp kan inte läggas i sig själv." (`web/src/app/_lib/i18n.ts` is the reference).
 
 ### 17.3 Opening a canvas and catching up
 
@@ -1144,7 +1295,7 @@ Everything is saved to an **account** on the server (docs/PLAN.md §5; the table
   - only the items that actually changed are touched — a stroke in progress, the selection, an open text box and the camera stay as they are; this device's own saves coming back change nothing;
   - an item another device removed is deactivated first if it was active or selected;
   - a new item goes into the paint order by when it was created, not when it arrived;
-  - the change is folded into every undo step, so undo never takes away another device's work and never brings back what another device deleted.
+  - the change is folded into the undo history (item-scoped, §12, [collaboration.md §5.3](collaboration.md#53-folding-remote-changes-into-history)), so undo never takes away or reverts another device's work and never brings back what another device deleted.
 - **A canvas deleted on another device while it is open here** closes with the "deleted" notice; nothing more is saved to it.
 
 ### 17.4 Saving
@@ -1182,7 +1333,8 @@ Sign out (§14.6) first sends what is waiting. If the device then still holds ch
 
 The database side and the server routes are specified in `docs/billing-contract.md` and `docs/BILLING.md`. Every text below exists in English and Swedish in `web/src/app/_lib/i18n.ts`, which is the reference for exact wording; the iPad app uses the same texts.
 
-- **Settings** is a dialog opened from the account panel, with the sections **Account**, **Export**, **Subscription** (only when the service has billing switched on) and **About** (source code, and on Altu's hosted service Terms, Privacy, Cookies and Support).
+- **Settings** is a dialog opened from the account panel, with the sections **Account**, **Export**, **Imports** (page layout, §10.3), **Colours**, **Subscription** (only when the service has billing switched on) and **About** (source code, and on Altu's hosted service Terms, Privacy, Cookies and Support).
+- **Colours:** "Your toolbar colours and My colours follow your account to every device." and the button **Reset colours to defaults** (§9.3); after it, "The toolbar has its six colours again, and My colours is empty." On the iPad, whose Settings keep the device's choices under "This iPad", the note and the button are in the **Account** section.
 - **Account:** "Signed in as" and the address; **Change email** (enter the new address → a 6-digit code is sent to it → entering the code changes the address); **Delete account**.
 - **Export** → **Export everything**: the app itself builds one zip of the whole account and saves it; nothing of it passes through the web server, and it works on every plan. Contents: `README.txt`; `library.json` (format `altu-draw-export`, version 1: every folder and canvas with id, name, parent, order, dates, and for a canvas the paths of its two files); `boards/<folder path>/<name>.acb` — the canvas as one uncompressed snapshot message of the board format — and `<name>.json` beside it (format `altu-draw-board`); `recently-deleted/` for canvases in the Trash; `stickers.json` and `stickers/sticker-<n>-<id>.acb` (content messages); `files/<sha256>.<jpg|png>` for every picture.
 - **Plans.** With billing off (every self-hosted copy) nothing is limited, nothing is read-only and nothing about buying is shown. With billing on, an account without a subscription is on the free plan: **3 boards** (the server's `free_max_canvases`; every text takes the number from the server) and no limit on pictures (the server's `free_max_bytes` is unset; no text speaks of a picture limit unless the server reports one). A free account keeps opening, exporting and deleting everything it has. Making (or restoring) a canvas at the limit is refused — in the app before anything is made, and by the server (HTTP 402, code `PT402`, message `plan_limit_canvases`) for a change made offline, which is then kept on the device and sent once the account has room or a subscription.
@@ -1204,6 +1356,15 @@ The database side and the server routes are specified in `docs/billing-contract.
 - **Delete account:** a dialog titled "Delete your account?" with "This erases your account and all your notes, images and stickers from our server. It can't be undone. Export first if you want to keep anything.", an **Export first** button, and — when the account has an App Store subscription — "You have an App Store subscription: deleting your account does not stop Apple's billing — cancel it in your Apple subscriptions first." Deleting asks for a fresh 6-digit code sent to the account's address; then the server removes the payment customer, every file, every row and the account, and keeps only the account id and the time for 35 days (so a restored backup can be cleaned again). The device is wiped as at sign-out.
 - **Sign-in page** (when the service has terms to link): "By continuing you accept the Terms of Service and confirm you have read the Privacy Policy. You must be 13 or older, or have a parent's or guardian's permission." with the two links.
 
+### 17.9 Keeping the screen awake
+
+While a board is **showing** — its canvas is open, the app (web: the tab) is in the front and visible, and neither Settings nor the paywall covers it — the device's screen does not dim or lock. It is always on; there is no setting.
+
+- **Battery limit:** after **15 minutes** with no input on the board screen (a press of a mouse, finger, Pencil or pen, or a key), the screen may dim and lock again as usual. The next input takes it back. Opening the board, or its coming back to the front, counts as input. The 15 minutes are `KEEP_AWAKE_IDLE_MS` in both apps (`_lib/board/keepAwake.ts`, `KeepAwake.swift`).
+- **Leaving** the board (the library, Settings, the paywall, sign-in), or the app going to the background, lets the screen lock as usual at once.
+- **Web:** the Screen Wake Lock API (`navigator.wakeLock.request("screen")`). The browser lets go of the lock when the tab is hidden; it is asked for again when the tab is visible. Where the API is missing or refuses (an older browser, an insecure page, a power-saving mode), nothing is shown and the board works as before.
+- **iPad:** `UIApplication.shared.isIdleTimerDisabled`, set while the board is showing and cleared otherwise.
+
 ---
 
 ## 18. Changes from the current canvas (please review)
@@ -1217,7 +1378,7 @@ Each item fixes a bug or gap in the current canvas.
 5. **Three-finger pinch.** Lifting one finger of three re-bases the pinch instead of jumping.
 6. **Handle drags.** They handle `pointercancel`, which reverts the drag, and record no empty undo steps.
 7. **Click-speck cleanup** is saved as part of the action.
-8. **After a double-tap activates an image,** one press deactivates it. Currently it takes two.
+8. **After a double-click activates an image,** one press deactivates it. Currently it takes two.
 9. **Palm guard** also blocks sliders and other inputs, not just clicks.
 10. **Shape dropdown** closes on pointerdown (it stays open on iPad today) and is clamped to the viewport.
 11. **Escape with a menu open** only closes the menu.
@@ -1235,11 +1396,13 @@ Each item fixes a bug or gap in the current canvas.
 23. **Notices** respect the safe areas.
 24. **Layer buttons** have tooltips.
 25. **Dropped features:**
-    - Marker, highlighter, taper and the pixel eraser: rendered today but unreachable from the UI
+    - Marker, taper and the pixel eraser: rendered today but unreachable from the UI. (The highlighter came back as a supported brush, §9.1.)
+    - the Neon brush, removed before launch: its strokes in the binary format read as highlighter strokes (board-format §6.1); boards from before the binary format (§17.6) import them as pen strokes
     - the unused template/locked strokes
     - the legacy fill-region list
     - PowerPoint import
 26. **Size label** shows a plain number instead of "px", since the value is in board units.
+27. **The eraser also removes text boxes** (LaTeX boxes too), whole, in the same undo step as the sweep's strokes. Images and sticker pictures still cannot be erased (§6.7).
 
 ---
 
@@ -1259,16 +1422,20 @@ Each item fixes a bug or gap in the current canvas.
 
 **Cards, top to bottom**
 1. **Board notice** (status). Dismissable, hides after 8 s. See §5.2.
-2. **Import progress** (status). Not dismissable.
+2. **Page layout question** (group, §10.3). Not dismissable; shown while an import waits for the first choice (the progress card is hidden meanwhile).
+   - The title "How should pages be laid out?" (weight 650).
+   - Two buttons side by side, **Horizontal** and **Vertical**, each over a preview of three small pages (14 × 10 px, 1.5 px outline) in a row or a column; 1 px rgba(51,59,97,0.2) border, at least 96 px wide.
+   - Below them: "Used for every import from now on. You can change it in Settings." at 75% opacity.
+3. **Import progress** (status). Not dismissable.
    - A 14 px spinner: 2 px rgba(51,59,97,0.2) track, #333b61 arc, one turn per 0.8 s (2.4 s with reduced motion).
    - Messages in order:
      - "Reading {name}…"
      - "Rendering pages {k}/{n}…"
      - "Adding page {i} of {n}…", or "Adding {name}…" for a single page
-3. **Import error** (alert). Dismissable.
+4. **Import error** (alert). Dismissable.
    - Border rgba(228,87,46,0.4), background rgba(255,246,243,0.98), text #a13418.
    - Only the latest error is shown. A new import clears errors and warnings.
-4. **Import warnings** (status). Dismissable. The title "Added, with some parts missing" (weight 650), followed by a bulleted list. Warnings collect across all files in one import.
+5. **Import warnings** (status). Dismissable. The title "Added, with some parts missing" (weight 650), followed by a bulleted list. Warnings collect across all files in one import.
 
 ---
 
@@ -1276,10 +1443,14 @@ Each item fixes a bug or gap in the current canvas.
 
 **Persisted per device**
 - Pencil-only (§5.4)
+- Page layout for imports (§10.3): `canvas.importLayout` = `horizontal` | `vertical`, absent until chosen. Kept on sign-out, like Pencil-only.
+- The last background chosen (§13): `canvas.lastBackground`, the background as JSON (`{color, grid, lineOpacity, major, margin, pattern, spacing}`; UserDefaults on the iPad), absent until chosen. New boards start with it. Kept on sign-out.
 
 **Kept in the account** (with a copy on each signed-in device, §17)
 - the library, the canvases and their pictures
 - stickers
+- each board's background, Grid on or off included (§13; stored in the board)
+- the quick colours and My colours (§9.3; `user_preferences`), default the six quick colours and none of its own; Settings → Colours resets them
 
 **Reset each time a canvas opens**
 
@@ -1291,7 +1462,7 @@ Each item fixes a bug or gap in the current canvas.
 | Size | 1.5 |
 | Opacity | 100% |
 | Colour | white |
-| Grid | on |
+| Highlighter colour, size, opacity (§9.4) | #f5c542, 16, 50% |
 | LaTeX | on |
 | Shortcut hints | off |
 | Camera | origin, 100% |
@@ -1308,6 +1479,9 @@ Each item fixes a bug or gap in the current canvas.
 - One finger then pans and two fingers pinch, with no jump when a finger lifts.
 - A palm on the toolbar while writing presses nothing.
 - Hold a scribbled line, circle, triangle or rectangle for 0.5 s. It snaps, and a line or circle keeps following the pen.
+- Touch down and hold still for 0.5 s, then draw away: a straight line from the touch-down point follows the pen. Held and lifted without moving, it stays a dot.
+- Highlight over handwriting: the highlighter shows on top while drawing and settles beneath the writing on lift.
+- Sweep the stroke eraser across handwriting and a text box: both vanish, a PDF page or image underneath stays, and one Undo brings both back.
 - Nothing on the page becomes text-selected, and the Copy callout never appears.
 
 **On an iPad without a Pencil:**

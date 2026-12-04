@@ -111,6 +111,9 @@ final class BoardOverlayView: UIView {
     private let frameView = HandleView()
     private var selectionCorners: [Corner: HandleView] = [:]
     private let pill = UIButton(type: .custom)
+    private let mathPill = UIButton(type: .custom)
+    private let autocompletePill = UIButton(type: .custom)
+    private let autocompleteMenu = AutocompleteMenuView()
     private let textGrip = HandleView()
     private var textCorners: [Corner: HandleView] = [:]
     private let imageOutline = UIView()
@@ -180,6 +183,45 @@ final class BoardOverlayView: UIView {
             self.session.saveSelectionAsSticker()
         }, for: .touchUpInside)
         addSubview(pill)
+
+        var mathLook = pillLook
+        mathLook.image = UIImage(named: CanvasIcon.sigma.rawValue)?.withRenderingMode(.alwaysTemplate)
+            .preparingThumbnail(of: CGSize(width: 13, height: 13))?.withRenderingMode(.alwaysTemplate)
+        mathPill.configuration = mathLook
+        mathPill.layer.cornerRadius = 13
+        mathPill.backgroundColor = blue
+        shadow(mathPill, Tokens.Shadow.pill)
+        mathPill.accessibilityIdentifier = "math-pill"
+        mathPill.accessibilityHint = Strings.current.mathConvertHint
+        mathPill.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            self.session.closeMenus()
+            self.session.convertToMath(host: self)
+        }, for: .touchUpInside)
+        addSubview(mathPill)
+
+        // "Autocomplete" beside them when the selection is one formula (spec §9.7).
+        var autocompleteLook = pillLook
+        autocompleteLook.image = UIImage(named: CanvasIcon.equal.rawValue)?.withRenderingMode(.alwaysTemplate)
+            .preparingThumbnail(of: CGSize(width: 13, height: 13))?.withRenderingMode(.alwaysTemplate)
+        autocompletePill.configuration = autocompleteLook
+        autocompletePill.layer.cornerRadius = 13
+        autocompletePill.backgroundColor = blue
+        shadow(autocompletePill, Tokens.Shadow.pill)
+        autocompletePill.accessibilityIdentifier = "autocomplete-pill"
+        autocompletePill.accessibilityHint = Strings.current.autocompleteHint
+        autocompletePill.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            self.session.closeMenus()
+            self.session.autocomplete()
+        }, for: .touchUpInside)
+        addSubview(autocompletePill)
+        autocompleteMenu.onChoose = { [weak self] option in
+            guard let self else { return }
+            applyAutocomplete(self.engine, option)
+        }
+        autocompleteMenu.onSizeChange = { [weak self] in self?.sync() }
+        addSubview(autocompleteMenu)
 
         wire()
     }
@@ -255,8 +297,18 @@ final class BoardOverlayView: UIView {
 
     /// A grip sits 28 px above the top-left corner, or 4 px inside the box
     /// when its top edge is near the top of the view (or above it: then
-    /// 4 px below the top of the view, still over the box).
-    private func gripTop(_ top: CGFloat) -> CGFloat { top < 26 ? max(top, 0) + 4 : top - 28 }
+    /// 4 px below the top of the view, still over the box). The top of the
+    /// view is where a press reaches the grip: below the status bar, and
+    /// below the toolbar where the grip would be under it (issue #9).
+    private func gripFrame(_ rect: CGRect) -> CGRect {
+        let toolbar = convert(session.toolbarFrame, from: superview)
+        let safeTop = window.map { Double(convert(CGPoint(x: 0, y: $0.safeAreaInsets.top), from: $0).y) } ?? 0
+        let clear = gripClearLine(
+            left: Double(rect.minX), safeTop: max(0, safeTop),
+            toolbar: toolbar.isEmpty ? nil : Rect(minX: toolbar.minX, minY: toolbar.minY, maxX: toolbar.maxX, maxY: toolbar.maxY)
+        )
+        return CGRect(x: rect.minX, y: gripTop(Double(rect.minY), clear: clear), width: GRIP_WIDTH, height: GRIP_HEIGHT)
+    }
 
     /// The selection's frame, in board units, as the frame view shows it.
     private var frame_: Rect?
@@ -270,7 +322,7 @@ final class BoardOverlayView: UIView {
             let rect = screenRect(image.x, image.y, image.width, image.height)
             // An outline 1.5 px wide, 2 px off the picture.
             imageOutline.frame = rect.insetBy(dx: -3.5, dy: -3.5)
-            imageGrip.frame = CGRect(x: rect.minX, y: gripTop(rect.minY), width: 36, height: 22)
+            imageGrip.frame = gripFrame(rect)
             imageResize.frame = CGRect(x: rect.maxX - 9, y: rect.maxY - 9, width: 18, height: 18)
             show([imageOutline, imageGrip, imageResize], true)
         } else {
@@ -280,7 +332,7 @@ final class BoardOverlayView: UIView {
         // The text box being edited.
         if let box = engine.editingBox() {
             let rect = screenRect(box.x, box.y, box.width, box.height)
-            textGrip.frame = CGRect(x: rect.minX, y: gripTop(rect.minY), width: 36, height: 22)
+            textGrip.frame = gripFrame(rect)
             for (corner, handle) in textCorners { handle.center = cornerCentre(corner, rect) }
             show([textGrip] + Array(textCorners.values), true)
         } else {
@@ -298,10 +350,7 @@ final class BoardOverlayView: UIView {
             let title = saved.map { "Saved as sticker \($0)" } ?? "Save as sticker"
             if pill.configuration?.title != title || pill.isEnabled != (saved == nil) {
                 var look = pill.configuration
-                var text = AttributedString(title)
-                text.font = UIFont(name: Tokens.Font.family, size: 0.72 * 16).map { UIFont(descriptor: $0.fontDescriptor.addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: UIFont.Weight.bold]]), size: 0.72 * 16) }
-                    ?? .systemFont(ofSize: 0.72 * 16, weight: .bold)
-                look?.attributedTitle = text
+                look?.attributedTitle = pillTitle(title)
                 pill.configuration = look
                 pill.isEnabled = saved == nil
                 pill.accessibilityLabel = title
@@ -309,12 +358,84 @@ final class BoardOverlayView: UIView {
             }
             pill.backgroundColor = UIColor(saved == nil ? Tokens.Color.selectionBase : Tokens.Color.statusSaved)
             let size = pill.sizeThatFits(CGSize(width: 400, height: 26))
-            // Centred over the frame, its bottom 8 px above it.
-            pill.frame = CGRect(x: rect.midX - size.width / 2, y: rect.minY - 8 - 26, width: size.width, height: 26)
+            // "Convert to math" beside it when the selection is only ink (spec §9.7).
+            let mathable = !engine.readOnly && convertibleStrokes(board, state.selection) != nil
+            var mathWidth: CGFloat = 0
+            if mathable {
+                let converting = state.mathConvert?.key == selectionKey(state.selection) ? state.mathConvert : nil
+                let title = mathPillTitle(converting)
+                if mathPill.configuration?.title != title {
+                    var look = mathPill.configuration
+                    look?.attributedTitle = pillTitle(title)
+                    mathPill.configuration = look
+                    mathPill.accessibilityLabel = title
+                }
+                mathPill.isEnabled = state.mathConvert == nil
+                mathWidth = mathPill.sizeThatFits(CGSize(width: 400, height: 26)).width
+            }
+            let key = selectionKey(state.selection)
+            let completable = !engine.readOnly && autocompletableBox(board, state.selection) != nil
+            let offer = state.mathAutocomplete?.key == key ? state.mathAutocomplete : nil
+            var autocompleteWidth: CGFloat = 0
+            if completable {
+                let title = offer != nil && offer?.options == nil ? Strings.current.autocompleteCalculating : Strings.current.autocomplete
+                if autocompletePill.configuration?.title != title {
+                    var look = autocompletePill.configuration
+                    look?.attributedTitle = pillTitle(title)
+                    autocompletePill.configuration = look
+                    autocompletePill.accessibilityLabel = title
+                }
+                autocompletePill.isEnabled = !(offer != nil && offer?.options == nil)
+                autocompletePill.accessibilityValue = offer?.options != nil ? "expanded" : ""
+                autocompleteWidth = autocompletePill.sizeThatFits(CGSize(width: 400, height: 26)).width
+            }
+            // Side by side, 6 px apart, centred over the frame, their bottoms 8 px above it.
+            let total = size.width + (mathable ? 6 + mathWidth : 0) + (completable ? 6 + autocompleteWidth : 0)
+            let left = rect.midX - total / 2
+            pill.frame = CGRect(x: left, y: rect.minY - 8 - 26, width: size.width, height: 26)
+            mathPill.frame = CGRect(x: left + size.width + 6, y: rect.minY - 8 - 26, width: mathWidth, height: 26)
+            autocompletePill.frame = CGRect(
+                x: left + size.width + 6 + (mathable ? mathWidth + 6 : 0), y: rect.minY - 8 - 26, width: autocompleteWidth, height: 26
+            )
             show([frameView, pill] + Array(selectionCorners.values), true)
+            show([mathPill], mathable)
+            show([autocompletePill], completable)
+            // The results: centred 8 px under the frame.
+            if let options = offer?.options {
+                autocompleteMenu.show(options, renderer: canvas?.latex.renderer)
+                let menuSize = autocompleteMenu.preferredSize
+                autocompleteMenu.frame = CGRect(x: rect.midX - menuSize.width / 2, y: rect.maxY + 8, width: menuSize.width, height: menuSize.height)
+                show([autocompleteMenu], true)
+            } else {
+                show([autocompleteMenu], false)
+            }
         } else {
-            show([frameView, pill] + Array(selectionCorners.values), false)
+            show([frameView, pill, mathPill, autocompletePill, autocompleteMenu] + Array(selectionCorners.values), false)
         }
+        // Results offered for another selection are closed.
+        if let offer = state.mathAutocomplete, frame == nil || offer.key != selectionKey(state.selection) {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let current = self.engine.state.mathAutocomplete, current.key == offer.key,
+                      current.key != selectionKey(self.engine.state.selection) || self.engine.state.tool != .select
+                else { return }
+                closeAutocomplete(self.engine)
+            }
+        }
+    }
+
+    /// A pill's caption: 0.72 rem, bold.
+    private func pillTitle(_ title: String) -> AttributedString {
+        var text = AttributedString(title)
+        text.font = UIFont(name: Tokens.Font.family, size: 0.72 * 16).map { UIFont(descriptor: $0.fontDescriptor.addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: UIFont.Weight.bold]]), size: 0.72 * 16) }
+            ?? .systemFont(ofSize: 0.72 * 16, weight: .bold)
+        return text
+    }
+
+    /// The Convert to math pill's caption: idle, downloading the model, or reading.
+    private func mathPillTitle(_ state: MathConvertState?) -> String {
+        guard let state else { return Strings.current.mathConvert }
+        if state.phase == .loading { return Strings.current.mathLoading(Int((state.progress * 100).rounded())) }
+        return Strings.current.mathReading
     }
 
     private func show(_ views: [UIView], _ visible: Bool) {

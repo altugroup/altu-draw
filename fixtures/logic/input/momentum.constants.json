@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "input",
+  "cases": [
+    {"name":"constants","fn":"momentum.constants","input":{},"expected":{"DECAY_PER_MS":0.998,"EASE_IN_GAIN":0.5,"EASE_IN_PX":10,"MAX_RELEASE_SPEED":8,"MIN_RELEASE_SPEED":0.25,"SAMPLE_WINDOW_MS":80,"STILL_MS":40,"STOP_SPEED":0.02}}
+  ]
+}

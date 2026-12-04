@@ -2,23 +2,15 @@
 title: Support and Contact
 product: Altu Draw
 language: en
-version: "1.2"
-last_updated: 2026-12-03
+version: "1.4"
+last_updated: 2026-12-04
 path: /support
 translation: support.sv.md
 ---
 
-<!--
-EDITOR NOTES (not shown; remove before publishing)
-- This page is the App Store "Support URL". Apple guideline 1.5 requires
-  easy-to-find contact information.
-- Section "Withdraw from a purchase" assumes Stripe Managed Payments on the
-  web. If Altu becomes the seller, add the Altu withdrawal route.
--->
-
 # Support and Contact
 
-**Altu Draw** · Last updated 2 December 2026
+**Altu Draw** · Last updated 4 December 2026
 
 ## Contact us
 
@@ -37,17 +29,20 @@ information or private notes there; issues are public.
 ## Your account
 
 - **Sign-in.** Altu Draw has no passwords. Enter your email address and
-  we send you a one-time code. No email? Check your spam folder, and that
+  we send you a one-time code, or use Sign in with Apple or Sign in with
+  Google. If you hid your email with Apple, that is a separate account
+  from one with your own address. No email? Check your spam folder, and that
   you typed the address correctly.
-- **Change your email address:** Settings → Account. <!-- engineering to
-  confirm the feature exists; otherwise "email us" -->
+- **Change your email address:** Settings → Account.
 - **Export all your notes:** Settings → Export. You get a file with all
   your boards, your library and your images in an open format. This works
   on every plan, also after a subscription has ended.
 - **Delete your account:** Settings → Account → Delete account. This
   erases your account and all your notes from our server straight away
-  (backups expire within 30 days). It cannot be undone, so export first if
-  you want to keep anything.
+  (backups expire within 30 days). Boards and folders you own are deleted
+  for everyone you shared them with, so tell them first if they want to
+  keep a copy. It cannot be undone, so export first if you want to keep
+  anything.
 
 ## Subscriptions
 
@@ -63,8 +58,11 @@ When a subscription ends, your account returns to the free plan. Nothing
 is deleted, and you can always open, export and delete your notes. If you
 have more boards than the free plan allows, your most recently edited
 boards (up to the free limit) stay editable and the rest become
-read-only until you subscribe again or delete boards. Details: Terms of
-Service, section 3.
+read-only until you subscribe again or delete boards. Sharing also
+pauses: the people you shared boards with can still open, export and
+copy them, but not edit them, and nobody new can join until you
+subscribe again. Details: Terms of Service, section 3
+(https://draw.altu.se/terms).
 
 ## Privacy requests
 
@@ -87,15 +85,18 @@ gustav.brochmann@altu.se with the subject "Report illegal content" and
 include:
 
 1. why you believe the content is illegal;
-2. where it is, as precisely as you can (for example the account or board,
-   if you know it);
+2. where it is, as precisely as you can (for a shared board or folder:
+   its name, its link if you have it, and the owner's display name);
 3. your name and email address (you may leave these out if you report
    child sexual abuse material);
 4. a statement that you believe in good faith that your report is
    accurate and complete.
 
-We confirm receipt and tell you what we decided. Altu Draw is private
-storage with no sharing, so such reports should be rare.
+You can also report content on a shared board that breaks our terms
+without being illegal, such as bullying or harassment, in the same way.
+We confirm receipt, handle the report in a timely, diligent and
+objective way, and tell you what we decided and how you can challenge
+it (Terms of Service, section 8).
 
 ## For authorities
 
@@ -108,7 +109,7 @@ Languages: Swedish and English.
 
 If you found a security vulnerability, please email
 gustav.brochmann@altu.se with the subject "Security" instead of opening a
-public issue. <!-- or the address in SECURITY.md if one is added -->
+public issue.
 
 ## Legal
 

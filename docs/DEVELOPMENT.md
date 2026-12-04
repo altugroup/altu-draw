@@ -72,6 +72,32 @@ Development-only pages and hooks, absent from a production build:
 `window.__altu` (the store, read by the browser checks) and
 `window.__altuCodec` (the board codec, for reading an export back).
 
+**Math recognition** ("Convert to math", spec §9.7) needs its model in
+`web/public/math` (≈ 135 MB, not committed): `pnpm math:model` downloads the
+pinned pix2text-mfr 1.5 files from Hugging Face, checks their SHA-256 and
+copies ONNX Runtime Web next to them; `pnpm math:model:check` exits 1 if
+anything is missing. Without it the pill shows the load-failure notice. The
+model test in `web/src/app/_lib/board/math/math.test.ts` is skipped when the
+model is absent; `node web/e2e/math.mjs` checks the whole flow in Chrome.
+On iPad the runtime is copied in by `node ios/math-sync.mjs` (part of
+`pnpm ios:generate`); a Debug build bundles `web/public/math` when it is
+there, so the simulator converts without a web server, while a Release build
+downloads the model from WEB_URL. `MathTests` (including the real model in
+WKWebView, skipped without it) run with `swift test`, and
+`CanvasUITests/MathTwinTests` is the twin of `web/e2e/math.mjs`.
+
+"Autocomplete" (spec §9.7) needs no download: the computer algebra
+(`web/src/app/_lib/board/math/cas.ts`, with `@cortex-js/compute-engine`) is
+part of the web build and loaded the first time it is used. The iPad runs the
+same code: `node ios/cas-sync.mjs` (part of `pnpm ios:generate`,
+`ios:test-engine` and `ios:test-app`) bundles it with esbuild into
+`ios/CanvasEngine/Sources/CanvasCas/Resources/cas/cas.js` (not committed;
+`--check` exits 1 when it is stale). `fixtures/math/autocomplete.json`
+(`pnpm fixtures` rewrites it) holds what the web offers for a set of
+formulas, and the iPad's `AutocompleteTests` check the bundled copy against
+it in JavaScriptCore. `node web/e2e/autocomplete.mjs` checks the flow in
+Chrome; `CanvasUITests/AutocompleteTwinTests` is its twin.
+
 The library is at `/app`; `/` redirects there, or shows the landing page
 when the server runs with `ALTU_HOSTED=1`. The web server's own routes
 (`/api/**`: billing, webhooks, account deletion, the daily purge) answer 404
@@ -101,7 +127,6 @@ pnpm test` runs ten times as many cases from another seed.
 ```sh
 pnpm fixtures:golden          # render fixtures/boards into fixtures/golden (headless browser)
 pnpm fixtures:golden:check    # render again and compare with the stored pictures
-pnpm fixtures:golden:neon     # a translucent neon stroke's core in WebKit: translucent, and close to Chromium's
 ```
 
 Both use the dev server on `http://localhost:3010` (`CANVAS_BASE`) if one is
@@ -110,7 +135,7 @@ tolerance are in fixtures/golden/README.md.
 
 ### Browser checks (Playwright scripts)
 
-`web/e2e` holds eight plain Node scripts that drive headless Google Chrome
+`web/e2e` holds nine plain Node scripts that drive headless Google Chrome
 (`playwright-core`, no test runner) against a **running dev server** and the
 **local Supabase stack** (`pnpm db:start`). `lib.mjs` gives every run a fresh
 account: it creates the user through the admin API, asks for a sign-in code
@@ -123,13 +148,17 @@ failure.
 pnpm --filter altu-canvas dev -p 3010        # terminal 1
 
 cd web/e2e                                   # terminal 2
-node run.mjs          # 47  drawing, shapes, Pencil-only, pinch, clear, reload
+node run.mjs          # 51  drawing, shapes, highlighter, hold at stroke start, Pencil-only, pinch, clear, reload
 node run2.mjs         # 11  preview, wheel, hints, palm guard, tabs
 node dbl.mjs          # 12  double-click / Pencil double-tap
-node stage2.mjs       # 85  fill, select, clipboard, text, LaTeX, stickers, import
+node stage2.mjs       # 119 fill, select, clipboard, text, LaTeX, stickers (tap, keys, drag), import, page layout, eraser on text, colours (drag and drop, My colours, reset), backgrounds
 node stage2b.mjs      # 17  text/image resize, PDF page limit
 node stage3.mjs       # 130 toolbar, menus, tokens, notices, keyboard, leaving
 node account.mjs      # 62  two devices on one account: sign-in, library, saving, offline, conflicts, pictures, stickers, compaction, trash, sign-out
+node library.mjs      # 34  selecting several boards and folders, Move to…, Delete with Undo, dragging many, spring-open, drop on Recently deleted
+node signin.mjs       # 21  the sign-in page: headline and benefits, split/stacked, dark, the six code boxes, paste, spam hint, the 60 s resend wait (fake clock)
+node math.mjs         # 7   Convert to math: handwriting → one $$…$$ box, undo (needs `pnpm math:model`)
+node autocomplete.mjs # 16  Autocomplete on a formula: Calculate, Solve, nothing to do, undo
 node shots.mjs [dir]  # screenshots (no checks)
 
 # Phase 2b. These need the web server's own routes, so a second dev server
@@ -138,6 +167,13 @@ node server.mjs       # terminal 3: next dev on :3011 (keys read from `supabase 
 CANVAS_BASE=http://localhost:3011 node plan.mjs    # 124 plans, read-only boards and paywall, Settings EN/SV, export, change email, Trash and purge, sign-out wipe, device ids, delete account
 ALTU_HOSTED=1 node server.mjs 3012                 # a copy that behaves as Altu's hosted service
 CANVAS_BASE=http://localhost:3012 node hosted.mjs  # 9   landing at “/”, the terms line on sign-in
+NEXT_PUBLIC_AUTH_PROVIDERS=apple,google node server.mjs 3014   # Sign in with Apple / Google switched on
+CANVAS_BASE=http://localhost:3014 OFF_BASE=http://localhost:3010 node social.mjs  # 44 provider buttons on/off, PKCE redirect, callback, Settings, delete with Apple (and Delete anyway)
+
+# Shared boards, phase 4 (spec/collaboration.md §7). Needs Realtime on the local
+# stack; it turns `app_config.sharing_enabled` on and restores it at the end.
+node server.mjs 3347                                 # terminal 3
+CANVAS_BASE=http://localhost:3347 node teaching.mjs  # 23  follow, Bring everyone here, laser and ping, reactions, comment pins, show resolved
 ```
 
 `plan.mjs` switches `app_config.billing_enabled` on and off for the whole
@@ -146,7 +182,7 @@ db:smoke`. `server.mjs` keeps its build files in `web/.next-e2e/<port>`
 (`NEXT_DIST_DIR`), so it runs beside the usual dev server; Next.js adds that
 folder to `tsconfig.json`'s `include` when it starts — do not commit that.
 
-**Baseline: 497/497** (364 in the first seven, 124 + 9 in `plan.mjs` and `hosted.mjs`). The 364 were measured after phase 2 (accounts
+**Baseline: 544/544** (367 in the first seven, 124 + 9 + 44 in `plan.mjs`, `hosted.mjs` and `social.mjs`). The 364 were measured after phase 2 (accounts
 and saving on Supabase). Before it the baseline was 319 in eight scripts:
 `sync.mjs` (10) and `stage3sync.mjs` (7) went with device-to-device sync,
 seven sync-panel checks in `stage3.mjs` became seven account-panel checks,
@@ -175,6 +211,37 @@ Notes:
   stack sends at most 1000 emails an hour (`supabase/config.toml`); only
   `account.mjs` signs in through email.
 - Run them against `next dev`, not a production build.
+
+### Social sign-in on the local stack
+
+Sign in with Apple and with Google are **switched on** in
+`supabase/config.toml` with placeholder client ids
+(`env(SUPABASE_AUTH_EXTERNAL_…)`, which stay literal when the variables are
+unset). That is enough for Auth to answer `/auth/v1/authorize` with a
+redirect to the provider and to run the app's code exchange, but nobody can
+complete a sign-in at Apple or Google with it. The apps show the buttons
+only when told: `NEXT_PUBLIC_AUTH_PROVIDERS=apple,google` for the web (dev
+server environment; the self-host image reads it at start),
+`AUTH_PROVIDERS = apple,google` in an xcconfig (or `UITEST_AUTH_PROVIDERS`
+in a Debug launch) for the iPad. Without them both apps look as before.
+
+To try real credentials locally, export
+`SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `…_GOOGLE_SECRET`,
+`…_APPLE_CLIENT_ID` and `…_APPLE_SECRET` before `pnpm db:start` (never in a
+committed file); Google's client then needs
+`http://127.0.0.1:44321/auth/v1/callback` as a redirect URI. Apple does not
+accept `http://` return URLs, so web Sign in with Apple cannot be tried
+against the local stack at all.
+
+`social.mjs` and the iPad UI tests cannot reach a provider, so they stand in
+for the provider's leg: they stop the browser (or the Debug seam
+`TestSocialProvider` on the iPad) where it would go to Apple or Google and
+write the `auth.flow_state` row the Auth server's callback would write (an
+auth code for the app's PKCE challenge), or answer the `id_token` grant for
+a token the test names. The app's verifier, challenge, nonce, authorize URL,
+callback parsing and the exchange with the real Auth server are exercised.
+Account deletion's revoke call to Apple is covered by unit tests with a
+stand-in for Apple (`src/server/apple/siwa.test.ts`).
 
 ## iPad app
 
@@ -286,7 +353,7 @@ checkout.
 - `ios/CanvasUITests` — XCUITest (see "App tests" below).
 - **Sample boards.** Debug builds bundle `fixtures/codec/boards` and
   `fixtures/files`. `xcrun simctl launch <device> se.altu.draw -sampleBoard
-  neon` opens a sample directly, with no account; `-sampleBoard local` opens
+  highlighter` opens a sample directly, with no account; `-sampleBoard local` opens
   the scratch board ("My board", kept in a file on the device, never sent
   anywhere), which is what the board twins draw on; `-sampleBoard list` shows
   the list. Without the argument the app opens as a Release build does: on
@@ -378,7 +445,7 @@ it with the web's picture under the rule of `pnpm fixtures:golden:diff`.
 cd ios/CanvasEngine
 swift test --filter GoldenRenderTests                    # prints the per-picture table
 GOLDEN_OUT=/tmp/golden swift test --filter GoldenRenderTests   # also writes <picture>.actual.png and .diff.png
-GOLDEN_ONLY=neon swift test --filter GoldenRenderTests   # one board
+GOLDEN_ONLY=highlighter swift test --filter GoldenRenderTests   # one board
 ```
 
 Without `GOLDEN_OUT`, the pictures of failing views go to a temporary folder
@@ -418,14 +485,9 @@ several times that. Three boards have such boxes (`GOLDEN_TEXT_MASKED_BOARDS`:
 `GOLDEN_PROBE=<board>@<view> swift test --filter GoldenTextProbe` prints
 where each line of text landed.
 
-The goldens used to carry a WebKit canvas bug (the white core of a
-translucent neon stroke drawn solid; fixtures/golden/README.md § The neon
-core in WebKit), and the iOS test reproduced it. The web renderer works
-around the bug since 2026-12-02, the goldens were regenerated without it, and
-the iOS test now compares the plain draw list. Re-measured on the eight
-pictures that changed (`neon@*`, `mixed-notes@*`, `stickers-placed@*`): at
-most 0.022% of pixels over the threshold (`mixed-notes@home`), `neon@*` at
-most 0.001% — all inside the default tolerance.
+The neon brush (removed before launch, 2026-12-03) drew with shadow blur,
+which needed a WebKit workaround; pen and highlighter draw without shadows,
+so the iOS test compares the plain draw list.
 
 ### How the iPad app draws
 
@@ -623,7 +685,7 @@ numbers are in `board-canvas`'s accessibility value on any Debug build
 
 ### iPad screenshots
 
-`CaptureTests` draws a board (pen, neon, two held shapes that snap), opens
+`CaptureTests` draws a board (pen, highlighter, two held shapes that snap), opens
 the menus, erases, undoes, closes the app and opens it again, and saves a
 picture of each step. It is skipped unless a folder is named:
 

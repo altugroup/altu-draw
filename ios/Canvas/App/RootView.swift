@@ -28,10 +28,13 @@ struct RootView: View {
                         LibraryView(requestedFolder: folder, showTrash: trash)
                     case .board(let id):
                         BoardPage(id: id).id(id)
+                    case .shared(let folder):
+                        SharedView(folder: folder)
                     }
                 }
                 // The texts are read when a view is made: a new language makes them anew.
                 .id(model.lang)
+                SharedOverlays()
                 if let tab = model.settings { SettingsView(tab: tab) }
                 // Above Settings: the paywall also opens from there.
                 if let reason = model.paywall, model.state.billing?.billing_enabled == true { PaywallView(reason: reason) }
@@ -48,6 +51,12 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.front() } else if phase == .background { model.back() }
+        }
+        // Board and folder links (collaboration §1.2, §1.8): as a universal
+        // link once the app has the associated domain, or handed over as a URL.
+        .onOpenURL { ShareModel.shared.open($0) }
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            if let url = activity.webpageURL { ShareModel.shared.open(url) }
         }
     }
 }

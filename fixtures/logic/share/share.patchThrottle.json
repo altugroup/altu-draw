@@ -1,0 +1,11 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"one patch goes at once with its body","fn":"share.patchThrottle","input":{"maxBody":262144,"minMs":2000,"stored":[{"at":0,"body":"AQ==","seq":1}],"until":5000},"expected":[{"at":0,"message":{"patch_b64":"AQ==","seq":1,"v":1}}]},
+    {"name":"one waiting patch goes at the mark with its body","fn":"share.patchThrottle","input":{"maxBody":262144,"minMs":2000,"stored":[{"at":0,"body":"AQ==","seq":1},{"at":500,"body":"Ag==","seq":2}],"until":5000},"expected":[{"at":0,"message":{"patch_b64":"AQ==","seq":1,"v":1}},{"at":2000,"message":{"patch_b64":"Ag==","seq":2,"v":1}}]},
+    {"name":"several waiting go as the highest seq without a body","fn":"share.patchThrottle","input":{"maxBody":262144,"minMs":2000,"stored":[{"at":0,"body":"AQ==","seq":1},{"at":500,"body":"Ag==","seq":2},{"at":1000,"body":"Aw==","seq":3},{"at":4500,"body":"BA==","seq":4}],"until":8000},"expected":[{"at":0,"message":{"patch_b64":"AQ==","seq":1,"v":1}},{"at":2000,"message":{"seq":3,"v":1}},{"at":4500,"message":{"patch_b64":"BA==","seq":4,"v":1}}]},
+    {"name":"a body over the limit is left out","fn":"share.patchThrottle","input":{"maxBody":4,"minMs":2000,"stored":[{"at":0,"body":"AAAAAA==","seq":7}],"until":1000},"expected":[{"at":0,"message":{"seq":7,"v":1}}]},
+    {"name":"no stored body","fn":"share.patchThrottle","input":{"maxBody":262144,"minMs":2000,"stored":[{"at":0,"body":null,"seq":9}],"until":1000},"expected":[{"at":0,"message":{"seq":9,"v":1}}]}
+  ]
+}

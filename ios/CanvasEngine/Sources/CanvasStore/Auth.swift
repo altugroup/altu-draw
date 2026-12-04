@@ -67,6 +67,9 @@ public final class Auth {
     private var listeners: [Int: () -> Void] = [:]
     private var nextListener = 0
     private var refreshing: Task<String?, Never>?
+    /// Told every new access token after a refresh (the live channels need
+    /// it pushed: collaboration §4.7).
+    public var onToken: ((String) -> Void)?
 
     private let url: URL
     private let anonKey: String
@@ -117,7 +120,7 @@ public final class Auth {
         request.setValue(anonKey, forHTTPHeaderField: "apikey")
         request.setValue("Bearer \(bearer ?? anonKey)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        if method != "GET" { request.httpBody = try? JSONSerialization.data(withJSONObject: body) }
         guard let (data, response) = try? await transport.send(request) else { return nil }
         return Answer(json: ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any]) ?? [:], status: response.statusCode)
     }
@@ -174,6 +177,72 @@ public final class Auth {
         return nil
     }
 
+    // ── Sign in with Apple and with Google (OAuth.swift) ────────────────
+
+    /// How proving again who is signed in ended (account deletion).
+    public enum Reauth: Equatable, Sendable {
+        case ok
+        /// The provider vouched for another account than the one signed in:
+        /// nothing was changed, and that sign-in was ended again.
+        case otherAccount
+        case problem(String)
+    }
+
+    /// One of the token grants that answer with a session. With
+    /// `expectedUserId`, a session of anyone else is not taken.
+    private func grant(_ type: String, _ body: [String: Any], expectedUserId: String?) async -> Reauth {
+        guard let answer = await post("/token", "grant_type=\(type)", body) else { return .problem(Auth.noConnection) }
+        guard (200..<300).contains(answer.status), let session = sessionOf(answer.json) else {
+            return .problem(answer.message ?? "HTTP \(answer.status)")
+        }
+        if let expectedUserId, session.user.id != expectedUserId {
+            _ = await post("/logout", "scope=local", [:], bearer: session.accessToken)
+            return .otherAccount
+        }
+        adopt(session)
+        return .ok
+    }
+
+    private func problem(_ outcome: Reauth) -> String? {
+        if case .problem(let message) = outcome { return message }
+        return nil
+    }
+
+    /// Sign in with an identity token the system got from the provider
+    /// (Sign in with Apple on the device). `nonce` is the nonce itself; the
+    /// provider was given its SHA-256. Returns the problem, if any.
+    public func signInWithIdToken(provider: AuthProvider, idToken: String, nonce: String) async -> String? {
+        problem(await grant("id_token", ["provider": provider.rawValue, "id_token": idToken, "nonce": nonce], expectedUserId: nil))
+    }
+
+    /// Sign in with the code the server handed back after the provider
+    /// (PKCE): only the holder of the verifier can exchange it.
+    public func exchangeCode(_ code: String, verifier: String) async -> String? {
+        problem(await grant("pkce", ["auth_code": code, "code_verifier": verifier], expectedUserId: nil))
+    }
+
+    /// Prove again who is signed in, with the provider: the new session is
+    /// taken only when it is the same account's.
+    public func reauthenticateWithIdToken(provider: AuthProvider, idToken: String, nonce: String, expectedUserId: String) async -> Reauth {
+        await grant("id_token", ["provider": provider.rawValue, "id_token": idToken, "nonce": nonce], expectedUserId: expectedUserId)
+    }
+
+    public func reauthenticateWithCode(_ code: String, verifier: String, expectedUserId: String) async -> Reauth {
+        await grant("pkce", ["auth_code": code, "code_verifier": verifier], expectedUserId: expectedUserId)
+    }
+
+    /// The ways the account is known to the server (`GET /auth/v1/user`);
+    /// nil when the server was not reached or nobody is signed in.
+    public func identities() async -> [AuthIdentity]? {
+        guard let token = await freshToken() else { return nil }
+        guard let answer = await post("/user", nil, [:], bearer: token, method: "GET"), (200..<300).contains(answer.status) else { return nil }
+        return (answer.json["identities"] as? [[String: Any]] ?? []).compactMap { identity in
+            guard let provider = identity["provider"] as? String else { return nil }
+            let data = identity["identity_data"] as? [String: Any]
+            return AuthIdentity(provider: provider, email: data?["email"] as? String ?? identity["email"] as? String ?? "")
+        }
+    }
+
     /// Take a session as signed in (after `verifyCode`; also the UI tests,
     /// which sign in through the API).
     public func adopt(_ session: StoredSession) {
@@ -200,6 +269,7 @@ public final class Auth {
                 self.session = next
                 self.storage.save(next)
                 if next.user != self.state.user { self.set(AuthState(ended: false, ready: true, user: next.user)) }
+                self.onToken?(next.accessToken)
                 return next.accessToken
             }
             if answer.status >= 500 || answer.status == 429 { return session.accessToken }

@@ -95,7 +95,7 @@ final class ToolbarTwinTests: BoardTestCase {
     func test_stage3_017_stage3_029_stage3_030_stage3_104_toolbarLayout() {
         launch()
         let order = [
-            "toolbar-all-canvases", "toolbar-undo", "toolbar-redo", "tool-select", "tool-pen", "tool-neon", "tool-eraser", "tool-fill",
+            "toolbar-all-canvases", "toolbar-undo", "toolbar-redo", "tool-select", "tool-pen", "tool-highlighter", "tool-eraser", "tool-fill",
             "tool-text", "shape-trigger", "swatch-#ffffff", "toolbar-palette", "toolbar-stickers", "toolbar-account", "toolbar-more",
         ]
         let frames = order.map { element($0).frame }
@@ -154,7 +154,8 @@ final class ToolbarTwinTests: BoardTestCase {
         // The web's tiles in the web's order. The iPad has two of its own,
         // Add photo and Add file (spec/platforms.md), before Clear board.
         let expected = [
-            ("tile-back-to-start", "Back to start", "locate-fixed"), ("tile-grid", "Grid", "grid-3x3"), ("tile-latex", "LaTeX", "sigma"),
+            ("tile-back-to-start", "Back to start", "locate-fixed"), ("tile-grid", "Grid", "grid-3x3"),
+            ("tile-background", "Background", "wallpaper"), ("tile-latex", "LaTeX", "sigma"),
             ("tile-pencil-only", "Pencil only", "pencil-line"), ("tile-shortcuts", "Shortcuts", "keyboard"),
             ("tile-add-photo", "Add photo", "plus"), ("tile-add-file", "Add file", "folder-input"),
             ("tile-clear-board", "Clear board", "trash-2"),
@@ -164,7 +165,9 @@ final class ToolbarTwinTests: BoardTestCase {
         XCTAssertEqual(tiles.map(\.identifier), expected.map(\.0), "stage3-053: in reading order")
         XCTAssertEqual(tiles.map(\.label), expected.map(\.1), "stage3-053")
         let web = tiles.map(\.label).filter { $0 != "Add photo" && $0 != "Add file" }
-        XCTAssertEqual(web, ["Back to start", "Grid", "LaTeX", "Pencil only", "Shortcuts", "Clear board"], "stage3-053: the web's tiles, in its order")
+        XCTAssertEqual(
+            web, ["Back to start", "Grid", "Background", "LaTeX", "Pencil only", "Shortcuts", "Clear board"], "stage3-053: the web's tiles, in its order"
+        )
         let looks = (try? JSONSerialization.jsonObject(with: Data((element("look-dump").value as? String ?? "{}").utf8))) as? [String: Row] ?? [:]
         XCTAssertEqual(expected.map { self.str(looks[$0.0], "icon") }, expected.map(\.2), "stage3-053: with their icons")
         guard tiles.count == expected.count else { return }
@@ -264,8 +267,8 @@ final class ToolbarTwinTests: BoardTestCase {
         waitFor("stage3-107: d → Draw, with the pen") { self.field("tool") == "draw" && self.field("brush") == "pen" }
         key("x")
         waitFor("stage3-108: x → Stroke eraser") { self.field("brush") == "eraser" }
-        key("N")
-        waitFor("stage3-109: N → Neon") { self.field("brush") == "neon" }
+        key("H")
+        waitFor("stage3-109: H → Highlighter") { self.field("brush") == "highlighter" }
         key("p")
         waitFor("stage3-110: p → Pen") { self.field("brush") == "pen" }
     }

@@ -1,0 +1,20 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "hitTest",
+  "cases": [
+    {"name":"press inside","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":10,"y":10},"b":{"x":10,"y":10},"box":{"height":20,"width":40,"x":0,"y":0}},"expected":0},
+    {"name":"press on the edge","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":40,"y":5},"b":{"x":40,"y":5},"box":{"height":20,"width":40,"x":0,"y":0}},"expected":0},
+    {"name":"press right of the box","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":43,"y":10},"b":{"x":43,"y":10},"box":{"height":20,"width":40,"x":0,"y":0}},"expected":3},
+    {"name":"press beyond a corner","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":43,"y":24},"b":{"x":43,"y":24},"box":{"height":20,"width":40,"x":0,"y":0}},"expected":5},
+    {"name":"segment straight through, ends outside","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":-10,"y":10},"b":{"x":60,"y":10},"box":{"height":20,"width":40,"x":0,"y":0}},"expected":0},
+    {"name":"segment passing above","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":-10,"y":-6},"b":{"x":60,"y":-6},"box":{"height":20,"width":40,"x":0,"y":0}},"expected":6},
+    {"name":"diagonal across a corner","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":30,"y":-10},"b":{"x":50,"y":10},"box":{"height":20,"width":40,"x":0,"y":0}},"expected":0},
+    {"name":"zero-size box","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":0,"y":0},"b":{"x":10,"y":0},"box":{"height":0,"width":0,"x":5,"y":3}},"expected":3},
+    {"name":"random 1","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":-14.125,"y":60.25},"b":{"x":-8.875,"y":-82.75},"box":{"height":40,"width":80,"x":-20,"y":-10}},"expected":0},
+    {"name":"random 2","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":2.625,"y":-107},"b":{"x":-77.875,"y":9},"box":{"height":40,"width":80,"x":-20,"y":-10}},"expected":36.714976734081034},
+    {"name":"random 3","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":-65.125,"y":26.5},"b":{"x":99,"y":0.625},"box":{"height":40,"width":80,"x":-20,"y":-10}},"expected":0},
+    {"name":"random 4","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":57.875,"y":-28.25},"b":{"x":-80.25,"y":-62.5},"box":{"height":40,"width":80,"x":-20,"y":-10}},"expected":18.25},
+    {"name":"random 5","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":61.125,"y":45.625},"b":{"x":-86.75,"y":-32.875},"box":{"height":40,"width":80,"x":-20,"y":-10}},"expected":0},
+    {"name":"random 6","fn":"hitTest.segmentToBoxDistance","input":{"a":{"x":44.375,"y":-65.125},"b":{"x":-70.5,"y":8.25},"box":{"height":40,"width":80,"x":-20,"y":-10}},"expected":11.803829513291225}
+  ]
+}

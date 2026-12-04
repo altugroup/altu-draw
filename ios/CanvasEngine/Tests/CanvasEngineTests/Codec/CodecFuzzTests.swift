@@ -68,7 +68,7 @@ final class CodecFuzzTests: XCTestCase {
 
     private func randomStroke(_ rng: Rng, _ id: String) -> Stroke {
         var stroke = Stroke(
-            brush: rng.pick([.pen, .neon]), color: randomColor(rng), geometry: randomGeometry(rng), id: id,
+            brush: rng.pick([.pen, .highlighter]), color: randomColor(rng), geometry: randomGeometry(rng), id: id,
             opacity: rng.next() < 0.5 ? Double(rng.int(1, 20)) / 20 : rng.next(),
             width: rng.next() < 0.7 ? Double(rng.int(2, 1200)) / 2 : rng.range(1e-4, 900)
         )
@@ -121,7 +121,7 @@ final class CodecFuzzTests: XCTestCase {
             let d = randomImage(rng, id)
             return .image(d, extra: extra())
         default:
-            return .unknown(id: id, kind: rng.pick([4, 5, 77, 300, 4_294_967_295]), raw: randomBytes(rng, 40))
+            return .unknown(id: id, kind: rng.pick([6, 7, 77, 300, 4_294_967_295]), raw: randomBytes(rng, 40))
         }
     }
 
@@ -249,6 +249,10 @@ final class CodecFuzzTests: XCTestCase {
         case (.image(let a, let extraA), .image(let b, let extraB)):
             if (extraA ?? []) != (extraB ?? []) { return "extra" }
             return a == b ? nil : "image changed"
+        case (.background(var a, let extraA), .background(let b, let extraB)):
+            if (extraA ?? []) != (extraB ?? []) { return "extra" }
+            a.color = try canonicalColor(a.color)
+            return a == b ? nil : "background changed"
         default:
             return "kind"
         }

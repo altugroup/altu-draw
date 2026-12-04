@@ -38,8 +38,20 @@ supabase/.branches/
 
 # Internal legal documents: kept out of the public repo (they move to a private company drive)
 docs/legal/internal/
+# Unpublished drafts of the legal texts (moved into docs/legal/public/ when published)
+docs/legal/drafts/
 # Design deliverables and captures
 design/
 
 # KaTeX for the iPad app, copied from web/node_modules by ios/katex-sync.mjs
 ios/CanvasEngine/Sources/CanvasLatex/Resources/katex/
+
+# Private keys (e.g. a Sign in with Apple AuthKey_*.p8): never in the repository.
+*.p8
+
+# The on-device math model and ONNX Runtime Web, fetched by web/math-model.mjs
+web/public/math/
+# ONNX Runtime Web for the iPad app, copied from web/node_modules by ios/math-sync.mjs
+ios/CanvasEngine/Sources/CanvasMath/Resources/ort/
+# The iPad's math engine for Autocomplete, bundled from the web app's code by ios/cas-sync.mjs
+ios/CanvasEngine/Sources/CanvasCas/Resources/cas/

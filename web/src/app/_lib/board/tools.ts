@@ -2,6 +2,7 @@
 
 import {
   INK_DEFAULT_COLOUR,
+  INK_HIGHLIGHTER,
   INK_OPACITY,
   INK_PALETTE,
   INK_QUICK_COLOURS,
@@ -16,7 +17,7 @@ import type { ShapeKind } from "./geometry";
 export type ToolMode = "draw" | "select" | "fill" | "text";
 
 /** The Draw tool's brush choice; the eraser is a brush you pick, not ink. */
-export type BrushChoice = "pen" | "neon" | "eraser";
+export type BrushChoice = "pen" | "highlighter" | "eraser";
 
 export type ShapeChoice = "freehand" | ShapeKind;
 
@@ -27,6 +28,12 @@ export const PALETTE = INK_PALETTE;
 export const SIZE = INK_SIZE;
 export const OPACITY = INK_OPACITY;
 export const DEFAULT_COLOUR = INK_DEFAULT_COLOUR;
+/** The highlighter slot's starting colour, size and opacity (spec §9.4). */
+export const HIGHLIGHTER_STYLE = {
+  color: INK_HIGHLIGHTER.colour,
+  opacity: INK_HIGHLIGHTER.opacity,
+  size: INK_HIGHLIGHTER.size,
+};
 
 export const clampSize = (size: number) => Math.min(SIZE.max, Math.max(SIZE.min, size));
 export const clampOpacity = (opacity: number) =>

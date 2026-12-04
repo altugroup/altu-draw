@@ -98,7 +98,7 @@ const order = await page.evaluate(() => {
   return out.join(" ");
 });
 const expectedOrder =
-  "All boards | Undo Redo | [Tools: Select, Pen, Neon, Stroke eraser, Fill, Text] Shape " +
+  "All boards | Undo Redo | [Tools: Select, Pen, Highlighter, Stroke eraser, Fill, Text] Shape " +
   "[Quick colours: Use #ffffff, Use #333B61, Use #e4572e, Use #2563eb, Use #2e7d32, Use #f5c542] " +
   "More colours Stickers Account More tools";
 check("toolbar controls in spec order", order === expectedOrder, order);
@@ -109,7 +109,7 @@ const icons = await page.evaluate(() => {
     return el ? `${[...el.classList].find((c) => c.startsWith("lucide-")) ?? "custom"}@${el.getAttribute("width")}/${el.getAttribute("stroke-width")}` : null;
   };
   return Object.fromEntries(
-    ["All boards", "Undo", "Redo", "Select", "Pen", "Neon", "Stroke eraser", "Fill", "Text", "More colours", "Stickers", "Account", "More tools"].map((n) => [n, icon(n)])
+    ["All boards", "Undo", "Redo", "Select", "Pen", "Highlighter", "Stroke eraser", "Fill", "Text", "More colours", "Stickers", "Account", "More tools"].map((n) => [n, icon(n)])
   );
 });
 const expectIcons = {
@@ -118,7 +118,7 @@ const expectIcons = {
   Redo: "lucide-redo@18/2.6",
   Select: "lucide-mouse-pointer-2@14/2.6",
   Pen: "lucide-pen@14/2.6",
-  Neon: "lucide-lightbulb@14/2.6",
+  Highlighter: "lucide-highlighter@14/2.6",
   "Stroke eraser": "lucide-eraser@14/2.6",
   Fill: "lucide-paint-bucket@14/2.6",
   Text: "lucide-type@14/2.6",
@@ -195,7 +195,7 @@ await page.keyboard.press("?");
 const caps = await page.evaluate(() =>
   [...document.querySelectorAll('[role="group"][aria-label="Tools"] button')].map((b) => b.querySelector("kbd")?.textContent).join("")
 );
-check("? shows a key cap after each tool", caps === "VPNXKT", caps);
+check("? shows a key cap after each tool", caps === "VPHXKT", caps);
 check("shape trigger shows its key instead of the chevron", await page.evaluate(() => {
   const t = document.querySelector('[aria-label="Shape"]');
   return t.querySelector("kbd")?.textContent === "F" && !t.querySelector(".lucide-chevron-down");
@@ -248,8 +248,8 @@ check("⋯ opens a dialog named after the trigger", (await dialog.count()) === 1
 const tiles = await page.evaluate(() =>
   [...document.querySelectorAll('[role="dialog"] button')].map((b) => `${b.innerText.replace(/\s+/g, " ").trim()}:${[...b.querySelector("svg").classList].filter((c) => c.startsWith("lucide-")).join("+")}`)
 );
-const tileIcons = ["locate-fixed", "grid-3x3", "sigma", "pencil-line", "keyboard", "trash-2"];
-check("tiles in order with their icons", tiles.map((t) => t.split(":")[0]).join(" | ") === "Back to start O | Grid | LaTeX | Pencil only | Shortcuts | Clear board" && tiles.every((t, i) => t.split(":")[1].split("+").includes("lucide-" + tileIcons[i])), tiles.join(" | "));
+const tileIcons = ["locate-fixed", "grid-3x3", "wallpaper", "sigma", "pencil-line", "keyboard", "trash-2"];
+check("tiles in order with their icons", tiles.map((t) => t.split(":")[0]).join(" | ") === "Back to start O | Grid | Background | LaTeX | Pencil only | Shortcuts | Clear board" && tiles.every((t, i) => t.split(":")[1].split("+").includes("lucide-" + tileIcons[i])), tiles.join(" | "));
 check("Size row shows the ⌥ scroll hint", (await dialog.textContent()).includes("⌥ scroll"));
 const sliders = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] input[type="range"]')].map((i) => i.getAttribute("aria-label")).join(", "));
 check("sliders Size, Opacity, Zoom named Brush size / Brush opacity / Board zoom", sliders === "Brush size, Brush opacity, Board zoom", sliders);
@@ -329,7 +329,7 @@ check("the next Escape stops editing", (await page.locator("textarea").count()) 
 
 // ── More colours palette ──
 await page.getByRole("button", { name: "More colours" }).click();
-const pal = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] button')].map((b) => b.getAttribute("aria-label").slice(4)).join(" "));
+const pal = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] [role="group"][aria-label="Colours"] button')].map((b) => b.getAttribute("aria-label").slice(4)).join(" "));
 check("palette: 15 colours in order", pal === "#ffffff #333B61 #FFDE59 #F7B5A6 #00a6a6 #66bfbf #e4572e #ff8a4c #f5c542 #2e7d32 #7ac943 #7b2cbf #d946ef #2563eb #64748b", pal);
 await page.getByRole("button", { name: "Use #7b2cbf" }).click();
 check("picking a colour keeps the popover open", (await page.getByRole("dialog", { name: "More colours" }).count()) === 1 && (await pressed("Use #7b2cbf")) === "true");
@@ -499,7 +499,7 @@ await sleep(300);
 const tool = async () =>
   page.evaluate(() => [...document.querySelectorAll('[role="group"][aria-label="Tools"] button')].filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.getAttribute("aria-label")).join(","));
 await page.mouse.move(600, 400);
-const keys = [["v", "Select"], ["k", "Fill"], ["d", "Pen"], ["x", "Stroke eraser"], ["N", "Neon"], ["p", "Pen"]];
+const keys = [["v", "Select"], ["k", "Fill"], ["d", "Pen"], ["x", "Stroke eraser"], ["H", "Highlighter"], ["p", "Pen"]];
 for (const [key, expected] of keys) {
   await page.keyboard.press(key);
   check(`key ${key} → ${expected}`, (await tool()) === expected, await tool());

@@ -162,6 +162,19 @@ export class CanvasInput {
 
     const tool = engine.state.tool;
     let action: PointerAction | null = null;
+    const hooked = engine.pressHook?.(event, toBoard(engine.camera, localPoint(canvas, event)));
+    if (hooked?.type === "consumed") {
+      this.claimPress(event, canvas);
+      return;
+    }
+    if (hooked?.type === "action") {
+      event.preventDefault();
+      capturePointer(canvas, event);
+      this.open = hooked.action;
+      this.claimed.add(event.pointerId);
+      if (kind !== "touch") this.gestures.retireFingers();
+      return;
+    }
     if (tool === "draw") {
       action =
         engine.state.brush === "eraser"

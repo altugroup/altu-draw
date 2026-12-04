@@ -2,7 +2,7 @@
 
 import XCTest
 
-/// Draws a board the way a person would — pen, neon, a held shape, the
+/// Draws a board the way a person would — pen, highlighter, a held shape, the
 /// eraser, undo — closes the app, opens it again, and saves a screenshot of
 /// each step. Skipped unless a folder is named:
 ///
@@ -94,7 +94,7 @@ final class CaptureTests: BoardTestCase {
             scribble(x: 180, y: 300, count: 9, size: 34), scribble(x: 180, y: 380, count: 6, size: 34),
             scribble(x: 480, y: 380, count: 4, size: 34),
         ].joined(separator: ";wait 60;")
-        let neon = scribble(x: 180, y: 520, count: 7, size: 44)
+        let highlighter = scribble(x: 180, y: 520, count: 7, size: 44)
         let shapes = [
             roughEllipse(cx: 900, cy: 330, rx: 130, ry: 90), line((760, 520), (1060, 500), hold: true),
         ].joined(separator: ";wait 200;")
@@ -102,7 +102,7 @@ final class CaptureTests: BoardTestCase {
 
         app = XCUIApplication()
         app.launchArguments = ["-uiTestBridge", "quiet", "-uiTestReset", "YES", "-sampleBoard", "local"]
-        for (index, script) in [pen, neon, shapes, erase].enumerated() { app.launchEnvironment["UITEST_SCRIPT_step\(index + 1)"] = script }
+        for (index, script) in [pen, highlighter, shapes, erase].enumerated() { app.launchEnvironment["UITEST_SCRIPT_step\(index + 1)"] = script }
         app.launch()
         XCTAssertTrue(canvas.waitForExistence(timeout: 20))
         waitFor("the first paint") { self.int("paints") >= 1 }
@@ -112,13 +112,13 @@ final class CaptureTests: BoardTestCase {
         waitFor("the handwriting") { self.int("strokes") == 3 }
         try shoot("02-pen")
 
-        element("tool-neon").tap()
-        waitFor("neon") { self.field("brush") == "neon" }
+        element("tool-highlighter").tap()
+        waitFor("the highlighter") { self.field("brush") == "highlighter" }
         let swatches = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'swatch-'"))
         if swatches.count > 2 { swatches.element(boundBy: 2).tap() }
         next()
-        waitFor("the neon stroke") { self.int("strokes") == 4 }
-        try shoot("03-neon")
+        waitFor("the highlighter stroke") { self.int("strokes") == 4 }
+        try shoot("03-highlighter")
 
         element("tool-pen").tap()
         waitFor("the pen") { self.field("brush") == "pen" }

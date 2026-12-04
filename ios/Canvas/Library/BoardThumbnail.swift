@@ -38,7 +38,7 @@ final class LibraryPictures: ObservableObject {
     func picture(_ id: String, _ board: Board, _ version: Int, width: Double, height: Double) -> CGImage? {
         let key = "\(version)/\(tick)/\(Int(width))x\(Int(height))"
         if let known = rendered[id], known.key == key { return known.image }
-        guard let image = renderThumbnail(board.content, images, width: width, height: height) else {
+        guard let image = renderThumbnail(board, images, width: width, height: height, paper: true) else {
             rendered[id] = nil
             return nil
         }
@@ -49,16 +49,24 @@ final class LibraryPictures: ObservableObject {
 
 /// A small static picture of some board content, fitted to the size with a
 /// margin (the web's `paintThumbnail`): pictures behind, fills, strokes,
-/// pictures in front, then the text boxes as their text, without LaTeX.
-func renderThumbnail(_ content: BoardContent, _ images: ImageStore, width: Double, height: Double) -> CGImage? {
-    guard width > 0, height > 0, let bounds = contentBounds(content) else { return nil }
+/// pictures in front, then the text boxes as their text, without LaTeX. A
+/// board (`paper`) is shown on its background, colour and pattern, at the
+/// thumbnail's zoom (spec §13); an empty board shows its paper at zoom 1.
+func renderThumbnail(_ source: Board, _ images: ImageStore, width: Double, height: Double, paper: Bool = false) -> CGImage? {
+    guard width > 0, height > 0 else { return nil }
+    let content = source.content
+    let bounds = contentBounds(content)
+    if bounds == nil && !paper { return nil }
     let dpr = Double(UIScreen.main.scale)
     let viewport = Viewport(dpr: dpr, height: height, width: width)
-    let camera = fitRect(bounds, width, height, THUMBNAIL_MARGIN, THUMBNAIL_MAX_ZOOM)
-    let board = Board(images: content.images, strokes: content.strokes, texts: content.texts)
-    guard let surface = BoardRenderer(images: images).renderFlat(BoardScene(board: board, camera: camera, grid: false, viewport: viewport))
+    let camera = bounds.map { fitRect($0, width, height, THUMBNAIL_MARGIN, THUMBNAIL_MAX_ZOOM) } ?? Camera(x: 0, y: 0, zoom: 1)
+    let board = Board(images: content.images, strokes: content.strokes, texts: content.texts, background: paper ? source.background : nil)
+    guard let surface = BoardRenderer(images: images).renderFlat(BoardScene(board: board, camera: camera, grid: paper, viewport: viewport))
     else { return nil }
-    TextBoxPainter().draw(content.texts, camera: camera, dpr: dpr, in: surface.context, height: surface.height) { layoutTextBox($0) }
+    let light = paper && isLightColor(backgroundOf(board).color)
+    TextBoxPainter().draw(content.texts, camera: camera, dpr: dpr, in: surface.context, height: surface.height) {
+        layoutTextBox(text: $0.text, width: $0.width, fontSize: $0.fontSize, color: shownInk($0.color, light))
+    }
     return surface.makeImage()
 }
 

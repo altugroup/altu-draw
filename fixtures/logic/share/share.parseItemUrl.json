@@ -1,0 +1,14 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"a board link with a key","fn":"share.parseItemUrl","input":{"href":"https://altudraw.com/c/0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b#k=AbCdEfGhIjKlMnOp_r-tUv"},"expected":{"id":"0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b","key":"AbCdEfGhIjKlMnOp_r-tUv","kind":"canvas"}},
+    {"name":"a board link without a key","fn":"share.parseItemUrl","input":{"href":"https://altudraw.com/c/0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b"},"expected":{"id":"0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b","key":null,"kind":"canvas"}},
+    {"name":"an upper-case id","fn":"share.parseItemUrl","input":{"href":"https://altudraw.com/c/0E6A3C1D-4B2F-4C8E-9A1B-2C3D4E5F6A7B#k=AbCdEfGhIjKlMnOp_r-tUv"},"expected":{"id":"0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b","key":"AbCdEfGhIjKlMnOp_r-tUv","kind":"canvas"}},
+    {"name":"a key of the wrong length","fn":"share.parseItemUrl","input":{"href":"https://altudraw.com/c/0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b#k=short"},"expected":{"id":"0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b","key":null,"kind":"canvas"}},
+    {"name":"a folder link with a key","fn":"share.parseItemUrl","input":{"href":"https://altudraw.com/app?folder=0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b#k=AbCdEfGhIjKlMnOp_r-tUv"},"expected":{"id":"0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b","key":"AbCdEfGhIjKlMnOp_r-tUv","kind":"folder"}},
+    {"name":"a folder link without a key","fn":"share.parseItemUrl","input":{"href":"https://altudraw.com/app?folder=0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b"},"expected":{"id":"0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b","key":null,"kind":"folder"}},
+    {"name":"the library","fn":"share.parseItemUrl","input":{"href":"https://altudraw.com/app"},"expected":null},
+    {"name":"not a uuid","fn":"share.parseItemUrl","input":{"href":"https://altudraw.com/c/not-a-board#k=AbCdEfGhIjKlMnOp_r-tUv"},"expected":null}
+  ]
+}

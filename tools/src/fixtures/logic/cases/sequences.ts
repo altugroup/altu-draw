@@ -51,6 +51,61 @@ function capCase(): Case {
   return { name: "205 pushes: the oldest steps fall off", input: { initial: tb(), items, ops } };
 }
 
+// Item-scoped undo on the bare History (spec/collaboration.md §5): undo and
+// redo on a live board, foreign ids, and folding won records.
+const pool2: Record<string, unknown> = {
+  ...pool,
+  "b'": stroke("b", line(5, 15, 60, 15)),
+  t3: textBox("t", 0, 0, 120, 40, "one two three"),
+  tB: textBox("t", 0, 0, 120, 40, "one, two"),
+};
+const live = (strokes: string[] = [], texts: string[] = [], images: string[] = []) => ({ live: tb(strokes, texts, images) });
+const fold = (put: [string, string][] = [], tombstones: string[] = [], extra: Record<string, unknown> = {}) => ({
+  op: "fold",
+  put: put.map(([list, token]) => ({ list, token })),
+  tombstones,
+  ...extra,
+});
+
+function itemScopedCapCase(): Case {
+  // 205 pushes, then a fold that empties the newest step and one in the middle.
+  const items: Record<string, unknown> = {};
+  const ops: unknown[] = [];
+  const tokens: string[] = [];
+  for (let index = 0; index < 205; index += 1) {
+    const token = `s${index}`;
+    items[token] = stroke(token, line(index, 0, index + 1, 1));
+    tokens.push(token);
+    ops.push({ board: tb([...tokens]), op: "push" });
+  }
+  ops.push(fold([], ["s100", "s204"]), undo, undo, redo);
+  return { name: "item-scoped: the 200-step cap, then a fold empties two steps", input: { initial: tb(), items, ops } };
+}
+
+function itemScopedHistoryCases(): Case[] {
+  return [
+    { name: "item-scoped: a remote edit empties the step that created the item (example 1)", input: { initial: tb(), items: pool2, ops: [push(["a"]), fold([["strokes", "a'"]]), undo, redo] } },
+    { name: "item-scoped: a remote delete removes its step and k moves down (example 2)", input: { initial: tb(), items: pool2, ops: [push(["a"]), push(["a", "b"]), fold([], ["a"]), undo, undo, redo] } },
+    { name: "item-scoped: a fold on the redo side removes the step there", input: { initial: tb(), items: pool2, ops: [push(["a"]), push(["a", "b"]), undo, undo, fold([], ["b"]), redo, redo] } },
+    { name: "item-scoped: a fold empties steps on both sides of k", input: { initial: tb(), items: pool2, ops: [push(["a"]), push(["a", "b"]), push(["a", "b", "c"]), undo, fold([], ["a", "c"]), undo, redo, redo] } },
+    { name: "item-scoped: a fold keeps the other items of a step", input: { initial: tb(), items: pool2, ops: [push(["a", "b"]), fold([["strokes", "a'"]]), undo, redo] } },
+    { name: "item-scoped: a remote creation never enters a step", input: { initial: tb(), items: pool2, ops: [push(["a"]), fold([["strokes", "r"]]), undo, redo] } },
+    { name: "item-scoped: a step recorded after a remote edit undoes to the remote version (example 5)", input: { initial: tb(), items: pool2, ops: [push([], ["t"]), fold([["texts", "t'"]]), push([], ["t3"]), undo, undo] } },
+    { name: "item-scoped: undo skips a foreign item (example 8)", input: { initial: tb(), items: pool2, ops: [push(["a"]), { foreign: ["a"], op: "undo", ...live(["a'"]) }, { foreign: ["a"], op: "redo", ...live(["a'"]) }] } },
+    { name: "item-scoped: a step with every item foreign changes nothing, k still moves", input: { initial: tb(), items: pool2, ops: [push(["a", "b"]), { foreign: ["a", "b"], op: "undo" }, { foreign: ["a", "b"], op: "redo", ...live(["a", "b"]) }] } },
+    { name: "item-scoped: one foreign item of two", input: { initial: tb(["a", "b"]), items: pool2, ops: [push(["a'", "b'"]), { foreign: ["b"], op: "undo", ...live(["a'", "b'"]) }, { foreign: ["b"], op: "redo", ...live(["a", "b'"]) }] } },
+    { name: "item-scoped: undo keeps an item the live board has and no step does", input: { initial: tb(), items: pool2, ops: [push(["a"]), { op: "undo", ...live(["a", "r"]) }, { op: "redo", ...live(["r"]) }] } },
+    { name: "item-scoped: undo puts a deleted item back at its place", input: { initial: tb(["a", "b", "c"]), items: pool2, ops: [push(["a", "c"]), { op: "undo", ...live(["a", "r", "c"]) }, { op: "redo", ...live(["a", "r", "b", "c"]) }, undo] } },
+    { name: "item-scoped: undo brings back several deleted items in order", input: { initial: tb(["a", "b", "c", "r"]), items: pool2, ops: [push(["b"]), { op: "undo", ...live(["b"]) }, { op: "redo", ...live(["a", "b", "c", "r"]) }, { op: "undo", ...live([]) }] } },
+    { name: "item-scoped: a fold that removes the current step bumps the version", input: { initial: tb(), items: pool2, ops: [push([], ["t"]), amend([], ["t'"]), fold([["texts", "tB"]]), amend([], ["t3"]), undo] } },
+    { name: "item-scoped: a fold that removes an earlier step keeps the version", input: { initial: tb(), items: pool2, ops: [push(["a"]), push(["a"], ["t"]), amend(["a"], ["t'"]), fold([], ["a"]), amend([], ["t3"]), undo, undo] } },
+    { name: "item-scoped: a fold against a live board that differs from the step", input: { initial: tb(), items: pool2, ops: [push(["a"]), fold([["strokes", "b"]], [], live(["a", "c"])), undo] } },
+    { name: "item-scoped: a fold that touches nothing in history", input: { initial: tb(["a"]), items: pool2, ops: [push(["a", "b"]), fold(), fold([], ["nothing"]), undo] } },
+    { name: "item-scoped: images and texts are folded too", input: { initial: tb([], ["t"], ["i"]), items: pool2, ops: [push([], ["t'"], ["i"]), push([], ["t'"], ["i'"]), fold([["images", "i"]]), undo, redo] } },
+    itemScopedCapCase(),
+  ];
+}
+
 const history: Group = {
   fn: "history.History",
   cases: [
@@ -75,13 +130,14 @@ const history: Group = {
     { name: "rebase with no change", input: { initial: tb(["a"]), items: pool, ops: [push(["a", "b"]), { op: "rebase" }, undo] } },
     { name: "images and texts take part", input: { initial: tb([], ["t"], ["i"]), items: pool, ops: [push([], ["t"], ["i'"]), push([], ["t'"], ["i'"]), undo, undo, redo] } },
     capCase(),
+    ...itemScopedHistoryCases(),
   ],
 };
 
 // ── StrokeCapture ──────────────────────────────────────────────────────
 
 const pen = { brush: "pen", color: "#ffffff", opacity: 1, width: 2 };
-const neon = { brush: "neon", color: "#e4572e", opacity: 0.6, width: 12 };
+const marker = { brush: "highlighter", color: "#f5c542", opacity: 0.5, width: 16 };
 const samples = (...points: [number, number][]) => ({ op: "addSamples", samples: points.map(([x, y]) => pt(x, y)), zoom: 1 });
 
 function captureCases(): Case[] {
@@ -114,7 +170,7 @@ function captureCases(): Case[] {
       name: "freehand: the spacing is in screen px (zoom 0.25)",
       input: { id: "s", ops: [{ op: "addSamples", samples: [pt(2, 0), pt(3, 0), pt(6, 0), pt(8, 0)], zoom: 0.25 }, { op: "finish", up: pt(9, 0), zoom: 0.25 }], shape: "freehand", start: pt(0, 0), style: pen },
     },
-    { name: "freehand, neon style, coalesced batches", input: { id: "glow", ops: [...chunks(lineDrawn, 4, 1), { op: "finish", up: pt(302, 121), zoom: 1 }], shape: "freehand", start: lineDrawn[0], style: neon } },
+    { name: "freehand, highlighter style, coalesced batches", input: { id: "mark", ops: [...chunks(lineDrawn, 4, 1), { op: "finish", up: pt(302, 121), zoom: 1 }], shape: "freehand", start: lineDrawn[0], style: marker } },
     ...shapes.map((shape) => ({
       name: `${shape} tool: drag`,
       input: { id: "s", ops: [samples([20, 10]), samples([30, 20], [80, 50]), { op: "finish", up: pt(90, 60), zoom: 1 }], shape, start: pt(10, 10), style: pen },
@@ -140,7 +196,7 @@ function captureCases(): Case[] {
     },
     {
       name: "hold on a drawn triangle: frozen",
-      input: { id: "s", ops: [...chunks(triDrawn.slice(1), 7, 1), { op: "hold", pointer: triDrawn[triDrawn.length - 1], zoom: 1 }, samples([50, 50]), { op: "finish", up: null, zoom: 1 }], shape: "freehand", start: triDrawn[0], style: neon },
+      input: { id: "s", ops: [...chunks(triDrawn.slice(1), 7, 1), { op: "hold", pointer: triDrawn[triDrawn.length - 1], zoom: 1 }, samples([50, 50]), { op: "finish", up: null, zoom: 1 }], shape: "freehand", start: triDrawn[0], style: marker },
     },
     {
       name: "hold on a scribble: nothing snaps, drawing goes on",
@@ -153,6 +209,59 @@ function captureCases(): Case[] {
     {
       name: "hold twice: the second does nothing",
       input: { id: "s", ops: [...chunks(lineDrawn.slice(1), 10, 1), { op: "hold", pointer: pt(300, 120), zoom: 1 }, { op: "hold", pointer: pt(10, 300), zoom: 1 }, { op: "finish", up: null, zoom: 1 }], shape: "freehand", start: lineDrawn[0], style: pen },
+    },
+    // Hold at stroke start (spec §7).
+    {
+      name: "start hold, then drag: a line from the first point that follows the pen",
+      input: { id: "s", ops: [samples([11, 10.5]), { op: "hold", pointer: pt(11, 10.5), zoom: 1 }, samples([60, 40]), samples([90, 55], [120, 80]), { op: "finish", up: pt(121, 81), zoom: 1 }], shape: "freehand", start: pt(10, 10), style: pen },
+    },
+    {
+      name: "start hold, lift without moving: the dot",
+      input: { id: "s", ops: [{ op: "hold", pointer: pt(10, 10), zoom: 1 }, { op: "finish", up: pt(10.4, 10), zoom: 1 }], shape: "freehand", start: pt(10, 10), style: pen },
+    },
+    {
+      name: "start hold with jitter, lift 4 px away: the freehand points at the hold",
+      input: { id: "s", ops: [samples([12, 11], [13, 9]), { op: "hold", pointer: pt(13, 9), zoom: 1 }, samples([14, 10]), { op: "finish", up: pt(14, 10), zoom: 1 }], shape: "freehand", start: pt(10, 10), style: pen },
+    },
+    {
+      name: "start hold, lift exactly 6 px away: a line",
+      input: { id: "s", ops: [{ op: "hold", pointer: pt(10, 10), zoom: 1 }, { op: "finish", up: pt(16, 10), zoom: 1 }], shape: "freehand", start: pt(10, 10), style: pen },
+    },
+    {
+      name: "start hold, drag away and back, lift near the start: the freehand points",
+      input: { id: "s", ops: [{ op: "hold", pointer: pt(10, 10), zoom: 1 }, samples([80, 10]), samples([12, 12]), { op: "finish", up: pt(12, 12), zoom: 1 }], shape: "freehand", start: pt(10, 10), style: pen },
+    },
+    {
+      name: "start hold, then cancel: the line to the last position",
+      input: { id: "s", ops: [{ op: "hold", pointer: pt(10, 10), zoom: 1 }, samples([70, 90]), { op: "finish", up: null, zoom: 1 }], shape: "freehand", start: pt(10, 10), style: pen },
+    },
+    {
+      name: "start hold, then cancel before moving: the dot",
+      input: { id: "s", ops: [{ op: "hold", pointer: pt(10, 10), zoom: 1 }, { op: "finish", up: null, zoom: 1 }], shape: "freehand", start: pt(10, 10), style: pen },
+    },
+    {
+      name: "start hold zoomed in (zoom 4): 1.4 units is 5.6 px, still a start hold",
+      input: { id: "s", ops: [{ op: "addSamples", samples: [pt(1, 0), pt(1.4, 0)], zoom: 4 }, { op: "hold", pointer: pt(1.4, 0), zoom: 4 }, { op: "addSamples", samples: [pt(10, 0)], zoom: 4 }, { op: "finish", up: pt(10, 2), zoom: 4 }], shape: "freehand", start: pt(0, 0), style: pen },
+    },
+    {
+      name: "zoomed in (zoom 4): 2 units is 8 px, so recognition runs instead (nothing snaps)",
+      input: { id: "s", ops: [{ op: "addSamples", samples: [pt(2, 0)], zoom: 4 }, { op: "hold", pointer: pt(2, 0), zoom: 4 }, { op: "finish", up: pt(2, 0), zoom: 4 }], shape: "freehand", start: pt(0, 0), style: pen },
+    },
+    {
+      name: "zoomed in (zoom 4): a line held short of 6 px at lift stores the freehand points",
+      input: { id: "s", ops: [{ op: "hold", pointer: pt(0, 0), zoom: 4 }, { op: "addSamples", samples: [pt(1.25, 0)], zoom: 4 }, { op: "finish", up: pt(1.25, 0), zoom: 4 }], shape: "freehand", start: pt(0, 0), style: pen },
+    },
+    {
+      name: "start hold with the highlighter: a highlighter line",
+      input: { id: "s", ops: [{ op: "hold", pointer: pt(10, 10), zoom: 1 }, samples([200, 30]), { op: "finish", up: pt(210, 30), zoom: 1 }], shape: "freehand", start: pt(10, 10), style: marker },
+    },
+    {
+      name: "start hold: a second hold does nothing",
+      input: { id: "s", ops: [{ op: "hold", pointer: pt(10, 10), zoom: 1 }, samples([100, 10]), { op: "hold", pointer: pt(100, 10), zoom: 1 }, samples([100, 100]), { op: "finish", up: pt(100, 100), zoom: 1 }], shape: "freehand", start: pt(10, 10), style: pen },
+    },
+    {
+      name: "moved away and came back, then held: recognition, not a start hold",
+      input: { id: "s", ops: [samples([60, 10]), samples([11, 10]), { op: "hold", pointer: pt(11, 10), zoom: 1 }, { op: "finish", up: pt(11, 10), zoom: 1 }], shape: "freehand", start: pt(10, 10), style: pen },
     },
     {
       name: "hold with a shape tool does nothing",
@@ -215,6 +324,35 @@ const stickerDigits: Group = {
   ],
 };
 
+// ── Sticker drag ───────────────────────────────────────────────────────
+
+const dragMove = (at: number, x: number, y: number) => ({ at, op: "move", position: pt(x, y) });
+const dragWait = (at: number) => ({ at, op: "wait" });
+const dragRelease = (at: number, x: number, y: number, overBoard: boolean) => ({ at, op: "release", overBoard, position: pt(x, y) });
+const dragStart = (kind: string, scrollable: boolean) => ({ at: 1000, kind, scrollable, start: pt(100, 100) });
+
+const stickerDrag: Group = {
+  fn: "stickerDrag.StickerDrag",
+  cases: [
+    { name: "mouse: press and release in place is a tap", input: { ...dragStart("mouse", false), ops: [dragRelease(1080, 100, 100, false)] } },
+    { name: "mouse: a small wobble is still a tap", input: { ...dragStart("mouse", true), ops: [dragMove(1020, 103, 104), dragRelease(1060, 104, 104, true)] } },
+    { name: "mouse: exactly the threshold is not a drag", input: { ...dragStart("mouse", false), ops: [dragMove(1020, 106, 100), dragRelease(1040, 106, 100, true)] } },
+    { name: "mouse: past the threshold drags; dropped on the board places", input: { ...dragStart("mouse", true), ops: [dragMove(1020, 107, 100), dragMove(1100, 400, 500), dragRelease(1200, 420, 520, true)] } },
+    { name: "mouse: dropped off the board cancels", input: { ...dragStart("mouse", false), ops: [dragMove(1020, 150, 150), dragRelease(1200, 120, 110, false)] } },
+    { name: "touch, grid does not scroll: drags at once", input: { ...dragStart("touch", false), ops: [dragMove(1010, 100, 140), dragRelease(1100, 300, 600, true)] } },
+    { name: "pen, grid does not scroll: drags at once", input: { ...dragStart("pen", false), ops: [dragMove(1010, 90, 140), dragRelease(1100, 300, 600, true)] } },
+    { name: "touch, grid scrolls: a quick swipe scrolls", input: { ...dragStart("touch", true), ops: [dragMove(1050, 100, 60), dragMove(1100, 100, 20), dragRelease(1150, 100, 10, true)] } },
+    { name: "touch, grid scrolls: a hold, then the drag", input: { ...dragStart("touch", true), ops: [dragWait(1299), dragWait(1300), dragMove(1350, 100, 200), dragRelease(1500, 500, 500, true)] } },
+    { name: "pen, grid scrolls: moving after the hold time without a timer drags", input: { ...dragStart("pen", true), ops: [dragMove(1400, 130, 160), dragRelease(1500, 300, 600, true)] } },
+    { name: "touch, grid scrolls: held and released in place is a tap", input: { ...dragStart("touch", true), ops: [dragWait(1400), dragRelease(1500, 101, 101, true)] } },
+    { name: "a wait never holds a mouse", input: { ...dragStart("mouse", true), ops: [dragWait(5000), dragRelease(5010, 100, 100, true)] } },
+    { name: "a jump on release alone still drags", input: { ...dragStart("mouse", false), ops: [dragRelease(1100, 300, 300, true)] } },
+    { name: "cancel while dragging", input: { ...dragStart("mouse", false), ops: [dragMove(1020, 200, 200), { op: "cancel" }, dragMove(1040, 300, 300)] } },
+    { name: "cancel before a drag", input: { ...dragStart("touch", false), ops: [{ op: "cancel" }] } },
+    { name: "after release nothing changes", input: { ...dragStart("mouse", false), ops: [dragMove(1020, 200, 200), dragRelease(1040, 200, 200, true), dragMove(1060, 300, 300), dragRelease(1080, 300, 300, true)] } },
+  ],
+};
+
 // ── Gestures ───────────────────────────────────────────────────────────
 
 const cam = (x = 0, y = 0, zoom = 1) => ({ x, y, zoom });
@@ -230,6 +368,11 @@ const gestures: Group = {
     { name: "mouse with a modifier pans", input: { camera: cam(10, 20, 2), ops: [down(1, "mouse", 100, 100, true), move(1, 130, 90), move(1, 131.5, 60), up(1), move(1, 500, 500)] } },
     { name: "pen with a modifier pans; endPan stops it", input: { camera: cam(), ops: [down(1, "pen", 100, 100, true), move(1, 110, 110), { id: 1, op: "endPan" }, move(1, 200, 200), up(1)] } },
     { name: "finger with a modifier pans", input: { camera: cam(), ops: [down(1, "touch", 100, 100, true), move(1, 80, 130), up(1)] } },
+    {
+      name: "a finger's pan eases in over its first 10 px (§2.2.1)",
+      input: { camera: cam(5, 5, 2), ops: [down(1, "touch", 100, 100), move(1, 101, 100), move(1, 103, 100), move(1, 106, 104), move(1, 108, 106), move(1, 140, 100), move(1, 102, 100), up(1)] },
+    },
+    { name: "a mouse pan does not ease in", input: { camera: cam(), ops: [down(1, "mouse", 100, 100, true), move(1, 101, 100), move(1, 103, 102), up(1)] } },
     {
       name: "two fingers: pinch out around the midpoint",
       input: { camera: cam(), ops: [down(1, "touch", 400, 300), down(2, "touch", 600, 300), move(1, 350, 300), move(2, 650, 300), move(1, 300, 300), move(2, 700, 300), up(1), move(2, 800, 300), up(2)] },
@@ -565,6 +708,124 @@ const boardReplica: Group = {
   ],
 };
 
+// ── Item-scoped undo with a replica (spec/collaboration.md §5.5) ───────
+
+const A = "aaaaaaaaaaaaaaaa";
+const B = "bbbbbbbbbbbbbbbb";
+const scoped = {
+  i1: image("i1", 0, 0, 100, 80),
+  i1Q: image("i1", 200, 0, 100, 80),
+  s1P: stroke("s1", line(0, 0, 10, 10)),
+  s1Pgreen: stroke("s1", line(0, 0, 10, 10), { color: "#4caf50" }),
+  s1Q: stroke("s1", line(50, 50, 60, 60)),
+  s1R: stroke("s1", line(100, 0, 110, 10)),
+  s1red: stroke("s1", line(0, 0, 10, 10), { color: "#e4572e" }),
+  s2P: stroke("s2", line(0, 20, 10, 30)),
+  s2Q: stroke("s2", line(50, 70, 60, 80)),
+  s2Qred: stroke("s2", line(50, 70, 60, 80), { color: "#e4572e" }),
+  s3P: stroke("s3", line(0, 40, 10, 50)),
+  s3Q: stroke("s3", line(50, 90, 60, 100)),
+  t1: textBox("t", 0, 0, 120, 40, "one"),
+  t2: textBox("t", 0, 0, 120, 40, "one two"),
+  t3: textBox("t", 0, 0, 120, 40, "one two three"),
+  tB: textBox("t", 0, 0, 120, 40, "one, two"),
+};
+type ScopedToken = keyof typeof scoped;
+const kindOf = (item: object) => ("geometry" in item ? "stroke" : "text" in item ? "text" : "image");
+/** A live record of `token` stamped (c, p), created at (oc, op). */
+const rec = (c: number, p: string, token: ScopedToken, oc = c, op = p) => {
+  const item = scoped[token];
+  return { c, d: item, id: item.id, k: kindOf(item), oc, op, p };
+};
+const tomb = (c: number, p: string, id: string) => ({ c, id, p, x: 1 });
+const write = (strokes: ScopedToken[] = [], texts: ScopedToken[] = [], images: ScopedToken[] = []) => ({ board: tb(strokes, texts, images), op: "write" });
+const typing = (texts: ScopedToken[], strokes: ScopedToken[] = []) => ({ board: tb(strokes, texts), op: "amend" });
+const remote = (...records: unknown[]) => ({ op: "remote", records });
+const foreign = (...records: unknown[]) => ({ op: "foreign", records });
+const drawnByB = (...entries: [ScopedToken, number][]) => ({ records: entries.map(([token, c]) => rec(c, B, token)), tombstones: [] });
+const scopedCase = (name: string, today: string, input: Record<string, unknown>): Case => ({
+  name,
+  input: { device: A, items: scoped, ...input, ...(today ? { today } : {}) },
+});
+
+const itemScoped: Group = {
+  fn: "history.itemScoped",
+  cases: [
+    // The eight worked examples of §5.5, as written there.
+    scopedCase("1. someone edits what I drew", "undo goes to step 0 and deletes s1, taking B's move with it", {
+      ops: [write(["s1P"]), remote(rec(2, B, "s1Q", 1, A)), undo, redo],
+    }),
+    scopedCase("2. someone deletes what I drew", "s1 is removed from every step but its step stays: after the first undo k = 1 and canUndo is still true (an empty step)", {
+      ops: [write(["s1P"]), write(["s1P", "s2P"]), remote(tomb(3, B, "s1")), undo, redo],
+    }),
+    scopedCase("3. a step with two items, one of them taken over", "the same boards (the snapshot fold replaces s2 in every step)", {
+      ops: [write(["s1Q", "s2Q"]), remote(rec(5, B, "s2Qred", 2, B)), undo, redo],
+      saved: drawnByB(["s1P", 1], ["s2P", 2]),
+    }),
+    scopedCase("4. a concurrent edit that lost", "the same: nothing is folded", {
+      clock: 4,
+      ops: [write(["s1Q"]), remote(rec(3, B, "s1Pgreen", 1, B)), undo],
+      saved: drawnByB(["s1P", 1]),
+    }),
+    scopedCase("5. a remote edit between two of my steps", "the steps are [no t, \"one two\", \"one two three\"]; a second undo deletes t, B's words included", {
+      ops: [write([], ["t1"]), remote(rec(2, B, "t2", 1, A)), write([], ["t3"]), undo, undo],
+    }),
+    scopedCase("6. the redo side", "the redo step stays: canRedo is true and redo changes nothing", {
+      clock: 4,
+      ops: [write(["s1Q"]), undo, remote(rec(7, B, "s1R", 1, B)), redo],
+      saved: drawnByB(["s1P", 1]),
+    }),
+    scopedCase("7. never bring back what another device deleted", "the erase step stays: canUndo is true and undo changes nothing", {
+      clock: 4,
+      ops: [write([]), remote(tomb(6, B, "s1")), undo],
+      saved: drawnByB(["s1P", 1]),
+    }),
+    scopedCase("8. foreign check without a fold", "undo goes to step 0 and deletes B's s1", {
+      ops: [write(["s1P"]), foreign(rec(4, B, "s1red", 1, A)), undo, redo],
+    }),
+
+    // Edge cases.
+    scopedCase("redo after a foreign edit: the step keeps its other item", "", {
+      ops: [write(["s1P", "s2P"]), undo, remote(rec(5, B, "s1Q", 1, A)), redo, undo],
+    }),
+    scopedCase("a step made fully foreign in the middle: k moves down", "", {
+      ops: [write(["s1P"]), write(["s1P", "s2P"]), write(["s1P", "s2P", "s3P"]), remote(rec(4, B, "s2Q", 2, A)), undo, undo, redo, redo],
+    }),
+    scopedCase("delete against a remote edit that lost: undo brings my version back", "", {
+      clock: 4,
+      ops: [write([]), remote(rec(3, B, "s1Q", 1, B)), undo, redo],
+      saved: drawnByB(["s1P", 1]),
+    }),
+    scopedCase("delete against a later remote edit: the item comes back and the step goes", "", {
+      clock: 4,
+      ops: [write([]), remote(rec(6, B, "s1Q", 1, B)), undo],
+      saved: drawnByB(["s1P", 1]),
+    }),
+    scopedCase("remote delete of an item I moved: undo leaves it deleted", "", {
+      clock: 4,
+      ops: [write(["s1Q", "s2Q"]), remote(tomb(7, B, "s1")), undo, redo],
+      saved: drawnByB(["s1P", 1], ["s2P", 2]),
+    }),
+    scopedCase("my own records coming back change nothing", "", {
+      ops: [write(["s1P"]), remote(rec(1, A, "s1P")), undo],
+    }),
+    scopedCase("a remote creation while I work: undo and redo never touch it", "", {
+      ops: [write(["s1P"]), remote(rec(5, B, "s2P")), undo, redo, undo],
+    }),
+    scopedCase("grouping: a remote edit of the text being typed removes the open step", "", {
+      ops: [write([], ["t1"]), typing(["t2"]), remote(rec(4, B, "tB", 1, A)), typing(["t3"]), undo, undo],
+    }),
+    scopedCase("grouping: a remote change elsewhere leaves the typing step alone", "", {
+      ops: [write(["s1P"]), write(["s1P"], ["t1"]), typing(["t2"], ["s1P"]), remote(rec(9, B, "s2P")), undo, undo],
+    }),
+    scopedCase("undo after a remote change to another item of a later step", "", {
+      clock: 4,
+      ops: [write(["s1Q"], [], ["i1"]), write(["s1Q"], [], ["i1Q"]), remote(rec(9, B, "s1R", 1, B)), undo, undo],
+      saved: drawnByB(["s1P", 1]),
+    }),
+  ],
+};
+
 // ── BrushPreview ───────────────────────────────────────────────────────
 
 const look = (over: Record<string, unknown> = {}) => ({ brush: "pen", color: "#ffffff", opacity: 1, size: 8, zoom: 1, ...over });
@@ -576,7 +837,7 @@ const brushPreview: Group = {
     { name: "hover before the element exists", input: { look: look(), ops: [{ op: "hover", screen: pt(100, 100) }, attach, { op: "hover", screen: pt(120, 100) }] } },
     { name: "hover, move, hide", input: { look: look(), ops: [attach, { op: "hover", screen: pt(100, 100) }, { op: "hover", screen: pt(140.5, 90.25) }, { force: false, op: "hide" }] } },
     { name: "pen: diameter is the size on screen", input: { look: look({ size: 20, zoom: 2.5 }), ops: [attach, { op: "hover", screen: pt(300, 200) }, { look: { zoom: 0.5 }, op: "setLook" }, { look: { size: 1 }, op: "setLook" }] } },
-    { name: "neon: colour and opacity", input: { look: look({ brush: "neon", color: "#e4572e", opacity: 0.6, size: 30 }), ops: [attach, { op: "hover", screen: pt(300, 200) }] } },
+    { name: "highlighter: like pen, colour and opacity", input: { look: look({ brush: "highlighter", color: "#e4572e", opacity: 0.6, size: 30 }), ops: [attach, { op: "hover", screen: pt(300, 200) }] } },
     { name: "eraser: its own radius and look", input: { look: look({ brush: "eraser", size: 4 }), ops: [attach, { op: "hover", screen: pt(50, 60) }, { look: { size: 40 }, op: "setLook" }, { look: { zoom: 4 }, op: "setLook" }] } },
     { name: "short colour and low opacity", input: { look: look({ color: "#fa0", opacity: 0.05 }), ops: [attach, { op: "hover", screen: pt(10, 10) }] } },
     { name: "sizing with the wheel, then hide", input: { look: look(), ops: [attach, { op: "startSizing", screen: pt(200, 200) }, { force: false, op: "hide" }, { look: { size: 24 }, op: "setLook" }, { op: "stopSizing" }, { force: false, op: "hide" }] } },
@@ -588,9 +849,11 @@ const brushPreview: Group = {
 
 export const SEQUENCE_GROUPS: Group[] = [
   history,
+  itemScoped,
   { fn: "strokeCapture.StrokeCapture", cases: captureCases() },
   holdTimer,
   stickerDigits,
+  stickerDrag,
   gestures,
   recent,
   boardReplica,

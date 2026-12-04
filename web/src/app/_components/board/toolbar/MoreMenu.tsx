@@ -2,8 +2,8 @@
 
 "use client";
 
-import { Ellipsis, Grid3x3, Keyboard, LocateFixed, PencilLine, Sigma, Trash2 } from "lucide-react";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { CheckCheck, Ellipsis, Grid3x3, Keyboard, LocateFixed, MessageSquare, MessageSquarePlus, PencilLine, Sigma, Trash2, Wallpaper, Zap } from "lucide-react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   formatZoom,
   sliderToZoom,
@@ -12,9 +12,15 @@ import {
 } from "../../../_lib/board/camera";
 import type { BoardEngine } from "../../../_lib/board/engine/BoardEngine";
 import type { BoardUiState } from "../../../_lib/board/engine/uiState";
+import { rememberBackground } from "../../../_lib/board/lastBackground";
 import { pencilOnlyStore } from "../../../_lib/board/pencilOnly";
+import { useStrings } from "../../../_lib/i18n";
+import { useTeachingStrings } from "../../../_lib/share/teachingStrings";
+import { boardExtras } from "../../../_lib/store/boardExtras";
+import { useLiveBoard } from "../../../_lib/store/useShare";
 import { OPACITY, SIZE } from "../../../_lib/board/tools";
 import { Popover } from "../../ui/Popover";
+import { BackgroundPanel } from "./BackgroundPanel";
 import styles from "./toolbar.module.css";
 
 const subscribeNothing = () => () => {};
@@ -31,6 +37,12 @@ export function MoreMenu({
   onAskClear: () => void;
   ui: BoardUiState;
 }) {
+  const { t } = useStrings();
+  const tt = useTeachingStrings();
+  const extras = useSyncExternalStore(boardExtras.subscribe, boardExtras.get, boardExtras.get);
+  const live = useLiveBoard();
+  // The Laser (collaboration §7.3): owner or editor on a shared, joined board with teaching on.
+  const laser = live?.teaching?.canLead === true;
   const pencilOnly = useSyncExternalStore(
     pencilOnlyStore.subscribe,
     pencilOnlyStore.getSnapshot,
@@ -68,6 +80,8 @@ export function MoreMenu({
       triggerClassName={styles.iconButton}
     >
       {(close) => (
+        <MorePanels engine={engine}>
+          {(showBackground) => (
         <>
           {readOnly ? null : (
             <>
@@ -121,12 +135,24 @@ export function MoreMenu({
               label="Back to start"
               onClick={() => engine.resetCamera()}
             />
-            <Tile
-              icon={<Grid3x3 aria-hidden="true" size={18} />}
-              label="Grid"
-              onClick={() => engine.toggleGrid()}
-              pressed={ui.grid}
-            />
+            {readOnly ? null : (
+              <Tile
+                icon={<Grid3x3 aria-hidden="true" size={18} />}
+                label="Grid"
+                onClick={() => {
+                  engine.toggleGrid();
+                  rememberBackground(engine.background);
+                }}
+                pressed={ui.grid}
+              />
+            )}
+            {readOnly ? null : (
+              <Tile
+                icon={<Wallpaper aria-hidden="true" size={18} />}
+                label={t.background}
+                onClick={showBackground}
+              />
+            )}
             <Tile
               icon={<Sigma aria-hidden="true" size={18} />}
               label="LaTeX"
@@ -140,6 +166,40 @@ export function MoreMenu({
               onClick={() => pencilOnlyStore.setByUser(!pencilOnly)}
               pressed={pencilOnly}
               title="Only an Apple Pencil draws — one finger pans the board, two fingers zoom"
+            />
+            {readOnly ? null : (
+              <Tile
+                icon={<MessageSquarePlus aria-hidden="true" size={18} />}
+                label={tt.comment}
+                onClick={() => {
+                  boardExtras.setTool(extras.tool === "comment" ? null : "comment");
+                  close();
+                }}
+                pressed={extras.tool === "comment"}
+              />
+            )}
+            {laser ? (
+              <Tile
+                icon={<Zap aria-hidden="true" size={18} />}
+                label={tt.laser}
+                onClick={() => {
+                  boardExtras.setTool(extras.tool === "laser" ? null : "laser");
+                  close();
+                }}
+                pressed={extras.tool === "laser"}
+              />
+            ) : null}
+            <Tile
+              icon={<MessageSquare aria-hidden="true" size={18} />}
+              label={tt.showComments}
+              onClick={() => boardExtras.setShowComments(!extras.showComments)}
+              pressed={extras.showComments}
+            />
+            <Tile
+              icon={<CheckCheck aria-hidden="true" size={18} />}
+              label={tt.showResolved}
+              onClick={() => boardExtras.setShowResolved(!extras.showResolved)}
+              pressed={extras.showResolved}
             />
             {finePointer ? (
               <Tile
@@ -165,9 +225,27 @@ export function MoreMenu({
             )}
           </div>
         </>
+          )}
+        </MorePanels>
       )}
     </Popover>
   );
+}
+
+/**
+ * The menu's two faces: the tools, or the Background panel in their place
+ * (opened from its tile, "‹" goes back). Opens on the tools every time.
+ */
+function MorePanels({
+  children,
+  engine,
+}: {
+  children: (showBackground: () => void) => ReactNode;
+  engine: BoardEngine;
+}) {
+  const [panel, setPanel] = useState<"tools" | "background">("tools");
+  if (panel === "background") return <BackgroundPanel engine={engine} onBack={() => setPanel("tools")} />;
+  return <>{children(() => setPanel("background"))}</>;
 }
 
 function SliderRow({

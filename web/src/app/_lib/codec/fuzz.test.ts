@@ -62,6 +62,7 @@ function expectSameItem(before: CodecItem, after: CodecItem) {
   expect(toHex(after.extra ?? new Uint8Array(0))).toBe(toHex(before.extra ?? new Uint8Array(0)));
   if (before.k === "stroke" && after.k === "stroke") expectQuantized(before.d, after.d);
   else if (before.k === "text" && after.k === "text") expect(after.d).toEqual({ ...before.d, color: canonicalColor(before.d.color), y: before.d.y === 0 ? 0 : before.d.y });
+  else if (before.k === "background" && after.k === "background") expect(after.d).toEqual({ ...before.d, color: canonicalColor(before.d.color) });
   else expect(after.d).toEqual(before.d);
 }
 
@@ -89,8 +90,11 @@ describe(`property tests (seed ${SEED})`, () => {
       // The same records as a patch differ in one header byte.
       const patch = encodePatch(set);
       expect(bytesEqual(encodePatch(decodePatch(patch)), patch), label).toBe(true);
-      // As content: the order given is kept.
-      const items: CodecItem[] = set.records.map(({ c: _c, oc: _oc, op: _op, p: _p, ...item }) => item as CodecItem).reverse();
+      // As content (which never holds a background): the order given is kept.
+      const items: CodecItem[] = set.records
+        .filter((record) => record.k !== "background")
+        .map(({ c: _c, oc: _oc, op: _op, p: _p, ...item }) => item as CodecItem)
+        .reverse();
       const content = encodeContent(items);
       const readItems = decodeMessage(content);
       if (readItems.kind !== "content") throw new Error("not content");

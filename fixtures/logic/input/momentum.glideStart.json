@@ -1,0 +1,14 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "input",
+  "cases": [
+    {"name":"at rest","fn":"momentum.glideStart","input":{"velocity":{"x":0,"y":0}},"expected":null},
+    {"name":"just below the minimum","fn":"momentum.glideStart","input":{"velocity":{"x":0.249,"y":0}},"expected":null},
+    {"name":"exactly the minimum","fn":"momentum.glideStart","input":{"velocity":{"x":0.15,"y":0.2}},"expected":{"x":0.15,"y":0.2}},
+    {"name":"ordinary flick","fn":"momentum.glideStart","input":{"velocity":{"x":-1.2,"y":0.5}},"expected":{"x":-1.2,"y":0.5}},
+    {"name":"exactly the maximum","fn":"momentum.glideStart","input":{"velocity":{"x":0,"y":-8}},"expected":{"x":0,"y":-8}},
+    {"name":"too fast: clamped, direction kept","fn":"momentum.glideStart","input":{"velocity":{"x":30,"y":-40}},"expected":{"x":4.8,"y":-6.4}},
+    {"name":"not finite","fn":"momentum.glideStart","input":{"velocity":{"x":{"$num":"Infinity"},"y":0}},"expected":null},
+    {"name":"NaN","fn":"momentum.glideStart","input":{"velocity":{"x":{"$num":"NaN"},"y":1}},"expected":null}
+  ]
+}

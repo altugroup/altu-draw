@@ -4,7 +4,8 @@
   "cases": [
     {"name":"valid","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":true},
     {"name":"valid with fill","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","fill":"#fff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":true},
-    {"name":"neon","fn":"validate.isStroke","input":{"value":{"brush":"neon","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"highlighter","fn":"validate.isStroke","input":{"value":{"brush":"highlighter","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":true},
+    {"name":"neon is not a brush (removed before launch)","fn":"validate.isStroke","input":{"value":{"brush":"neon","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"width":2}},"expected":false},
     {"name":"with a precision","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"precision":4,"width":2}},"expected":true},
     {"name":"precision 24 is the upper limit","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"precision":24,"width":2}},"expected":true},
     {"name":"precision -16 is the lower limit","fn":"validate.isStroke","input":{"value":{"brush":"pen","color":"#ffffff","geometry":{"from":{"x":0,"y":0},"kind":"line","to":{"x":1,"y":1}},"id":"s","opacity":1,"precision":-16,"width":2}},"expected":true},

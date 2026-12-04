@@ -1,0 +1,430 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Sharing (spec/collaboration.md §1): the share dialog, the profile
+   dialog, the Shared with me page's own pieces and the full-page notices. */
+
+.page {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  min-height: 100dvh;
+  padding: 24px;
+  background: var(--background);
+  color: var(--primary);
+  text-align: center;
+}
+
+.page h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.page p {
+  max-width: 420px;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.page a {
+  color: inherit;
+  font-weight: 700;
+}
+
+.dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(720px, calc(100dvh - 32px));
+  margin: auto;
+  padding: 20px;
+  border: 0;
+  border-radius: var(--t-radius-card);
+  background: var(--t-color-white);
+  box-shadow: var(--t-shadow-dialog);
+  color: var(--ink, #1a1a1a);
+}
+
+.dialog::backdrop {
+  background: rgba(14, 16, 32, 0.35);
+}
+
+.title {
+  margin: 0 0 14px;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.section {
+  margin: 16px 0 6px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.note {
+  margin: 4px 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  opacity: 0.8;
+}
+
+.error {
+  margin: 6px 0;
+  color: #b42318;
+  font-size: 0.85rem;
+}
+
+.paused {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(245, 197, 66, 0.2);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.addRow {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.input,
+.select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid rgba(51, 59, 97, 0.25);
+  border-radius: var(--t-radius-control);
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--t-color-library-line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(14, 16, 32, 0.18);
+  list-style: none;
+}
+
+.suggestions button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestions button:hover,
+.suggestions button:focus-visible {
+  background: rgba(51, 59, 97, 0.08);
+}
+
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.personText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.personName {
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personSub {
+  overflow: hidden;
+  font-size: 0.8rem;
+  opacity: 0.7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personActions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+}
+
+.linkButton {
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkButton:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  box-shadow: 0 0 0 1px rgba(51, 59, 97, 0.15);
+}
+
+.access {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.confirm {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(51, 59, 97, 0.06);
+  font-size: 0.88rem;
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 50;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--t-color-brand-navy);
+  color: #fff;
+  font-size: 0.9rem;
+  transform: translateX(-50%);
+}
+
+.colours {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+}
+
+.colour {
+  width: 30px;
+  height: 30px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.colour[aria-checked="true"] {
+  border-color: var(--t-color-brand-navy);
+  box-shadow: 0 0 0 2px #fff inset;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* Shared with me */
+
+.sortToggle {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--t-radius-control);
+  background: rgba(51, 59, 97, 0.08);
+}
+
+.sortToggle button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--t-radius-control) - 2px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sortToggle button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(14, 16, 32, 0.15);
+}
+
+.sharedHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.sharedTitle {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.ownerLine {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+
+.ownerLine span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(51, 59, 97, 0.1);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badgeNew {
+  background: var(--t-color-brand-pink);
+}
+
+.badgeWarn {
+  background: rgba(245, 197, 66, 0.35);
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 0 12px 10px;
+}
+
+.shareCount {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--t-color-brand-navy);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* On the board */
+
+.boardShare {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.banner p {
+  margin: 0;
+}
+
+.deleteList {
+  margin: 6px 0 10px;
+  padding-left: 18px;
+  font-size: 0.9rem;
+}
+
+/* Settings → Account → Name others see (§2.1) */
+.nameOthersSee {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+}
+
+.nameOthersSeeLabel {
+  font-weight: 700;
+}
+
+.nameOthersSeeValue {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.nameOthersSeeNote {
+  opacity: 0.7;
+  font-size: 0.82rem;
+}

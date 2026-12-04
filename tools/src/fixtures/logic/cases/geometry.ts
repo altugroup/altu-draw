@@ -166,9 +166,9 @@ const geometry: Group[] = [
     fn: "geometry.strokeInkBounds",
     cases: [
       { name: "pen line", input: { stroke: stroke("s", line(0, 0, 10, 0), { width: 4 }) } },
-      { name: "neon line (aura 1.1 × width)", input: { stroke: stroke("s", line(0, 0, 10, 0), { brush: "neon", width: 4 }) } },
+      { name: "highlighter line (half the width, like pen)", input: { stroke: stroke("s", line(0, 0, 10, 0), { brush: "highlighter", width: 4 }) } },
       { name: "pen circle", input: { stroke: stroke("s", circle(5, 5, 10), { width: 1.5 }) } },
-      { name: "neon dot", input: { stroke: stroke("s", freehand([2, 2]), { brush: "neon", width: 20 }) } },
+      { name: "highlighter dot", input: { stroke: stroke("s", freehand([2, 2]), { brush: "highlighter", width: 20 }) } },
       ...many("geometry.strokeInkBounds", 6, (r, index) => ({ name: `random ${index + 1}`, input: { stroke: randomStroke(r, "s") } })),
     ],
   },
@@ -325,7 +325,7 @@ const scene = () =>
       stroke("circle", circle(200, 0, 50), { width: 2 }),
       stroke("square", square(-100, -100, 60), { width: 6 }),
       stroke("dot", freehand([300, 300]), { width: 10 }),
-      stroke("scribble", freehand([0, 100], [20, 120], [40, 100], [60, 120], [80, 100]), { brush: "neon", width: 3 }),
+      stroke("scribble", freehand([0, 100], [20, 120], [40, 100], [60, 120], [80, 100]), { brush: "highlighter", width: 3 }),
       stroke("triangle", triangle(-200, 50, 80, 60), { width: 1 }),
       stroke("right", rightTriangle(400, 0, 460, 80), { width: 2 }),
       stroke("poly", polygon([500, 0], [560, 0], [560, 40], [500, 40]), { width: 2 }),
@@ -402,6 +402,23 @@ const hit: Group[] = [
     ],
   },
   {
+    fn: "hitTest.segmentToBoxDistance",
+    cases: [
+      { name: "press inside", input: { a: pt(10, 10), b: pt(10, 10), box: { height: 20, width: 40, x: 0, y: 0 } } },
+      { name: "press on the edge", input: { a: pt(40, 5), b: pt(40, 5), box: { height: 20, width: 40, x: 0, y: 0 } } },
+      { name: "press right of the box", input: { a: pt(43, 10), b: pt(43, 10), box: { height: 20, width: 40, x: 0, y: 0 } } },
+      { name: "press beyond a corner", input: { a: pt(43, 24), b: pt(43, 24), box: { height: 20, width: 40, x: 0, y: 0 } } },
+      { name: "segment straight through, ends outside", input: { a: pt(-10, 10), b: pt(60, 10), box: { height: 20, width: 40, x: 0, y: 0 } } },
+      { name: "segment passing above", input: { a: pt(-10, -6), b: pt(60, -6), box: { height: 20, width: 40, x: 0, y: 0 } } },
+      { name: "diagonal across a corner", input: { a: pt(30, -10), b: pt(50, 10), box: { height: 20, width: 40, x: 0, y: 0 } } },
+      { name: "zero-size box", input: { a: pt(0, 0), b: pt(10, 0), box: { height: 0, width: 0, x: 5, y: 3 } } },
+      ...many("hitTest.segmentToBoxDistance", 6, (r, index) => ({
+        name: `random ${index + 1}`,
+        input: { a: r.point(-120, 120), b: r.point(-120, 120), box: { height: 40, width: 80, x: -20, y: -10 } },
+      })),
+    ],
+  },
+  {
     fn: "hitTest.pointInRect",
     cases: [
       { name: "inside", input: { box: { height: 10, width: 20, x: 0, y: 0 }, p: pt(5, 5) } },
@@ -419,7 +436,7 @@ const hit: Group[] = [
       { name: "sweep across line and scribble", input: { a: pt(30, -20), b: pt(30, 130), radius: 3, strokes: scene().strokes } },
       { name: "long sweep across everything on the row", input: { a: pt(-250, 0), b: pt(600, 20), radius: 6, strokes: scene().strokes } },
       { name: "big radius press reaches the dot", input: { a: pt(280, 300), b: pt(280, 300), radius: 16, strokes: scene().strokes } },
-      { name: "neon aura alone is not touched", input: { a: pt(40, 96), b: pt(40, 96), radius: 1, strokes: scene().strokes } },
+      { name: "just beside the highlighter scribble: not touched", input: { a: pt(40, 96), b: pt(40, 96), radius: 1, strokes: scene().strokes } },
       { name: "no strokes", input: { a: pt(0, 0), b: pt(10, 10), radius: 5, strokes: [] } },
       ...many("eraser.strokesTouchedBy", 8, (r, index) => ({
         name: `random ${index + 1}`,
@@ -430,6 +447,19 @@ const hit: Group[] = [
           strokes: Array.from({ length: 6 }, (_, at) => randomStroke(r, `s${at}`)),
         },
       })),
+    ],
+  },
+  {
+    fn: "eraser.textsTouchedBy",
+    cases: [
+      { name: "press inside a box", input: { a: pt(10, 210), b: pt(10, 210), radius: 6, texts: scene().texts } },
+      { name: "press in the overlap: both boxes", input: { a: pt(150, 250), b: pt(150, 250), radius: 6, texts: scene().texts } },
+      { name: "press just left of t1, within reach", input: { a: pt(-5, 220), b: pt(-5, 220), radius: 6, texts: scene().texts } },
+      { name: "press just left of t1, out of reach", input: { a: pt(-7, 220), b: pt(-7, 220), radius: 6, texts: scene().texts } },
+      { name: "sweep crossing both boxes", input: { a: pt(-50, 300), b: pt(400, 230), radius: 3, texts: scene().texts } },
+      { name: "sweep passing below t2", input: { a: pt(-50, 330), b: pt(400, 330), radius: 6, texts: scene().texts } },
+      { name: "maths box", input: { a: pt(5, 5), b: pt(5, 5), radius: 6, texts: [textBox("m", 0, 0, 120, 60, "$$x^2$$")] } },
+      { name: "no text boxes", input: { a: pt(0, 0), b: pt(10, 10), radius: 5, texts: [] } },
     ],
   },
 ];

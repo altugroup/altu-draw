@@ -1,0 +1,15 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"six digits","fn":"quickColours.parseHexColour","input":{"text":"#ff8a4c"},"expected":"#ff8a4c"},
+    {"name":"no #, upper case","fn":"quickColours.parseHexColour","input":{"text":"FF8A4C"},"expected":"#ff8a4c"},
+    {"name":"three digits with spaces","fn":"quickColours.parseHexColour","input":{"text":"  #AbC "},"expected":"#aabbcc"},
+    {"name":"three digits, no #","fn":"quickColours.parseHexColour","input":{"text":"abc"},"expected":"#aabbcc"},
+    {"name":"four digits","fn":"quickColours.parseHexColour","input":{"text":"#abcd"},"expected":null},
+    {"name":"five digits","fn":"quickColours.parseHexColour","input":{"text":"#ff8a4"},"expected":null},
+    {"name":"not hex","fn":"quickColours.parseHexColour","input":{"text":"#gg0000"},"expected":null},
+    {"name":"empty","fn":"quickColours.parseHexColour","input":{"text":""},"expected":null},
+    {"name":"two #","fn":"quickColours.parseHexColour","input":{"text":"##ffffff"},"expected":null}
+  ]
+}

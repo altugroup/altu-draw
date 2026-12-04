@@ -5,8 +5,9 @@ import { rectsOverlap, strokeInkBounds, type Rect } from "../geometry";
 import { imagesInLayer } from "../layers";
 import { fileStore } from "../files";
 import type { Board, BoardImage, FileRef, Stroke } from "../types";
+import { backgroundOf, isLightColor, shownStroke } from "../background";
 import { drawGrid } from "./grid";
-import { drawFill, drawStroke, fillArea } from "./strokes";
+import { drawFill, drawStroke, fillArea, inkPaintOrder } from "./strokes";
 
 /**
  * Painting whole layers (spec §1 layer list, §13). Pure functions of the
@@ -116,14 +117,17 @@ export type BoardLayerInput = {
 
 /**
  * The board canvas: background, grid, behind-ink images (back first), fills
- * (largest first), then ink in creation order. Off-screen strokes are skipped.
+ * (largest first), highlighter strokes, then pen strokes; each kind of ink in
+ * creation order. Off-screen strokes are skipped.
  */
 export function paintBoardLayer(ctx: CanvasRenderingContext2D, input: BoardLayerInput) {
   const { board, camera, viewport } = input;
+  const background = backgroundOf(board);
+  const light = isLightColor(background.color);
   clearLayer(ctx, viewport);
-  ctx.fillStyle = "#000000";
+  ctx.fillStyle = background.color;
   ctx.fillRect(0, 0, viewport.width, viewport.height);
-  if (input.grid) drawGrid(ctx, camera, viewport.width, viewport.height);
+  if (input.grid) drawGrid(ctx, camera, viewport.width, viewport.height, background);
 
   const view = visibleRect(camera, viewport);
   applyCamera(ctx, camera, viewport.dpr);
@@ -135,24 +139,29 @@ export function paintBoardLayer(ctx: CanvasRenderingContext2D, input: BoardLayer
     filled
       .map((stroke) => ({ area: fillArea(stroke.geometry), stroke }))
       .sort((a, b) => b.area - a.area)
-      .forEach(({ stroke }) => drawFill(ctx, stroke));
+      .forEach(({ stroke }) => drawFill(ctx, shownStroke(stroke, light)));
   }
   const scale = { dpr: viewport.dpr, zoom: camera.zoom };
-  for (const stroke of visible) drawStroke(ctx, stroke, scale);
+  for (const stroke of inkPaintOrder(visible)) drawStroke(ctx, shownStroke(stroke, light), scale);
 }
 
-/** An overlay of in-progress strokes (the one being drawn). */
+/**
+ * An overlay of in-progress strokes (the one being drawn), above all ink:
+ * a highlighter stroke shows on top while it is drawn and settles beneath
+ * the pen ink when it is committed to the board layer.
+ */
 export function paintStrokeOverlay(
   ctx: CanvasRenderingContext2D,
   strokes: Stroke[],
   camera: Camera,
-  viewport: Viewport
+  viewport: Viewport,
+  light = false
 ) {
   clearLayer(ctx, viewport);
   if (strokes.length === 0) return;
   applyCamera(ctx, camera, viewport.dpr);
   const scale = { dpr: viewport.dpr, zoom: camera.zoom };
-  for (const stroke of strokes) drawStroke(ctx, stroke, scale);
+  for (const stroke of strokes) drawStroke(ctx, shownStroke(stroke, light), scale);
 }
 
 /** Images in front of the ink. */

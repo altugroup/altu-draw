@@ -8,6 +8,7 @@ import type { BoardEngine } from "../../../_lib/board/engine/BoardEngine";
 import { growText, setText } from "../../../_lib/board/engine/textEditing";
 import type { BoardUiState } from "../../../_lib/board/engine/uiState";
 import { pencilOnlyStore } from "../../../_lib/board/pencilOnly";
+import { backgroundOf, isLightColor, shownInk } from "../../../_lib/board/background";
 import { hasLatex, TEXT_LINE_HEIGHT, TEXT_PADDING } from "../../../_lib/board/text";
 import type { TextBox } from "../../../_lib/board/types";
 import { useCamera, useLiveBoard } from "../useEngineState";
@@ -25,6 +26,8 @@ export function TextLayer({ engine, ui }: { engine: BoardEngine; ui: BoardUiStat
   const camera = useCamera(engine);
   const interactive = ui.tool === "text";
   const editing = ui.editingTextId ? board.texts.find((box) => box.id === ui.editingTextId) : undefined;
+  // White text on light paper is shown near-black (spec §13); the stored colour stays.
+  const light = isLightColor(backgroundOf(board).color);
 
   const style = {
     "--zoom": camera.zoom,
@@ -41,16 +44,17 @@ export function TextLayer({ engine, ui }: { engine: BoardEngine; ui: BoardUiStat
             interactive={interactive}
             key={box.id}
             latex={ui.latex}
+            light={light}
           />
         )
       )}
-      {editing ? <TextEditor box={editing} engine={engine} key={editing.id} /> : null}
+      {editing ? <TextEditor box={editing} engine={engine} key={editing.id} light={light} /> : null}
     </div>
   );
 }
 
-const boxStyle = (box: TextBox): CSSProperties => ({
-  color: box.color,
+const boxStyle = (box: TextBox, light: boolean): CSSProperties => ({
+  color: shownInk(box.color, light),
   fontSize: box.fontSize,
   left: box.x,
   lineHeight: TEXT_LINE_HEIGHT,
@@ -64,11 +68,13 @@ const TextDisplay = memo(function TextDisplay({
   engine,
   interactive,
   latex,
+  light,
 }: {
   box: TextBox;
   engine: BoardEngine;
   interactive: boolean;
   latex: boolean;
+  light: boolean;
 }) {
   const html = useMemo(
     () => (latex && hasLatex(box.text) ? latexToHtml(box.text) : null),
@@ -113,7 +119,7 @@ const TextDisplay = memo(function TextDisplay({
             }
           : undefined
       }
-      style={{ ...boxStyle(box), minHeight: box.height }}
+      style={{ ...boxStyle(box, light), minHeight: box.height }}
     >
       {html !== null ? <span dangerouslySetInnerHTML={{ __html: html }} /> : box.text}
     </div>
@@ -123,7 +129,7 @@ const TextDisplay = memo(function TextDisplay({
 /** How long after editing starts a stray click may still steal focus. */
 const REFOCUS_WINDOW_MS = 1000;
 
-function TextEditor({ box, engine }: { box: TextBox; engine: BoardEngine }) {
+function TextEditor({ box, engine, light }: { box: TextBox; engine: BoardEngine; light: boolean }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
 
   // Focus without scrolling, caret at the end. The press that started
@@ -171,7 +177,7 @@ function TextEditor({ box, engine }: { box: TextBox; engine: BoardEngine }) {
       placeholder="Type here…"
       ref={ref}
       spellCheck={false}
-      style={{ ...boxStyle(box), height: box.height }}
+      style={{ ...boxStyle(box, light), height: box.height }}
       value={box.text}
     />
   );

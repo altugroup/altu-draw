@@ -92,6 +92,22 @@ const snap: Group[] = [
     fn: "holdToSnap.snapMinSize",
     cases: [1, 0.25, 4, 0.001, 1024].map((zoom) => ({ name: `zoom ${zoom}`, input: { zoom } })),
   },
+  {
+    fn: "holdToSnap.isStartHold",
+    cases: [
+      { name: "no points", input: { points: [], zoom: 1 } },
+      { name: "one point (held still)", input: { points: [pt(10, 10)], zoom: 1 } },
+      { name: "jitter within 6 px", input: { points: [pt(10, 10), pt(12, 11), pt(9, 7), pt(14, 13), pt(10.5, 10)], zoom: 1 } },
+      { name: "exactly 6 px away counts", input: { points: [pt(10, 10), pt(16, 10)], zoom: 1 } },
+      { name: "just over 6 px", input: { points: [pt(10, 10), pt(16.01, 10)], zoom: 1 } },
+      { name: "moved away and returned", input: { points: [pt(10, 10), pt(30, 10), pt(11, 10)], zoom: 1 } },
+      { name: "a drawn stroke", input: { points: [pt(0, 0), pt(10, 4), pt(25, 9), pt(40, 15)], zoom: 1 } },
+      { name: "zoom 4: 1.5 units is 6 px", input: { points: [pt(0, 0), pt(1.5, 0), pt(-1, 1)], zoom: 4 } },
+      { name: "zoom 4: 2 units is 8 px", input: { points: [pt(0, 0), pt(2, 0)], zoom: 4 } },
+      { name: "zoom 0.25: 20 units is 5 px", input: { points: [pt(0, 0), pt(20, 0), pt(0, -20)], zoom: 0.25 } },
+      { name: "zoom 0.25: 30 units is 7.5 px", input: { points: [pt(0, 0), pt(30, 0)], zoom: 0.25 } },
+    ],
+  },
 ];
 
 // ── Text ───────────────────────────────────────────────────────────────
@@ -169,6 +185,30 @@ const text: Group[] = [
 const tools: Group[] = [
   { fn: "tools.constants", cases: [{ name: "values", input: {} }] },
   { fn: "uiState.initialUiState", cases: [{ name: "values", input: {} }] },
+  {
+    fn: "uiState.styleSlotFor",
+    cases: (["draw", "select", "fill", "text"] as const).flatMap((tool) =>
+      (["pen", "highlighter", "eraser"] as const).map((brush) => ({ name: `${tool}, ${brush}`, input: { brush, tool } }))
+    ),
+  },
+  {
+    fn: "uiState.switchStyleSlot",
+    cases: ((): Case[] => {
+      const slots = { default: { color: "#ffffff", opacity: 1, size: 1.5 }, highlighter: { color: "#f5c542", opacity: 0.5, size: 16 } };
+      const at = (tool: string, brush: string, color: string, size: number, opacity: number) => ({ brush, color, opacity, size, styleSlots: slots, tool });
+      return [
+        { name: "pen → highlighter: saves the default slot, loads the highlighter's", input: { patch: { brush: "highlighter", tool: "draw" }, state: at("draw", "pen", "#2563eb", 4, 0.8) } },
+        { name: "highlighter → pen: saves the highlighter slot, loads the default's", input: { patch: { brush: "pen", tool: "draw" }, state: at("draw", "highlighter", "#7ac943", 30, 0.35) } },
+        { name: "highlighter → eraser", input: { patch: { brush: "eraser", tool: "draw" }, state: at("draw", "highlighter", "#7ac943", 30, 0.35) } },
+        { name: "highlighter → text tool (brush kept)", input: { patch: { tool: "text" }, state: at("draw", "highlighter", "#7ac943", 30, 0.35) } },
+        { name: "select with the highlighter chosen → draw: loads the highlighter slot", input: { patch: { tool: "draw" }, state: at("select", "highlighter", "#e4572e", 2, 1) } },
+        { name: "pen → eraser: same slot, the patch only", input: { patch: { brush: "eraser", tool: "draw" }, state: at("draw", "pen", "#2563eb", 4, 0.8) } },
+        { name: "pen → fill: same slot", input: { patch: { tool: "fill" }, state: at("draw", "pen", "#2563eb", 4, 0.8) } },
+        { name: "highlighter → highlighter: same slot", input: { patch: { brush: "highlighter", tool: "draw" }, state: at("draw", "highlighter", "#7ac943", 30, 0.35) } },
+        { name: "text → select: same slot", input: { patch: { tool: "select" }, state: at("text", "highlighter", "#ffffff", 1.5, 1) } },
+      ];
+    })(),
+  },
   { fn: "tools.clampSize", cases: [-5, 0, 0.99, 1, 1.5, 600, 600.5, 1e6].map((size) => ({ name: `size ${size}`, input: { size } })) },
   { fn: "tools.clampOpacity", cases: [-1, 0, 0.049, 0.05, 0.5, 1, 1.01].map((opacity) => ({ name: `opacity ${opacity}`, input: { opacity } })) },
   {
@@ -242,7 +282,8 @@ const validate: Group[] = [
     cases: [
       { name: "valid", input: { value: goodStroke } },
       { name: "valid with fill", input: { value: { ...goodStroke, fill: "#fff" } } },
-      { name: "neon", input: { value: { ...goodStroke, brush: "neon" } } },
+      { name: "highlighter", input: { value: { ...goodStroke, brush: "highlighter" } } },
+      { name: "neon is not a brush (removed before launch)", input: { value: { ...goodStroke, brush: "neon" } } },
       { name: "with a precision", input: { value: { ...goodStroke, precision: 4 } } },
       { name: "precision 24 is the upper limit", input: { value: { ...goodStroke, precision: 24 } } },
       { name: "precision -16 is the lower limit", input: { value: { ...goodStroke, precision: -16 } } },
@@ -358,7 +399,20 @@ const imports: Group[] = [
       { name: "five pages: wraps", input: { pageWidth: 800, pages: pages(5) } },
       { name: "nine pages, fractional width", input: { pageWidth: 333.5, pages: pages(9) } },
       { name: "a page with zero width is square", input: { pageWidth: 400, pages: [{ height: 100, width: 0 }, { height: 50, width: 100 }] } },
+      { name: "horizontal, said: the same grid", input: { layout: "horizontal", pageWidth: 800, pages: pages(5) } },
+      { name: "vertical: no pages", input: { layout: "vertical", pageWidth: 800, pages: [] } },
+      { name: "vertical: one page", input: { layout: "vertical", pageWidth: 800, pages: pages(1) } },
+      { name: "vertical: five pages in one column", input: { layout: "vertical", pageWidth: 800, pages: pages(5) } },
+      { name: "vertical: fractional width", input: { layout: "vertical", pageWidth: 333.5, pages: pages(3) } },
+      { name: "vertical: a page with zero width is square", input: { layout: "vertical", pageWidth: 400, pages: [{ height: 100, width: 0 }, { height: 50, width: 100 }] } },
     ],
+  },
+  {
+    fn: "importLayout.parsePageLayout",
+    cases: [null, "", "horizontal", "vertical", "Vertical", '"vertical"', "grid"].map((raw, index) => ({
+      name: `entry ${index + 1}: ${JSON.stringify(raw)}`,
+      input: { raw },
+    })),
   },
   {
     fn: "importLayout.offsetPlaced",
@@ -369,6 +423,7 @@ const imports: Group[] = [
     cases: [
       { name: "one page centred on the drop", input: { center: pt(500, 300), pageWidth: 800, pages: pages(1) } },
       { name: "six pages centred on the drop", input: { center: pt(-120, 64), pageWidth: 400, pages: pages(6) } },
+      { name: "vertical: three pages centred on the drop", input: { center: pt(-120, 64), layout: "vertical", pageWidth: 400, pages: pages(3) } },
     ],
   },
   {
@@ -376,10 +431,21 @@ const imports: Group[] = [
     cases: [
       { name: "empty board", input: { board: board(), fallbackWidth: 720 } },
       { name: "ink only: below the ink, at x 0", input: { board: board([stroke("s", line(40, 10, 90, 200), { width: 4 })]), fallbackWidth: 720 } },
-      { name: "neon ink: the aura is not content", input: { board: board([stroke("s", line(40, 10, 90, 200), { brush: "neon", width: 10 })]), fallbackWidth: 720 } },
+      { name: "highlighter ink: half the width, like pen", input: { board: board([stroke("s", line(40, 10, 90, 200), { brush: "highlighter", width: 10 })]), fallbackWidth: 720 } },
       { name: "images: continues the lowest image's column", input: { board: board([], [], [image("a", 100, 0, 500, 700), image("b", 700, 0, 300, 900)]), fallbackWidth: 720 } },
       { name: "text below the images sets the row", input: { board: board([], [textBox("t", 0, 1500, 260, 80)], [image("a", 100, 0, 500, 700)]), fallbackWidth: 720 } },
       { name: "text only", input: { board: board([], [textBox("t", 30, 40, 260, 80)]), fallbackWidth: 720 } },
+    ],
+  },
+  {
+    fn: "importLayout.importCamera",
+    cases: [
+      { name: "a short page: centred", input: { page: { height: 300, width: 400, x: 0, y: 0 }, view: { height: 834, width: 1210 }, zoom: 1 } },
+      { name: "a page that centred would sit under the toolbar: top at the margin", input: { page: { height: 731, width: 975, x: 0, y: 0 }, view: { height: 834, width: 1210 }, zoom: 1 } },
+      { name: "a page taller than the view (issue #9): from its top", input: { page: { height: 1300, width: 975, x: 0, y: 0 }, view: { height: 834, width: 1210 }, zoom: 1 } },
+      { name: "further down the column, zoomed out", input: { page: { height: 2600, width: 1950, x: 100, y: 1800 }, view: { height: 834, width: 1210 }, zoom: 0.5 } },
+      { name: "portrait view, zoomed in: fits, centred", input: { page: { height: 300, width: 400, x: -50, y: 700 }, view: { height: 1210, width: 834 }, zoom: 2 } },
+      { name: "exactly fits below the margin twice", input: { page: { height: 626, width: 800, x: 0, y: 0 }, view: { height: 834, width: 1210 }, zoom: 1 } },
     ],
   },
   {
@@ -488,21 +554,6 @@ const input: Group[] = [
       { name: "active image: deactivate only", input: { facts: facts({ imageActive: true, kind: "mouse" }) } },
       { name: "pen over a palm with an active image", input: { facts: facts({ imageActive: true, open: { kind: "touch", pointerId: 9 } }) } },
       { name: "pen over a palm, consumed", input: { facts: facts({ open: { kind: "touch", pointerId: 9 }, pressConsumed: true }) } },
-    ],
-  },
-  {
-    fn: "doubleTap.isPencilDoubleTap",
-    cases: [
-      { name: "two specks close together in time and place", input: { recent: [{ at: 1000, stroke: speck("a", 100, 100), zoom: 1 }, { at: 1300, stroke: speck("b", 104, 103), zoom: 1 }], zoom: 1 } },
-      { name: "only one stroke", input: { recent: [{ at: 1000, stroke: speck("a", 100, 100), zoom: 1 }], zoom: 1 } },
-      { name: "exactly 800 ms apart", input: { recent: [{ at: 1000, stroke: speck("a", 100, 100), zoom: 1 }, { at: 1800, stroke: speck("b", 100, 100), zoom: 1 }], zoom: 1 } },
-      { name: "801 ms apart", input: { recent: [{ at: 1000, stroke: speck("a", 100, 100), zoom: 1 }, { at: 1801, stroke: speck("b", 100, 100), zoom: 1 }], zoom: 1 } },
-      { name: "exactly 24 px apart", input: { recent: [{ at: 0, stroke: speck("a", 100, 100), zoom: 1 }, { at: 100, stroke: speck("b", 124, 100), zoom: 1 }], zoom: 1 } },
-      { name: "24.125 px apart", input: { recent: [{ at: 0, stroke: speck("a", 100, 100), zoom: 1 }, { at: 100, stroke: speck("b", 124.125, 100), zoom: 1 }], zoom: 1 } },
-      { name: "the first was a real stroke", input: { recent: [{ at: 0, stroke: stroke("a", line(100, 100, 160, 100)), zoom: 1 }, { at: 100, stroke: speck("b", 100, 100), zoom: 1 }], zoom: 1 } },
-      { name: "the second was a real stroke", input: { recent: [{ at: 0, stroke: speck("a", 100, 100), zoom: 1 }, { at: 100, stroke: stroke("b", line(100, 100, 160, 100)), zoom: 1 }], zoom: 1 } },
-      { name: "distance is measured at the current zoom", input: { recent: [{ at: 0, stroke: speck("a", 100, 100), zoom: 4 }, { at: 100, stroke: speck("b", 110, 100), zoom: 4 }], zoom: 4 } },
-      { name: "only the last two count", input: { recent: [{ at: 0, stroke: stroke("x", line(0, 0, 500, 0)), zoom: 1 }, { at: 5000, stroke: speck("a", 10, 10), zoom: 1 }, { at: 5200, stroke: speck("b", 12, 10), zoom: 1 }], zoom: 1 } },
     ],
   },
   {

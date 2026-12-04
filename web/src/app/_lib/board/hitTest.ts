@@ -39,6 +39,38 @@ export const sweepTouchesStroke = (stroke: Stroke, a: Point, b: Point, radius: n
   segmentToStrokeDistance(stroke, a, b) <= radius + stroke.width / 2;
 
 /**
+ * Shortest distance from segment a–b to a text box's rectangle, the inside
+ * included: 0 when the segment touches or enters the box (spec §6.7).
+ */
+export function segmentToBoxDistance(
+  box: { height: number; width: number; x: number; y: number },
+  a: Point,
+  b: Point
+): number {
+  if (inBox(a, box) || inBox(b, box)) return 0;
+  const left = box.x;
+  const top = box.y;
+  const right = box.x + box.width;
+  const bottom = box.y + box.height;
+  const corners: Point[] = [
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: right, y: bottom },
+    { x: left, y: bottom },
+  ];
+  let best = Infinity;
+  for (let index = 0; index < 4; index += 1) {
+    best = Math.min(best, segmentDistance(a, b, corners[index], corners[(index + 1) % 4]));
+    if (best === 0) break;
+  }
+  return best;
+}
+
+/** Whether a sweep segment with `radius` reach touches the text box. */
+export const sweepTouchesTextBox = (box: TextBox, a: Point, b: Point, radius: number) =>
+  segmentToBoxDistance(box, a, b) <= radius;
+
+/**
  * A click artifact (spec §6.5): a stroke whose points span at most 8 × 8
  * screen px at the zoom it was drawn at.
  */

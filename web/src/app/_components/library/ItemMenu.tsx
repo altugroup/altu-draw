@@ -4,6 +4,7 @@
 
 import { Ellipsis } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useStrings } from "../../_lib/i18n";
 
 /**
  * The "⋯" menu on a library card. Renders a wrapper with the trigger button
@@ -19,6 +20,7 @@ export function ItemMenu({
   children: ReactNode;
   closeOnSelect?: boolean;
 }) {
+  const { t } = useStrings();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -47,10 +49,10 @@ export function ItemMenu({
       <button
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label="More actions"
+        aria-label={t.moreActions}
         onClick={() => setOpen((value) => !value)}
         ref={triggerRef}
-        title="More actions"
+        title={t.moreActions}
         type="button"
       >
         <Ellipsis aria-hidden="true" size={18} />

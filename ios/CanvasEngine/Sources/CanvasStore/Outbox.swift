@@ -28,6 +28,8 @@ public enum OutboxOp: Codable, Equatable, Sendable {
     /// Make sure the file is in Storage and recorded for the board.
     case file(boardId: String, ext: String, hash: String)
     case sticker(row: StickerRow)
+    /// The account's preferences, whole (PreferencesStore).
+    case preferences(row: PreferencesRow)
 
     /// The web's `t`.
     public var t: String {
@@ -38,6 +40,7 @@ public enum OutboxOp: Codable, Equatable, Sendable {
         case .patch: return "patch"
         case .file: return "file"
         case .sticker: return "sticker"
+        case .preferences: return "preferences"
         }
     }
 }
@@ -236,6 +239,20 @@ public final class Outbox {
         try? await db.write(writes)
         onChange()
         await flush()
+    }
+
+    /// The entry under `key`, if it is still there.
+    public func entry(key: String) -> OutboxEntry? { entries.first { $0.key == key }?.entry }
+
+    /// Drop every entry `match` names: waiting ones, or with `failed` the
+    /// set-aside ones (collaboration §8.1: a shared board this account lost,
+    /// or set-aside edits thrown away). One in flight is left alone.
+    public func discardWhere(failed: Bool = false, _ match: (OutboxOp) -> Bool) async {
+        let doomed = entries.filter { ($0.entry.failed != nil) == failed && $0.key != inFlight && match($0.entry.op) }.map(\.key)
+        if doomed.isEmpty { return }
+        entries.removeAll { doomed.contains($0.key) }
+        try? await db.write(doomed.map { .delete(.outbox, $0) })
+        onChange()
     }
 
     /// Drop entries for good (what they carried was undone on the device).

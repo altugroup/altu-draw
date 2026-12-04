@@ -189,7 +189,7 @@ extension AccountTestCase {
             strokes: [
                 line(140, 420, 1000, 420, "#8a90a8"), line(180, 180, 180, 660, "#8a90a8"),
                 wave(180, 420, length: 800, height: 170, turns: 2, colour: "#FFDE59", width: 5),
-                wave(180, 420, length: 800, height: 110, turns: 3, colour: "#66bfbf", width: 5, brush: .neon),
+                wave(180, 420, length: 800, height: 110, turns: 3, colour: "#66bfbf", width: 5),
                 loops(1060, 300, count: 4, size: 30, colour: "#ffffff"),
             ],
             texts: [text("Waves: $y = A\\sin(\\omega t)$", 200, 90, size: 34, width: 640)]

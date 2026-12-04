@@ -30,10 +30,10 @@ web app only · **iPad** — applies to the native app only
 | 6.6 | Brush hover preview | Shared | iPad: `UIHoverGestureRecognizer` (Pencil hover and pointer devices). |
 | 7 | Hold-to-snap | Shared | Port of `shapeSnap.ts`; shared test vectors. |
 | 8.1, 8.3, 8.4 | Double-click, speck cleanup, consumed press | Shared | |
-| 8.2 | Apple Pencil double-tap | Shared outcome | Web detects it from pointer events; iPad uses `UIPencilInteraction` (also Pencil Pro squeeze, mapped to the same action). |
+| 8.2 | Apple Pencil | Shared (tip) / iPad only (barrel) | The tip has no double-tap on either platform. iPad: the barrel double-tap and Pencil Pro squeeze use `UIPencilInteraction` and follow the system preference. |
 | 9.1–9.5 | Brushes, shapes, colours, size and opacity, fill | Shared | Cursor names ("cell", arrow) apply when a pointer device is attached. |
 | 9.6 | Text boxes | Shared | Editing in a `UITextView`; LaTeX through KaTeX in an offscreen `WKWebView`, snapshotted, so it matches the web pixel for pixel. |
-| 9.7 | Select | Shared | |
+| 9.7 | Select | Shared | "Autocomplete": the iPad runs the web app's own computer algebra (`cas.ts` with the Compute Engine, bundled by `ios/cas-sync.mjs`) in JavaScriptCore, so both offer the same results (fixtures/math/autocomplete.json). |
 | 9.8 | Copy, cut and paste | Shared | iPad: `UIPasteboard`; the system paste permission prompt is platform behaviour. iPad adds a touch entry to Paste: a finger resting on an empty part of the board (below). |
 | 10.1 | Import sources | Shared | iPad adds the Photos and Files pickers, behind the **Add photo** and **Add file** tiles of the ⋯ menu (below), and drag and drop from other apps; paste and drop work as on the web. "There is no Insert button" holds for the web. |
 | 10.2 | Processing | Shared outcome | Web: canvas + pdf.js. iPad: ImageIO + PDFKit. Same rules: JPEG or PNG, at most 1600 px, PNG only with transparency, named by SHA-256, the page limit. Two devices may encode the same picture to different bytes; each is its own file. |
@@ -45,7 +45,7 @@ web app only · **iPad** — applies to the native app only
 | 14.6 | Account button and panel | Shared | The same states, texts and colours. iPad: the source link sits here and on the About screen. |
 | 15 | Keyboard | Shared | `UIKeyCommand` with the same keys, for a hardware keyboard. |
 | 16 | Data model | Shared | The in-memory model is shared; the stored form is the binary board format ([board-format.md](board-format.md)); images are file references. |
-| 17 | Accounts, saving and how the canvas fits into the app | Shared | Sign-in, open, save, change checks, compaction, offline outbox, pictures, trash and sign-out are the same on both. Mechanics differ: web keeps its copy in IndexedDB and saves on `visibilitychange`/`pagehide` with a keep-alive request; iPad uses its own local store and a background task when the app leaves the foreground. §17.6 (data from before accounts) is web only. |
+| 17 | Accounts, saving and how the canvas fits into the app | Shared | Sign-in, open, save, change checks, compaction, offline outbox, pictures, trash and sign-out are the same on both. Mechanics differ: web keeps its copy in IndexedDB and saves on `visibilitychange`/`pagehide` with a keep-alive request; iPad uses its own local store and a background task when the app leaves the foreground. §17.6 (data from before accounts) is web only. §17.9: web holds a Screen Wake Lock, iPad sets `isIdleTimerDisabled`. |
 | 18 | Changes from the current canvas | Web | Review notes from the rebuild. The intended behaviours listed there are part of the shared spec. |
 | 19 | Notices and import feedback | Shared | |
 | 20 | Settings summary | Shared | The numbers that are tokens live in [tokens.json](tokens.json). |
@@ -114,8 +114,27 @@ The iPad app is one more device of the account: the same sign-in, the same
 tables and functions, the same thresholds and the same merge as the web app
 (§16, §17). Where the platform differs:
 
-- **Sign-in** (§17.1) is the emailed code only. A sign-in link in the email
-  opens the web app, not the iPad app.
+- **Sign-in** (§17.1) is the emailed code, and — where the build says so
+  (`AUTH_PROVIDERS` in the xcconfig; default none) — Sign in with Apple and
+  Sign in with Google above it, Apple first. The Apple button is the
+  system's `ASAuthorizationAppleIDButton`, which draws its own title in the
+  languages the app bundle declares (English today), so in Swedish it still
+  reads "Sign in with Apple" while the web shows "Logga in med Apple". Apple is the system's own sheet
+  and button (`ASAuthorizationAppleIDProvider`, email scope only, SHA-256 of
+  a nonce; the identity token goes to Supabase Auth's `grant_type=id_token`
+  with the raw nonce). Google has no SDK: the system's web sign-in sheet
+  (`ASWebAuthenticationSession`, ephemeral, no cookies shared with Safari)
+  opens Supabase Auth's `/authorize?provider=google` with a PKCE challenge
+  and comes back to `se.altu.draw://auth-callback?code=…`, which the app
+  exchanges with the verifier. The web does the same with a page redirect
+  and PKCE for both providers. Every rule of the emailed-code sign-in holds
+  for these (replica id per sign-in, one database per account, sign-out
+  wipes). Deleting an account that uses Apple confirms with Apple instead of
+  an emailed code, and the sheet's authorization code goes to the server,
+  which exchanges it and revokes the grant at Apple (if Apple stays
+  unreachable after one retry, "Delete anyway" deletes without revoking, as
+  on the web). A sign-in link in an
+  email is never used.
 - **Where things are kept.** The session is in the Keychain (this device
   only, not in iCloud Keychain, not in backups). The account's data is in a
   SQLite database and a folder of picture files under Application Support,

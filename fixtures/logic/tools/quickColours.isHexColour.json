@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"mixed case","fn":"quickColours.isHexColour","input":{"value":"#333B61"},"expected":true},
+    {"name":"lower case","fn":"quickColours.isHexColour","input":{"value":"#ffffff"},"expected":true},
+    {"name":"no #","fn":"quickColours.isHexColour","input":{"value":"ffffff"},"expected":false},
+    {"name":"three digits","fn":"quickColours.isHexColour","input":{"value":"#fff"},"expected":false},
+    {"name":"a number","fn":"quickColours.isHexColour","input":{"value":12},"expected":false},
+    {"name":"null","fn":"quickColours.isHexColour","input":{"value":null},"expected":false}
+  ]
+}

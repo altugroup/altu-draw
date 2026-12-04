@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { BoardBackground } from "../../app/_lib/board/background";
 import type { BoardImage, Stroke, TextBox } from "../../app/_lib/board/types";
 
 /**
@@ -27,6 +28,8 @@ export type FixtureSync = {
 };
 
 export type FixtureBoard = {
+  /** The board's background (spec §13); absent = the default. */
+  background?: BoardBackground;
   images: FixtureImage[];
   strokes: FixtureStroke[];
   /** Last-writer-wins stamps; absent = one device wrote everything in order. */

@@ -2,6 +2,6 @@
   "schema": "altu-canvas/logic-vectors@1",
   "area": "tools",
   "cases": [
-    {"name":"values","fn":"uiState.initialUiState","input":{},"expected":{"activeImageId":null,"brush":"pen","canRedo":false,"canUndo":false,"color":"#ffffff","editingTextId":null,"grid":true,"hints":false,"importError":null,"importProgress":null,"importWarnings":[],"latex":true,"marquee":null,"notice":null,"opacity":1,"savedSticker":null,"selection":[],"shape":"freehand","size":1.5,"tool":"draw","zoom":1}}
+    {"name":"values","fn":"uiState.initialUiState","input":{},"expected":{"activeImageId":null,"brush":"pen","canRedo":false,"canUndo":false,"color":"#ffffff","editingTextId":null,"grid":true,"hints":false,"importError":null,"importProgress":null,"importWarnings":[],"latex":true,"marquee":null,"mathAutocomplete":null,"mathConvert":null,"notice":null,"opacity":1,"savedSticker":null,"selection":[],"shape":"freehand","size":1.5,"styleSlots":{"default":{"color":"#ffffff","opacity":1,"size":1.5},"highlighter":{"color":"#f5c542","opacity":0.5,"size":16}},"tool":"draw","zoom":1}}
   ]
 }

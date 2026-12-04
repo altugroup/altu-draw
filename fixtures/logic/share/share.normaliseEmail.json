@@ -1,0 +1,14 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"trimmed and lower-cased","fn":"share.normaliseEmail","input":{"email":"  Anna.Lind@Example.SE "},"expected":"anna.lind@example.se"},
+    {"name":"plus addressing kept","fn":"share.normaliseEmail","input":{"email":"bob+course@chalmers.se"},"expected":"bob+course@chalmers.se"},
+    {"name":"no at sign","fn":"share.normaliseEmail","input":{"email":"anna.example.se"},"expected":null},
+    {"name":"two at signs","fn":"share.normaliseEmail","input":{"email":"a@b@example.se"},"expected":null},
+    {"name":"no dot in the domain","fn":"share.normaliseEmail","input":{"email":"anna@localhost"},"expected":null},
+    {"name":"a space inside","fn":"share.normaliseEmail","input":{"email":"anna lind@example.se"},"expected":null},
+    {"name":"empty","fn":"share.normaliseEmail","input":{"email":""},"expected":null},
+    {"name":"too long","fn":"share.normaliseEmail","input":{"email":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.se"},"expected":null}
+  ]
+}

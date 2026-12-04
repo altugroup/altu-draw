@@ -2,6 +2,7 @@
 
 import { clampZoom, pinToScreen, toBoard, type Camera } from "../camera";
 import type { Point } from "../types";
+import { easeInPan } from "./momentum";
 import type { PointerKind } from "./pointers";
 
 /**
@@ -17,6 +18,7 @@ import type { PointerKind } from "./pointers";
  *   selecting, filling…). A mouse or pen pans only when a modifier was held
  *   at press time.
  * - Pans are absolute: camera offset = offset at start + total movement.
+ *   A finger's pan eases in over its first few px (`easeInPan`, §2.2.1).
  * - A second finger drops any pan, aborts a finger action on the canvas and
  *   starts a pinch from the two true finger positions. Each pinch frame is
  *   computed from the start values, never accumulated.
@@ -38,7 +40,8 @@ export type GestureHost = {
   setCamera(camera: Camera): void;
 };
 
-type Pan = { id: number; startCamera: Camera; startPointer: Point };
+/** `soft`: a finger's pan, which eases in (§2.2.1). */
+type Pan = { id: number; soft: boolean; startCamera: Camera; startPointer: Point };
 
 type Pinch = {
   boardPoint: Point;
@@ -84,7 +87,7 @@ export class GestureTracker {
   down(id: number, kind: PointerKind, position: Point, modifier: boolean): boolean {
     if (kind !== "touch") {
       if (!modifier) return false;
-      this.pan = { id, startCamera: this.host.getCamera(), startPointer: position };
+      this.pan = { id, soft: false, startCamera: this.host.getCamera(), startPointer: position };
       return true;
     }
 
@@ -96,7 +99,7 @@ export class GestureTracker {
 
     if (this.fingers.size === 1) {
       if (!this.host.isClaimed(id)) {
-        this.pan = { id, startCamera: this.host.getCamera(), startPointer: position };
+        this.pan = { id, soft: true, startCamera: this.host.getCamera(), startPointer: position };
         return true;
       }
       return false;
@@ -120,12 +123,11 @@ export class GestureTracker {
       return;
     }
     if (this.pan?.id === id) {
-      const { startCamera, startPointer } = this.pan;
-      this.host.setCamera({
-        x: startCamera.x + (position.x - startPointer.x),
-        y: startCamera.y + (position.y - startPointer.y),
-        zoom: startCamera.zoom,
-      });
+      const { soft, startCamera, startPointer } = this.pan;
+      const dx = position.x - startPointer.x;
+      const dy = position.y - startPointer.y;
+      const moved = soft ? easeInPan(dx, dy) : { x: dx, y: dy };
+      this.host.setCamera({ x: startCamera.x + moved.x, y: startCamera.y + moved.y, zoom: startCamera.zoom });
     }
   }
 
@@ -144,7 +146,7 @@ export class GestureTracker {
         const [rest] = this.fingers;
         if (rest && !this.host.isClaimed(rest[0])) {
           // Continue as a one-finger pan from where everything is now.
-          this.pan = { id: rest[0], startCamera: this.host.getCamera(), startPointer: rest[1] };
+          this.pan = { id: rest[0], soft: true, startCamera: this.host.getCamera(), startPointer: rest[1] };
         }
       }
     }

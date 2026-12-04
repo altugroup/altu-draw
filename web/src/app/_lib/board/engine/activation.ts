@@ -35,6 +35,8 @@ export function activateAt(engine: BoardEngine, point: Point, openStroke: Stroke
   const shown = engine.hitBoard.texts;
   const box = [...shown].reverse().find((item) => !isBlankText(item) && pointInRect(point, item));
   if (box) {
+    // Someone else is typing in it (collaboration §6.2): the toast, nothing else.
+    if (engine.refuseLockedText(box.id)) return true;
     engine.commit(withoutStrokes(board, speckIds(candidates, box)));
     engine.setTool("text");
     engine.ui.set({ activeImageId: null });

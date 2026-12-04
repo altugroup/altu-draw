@@ -13,16 +13,26 @@ struct BoardScreen: View {
     /// refused for that reason are on this device only.
     private let readOnly: Bool
     private let unsynced: Bool
+    /// A shared board's Share button, banner and chip (collaboration §1.6, §8).
+    private let shared: BoardShareChrome?
     @State private var triggers: [ToolbarMenu: CGRect] = [:]
+    /// The overview of where everyone is (collaboration §6.1).
+    @State private var overview = false
     @Environment(\.scenePhase) private var scenePhase
+    /// The page layout question takes taps (spec §10.3).
+    @ObservedObject private var importLayouts = ImportLayoutSettings.shared
 
-    init(session: @autoclosure @escaping () -> BoardSession, onClose: (() -> Void)? = nil, readOnly: Bool = false, unsynced: Bool = false) {
+    init(
+        session: @autoclosure @escaping () -> BoardSession, onClose: (() -> Void)? = nil, readOnly: Bool = false, unsynced: Bool = false,
+        shared: BoardShareChrome? = nil
+    ) {
         // The engine is read-only from the start (the web sets it when it
         // makes the engine); `onChange` below follows the plan from then on.
         _session = StateObject(wrappedValue: BoardScreen.opened(session(), readOnly: readOnly))
         self.onClose = onClose
         self.readOnly = readOnly
         self.unsynced = unsynced
+        self.shared = shared
     }
 
     private static func opened(_ session: BoardSession, readOnly: Bool) -> BoardSession {
@@ -38,6 +48,8 @@ struct BoardScreen: View {
             )
             ZStack(alignment: .topLeading) {
                 BoardCanvas(session: session)
+                // Comment pins over the board, under the toolbar (collaboration §7.6.5).
+                if session.comments.store != nil { CommentLayer(session: session, comments: session.comments, size: size) }
 
                 VStack(spacing: 8) {
                     BoardToolbar(
@@ -50,10 +62,22 @@ struct BoardScreen: View {
                             }
                         },
                         maxWidth: size.width - 24,
-                        readOnly: readOnly
+                        readOnly: readOnly,
+                        extra: shared.map { chrome in
+                            AnyView(HStack(spacing: Tokens.Size.toolbarGap) {
+                                PeopleStack(session: session)
+                                if let extra = chrome.extra { extra }
+                            })
+                        },
+                        readOnlyLabel: shared?.readOnlyLabel
                     )
-                    if readOnly || unsynced { ReadOnlyBanner(readOnly: readOnly, unsynced: unsynced, width: min(520, size.width - 24)) }
+                    // The grips of a text box or picture stay out from under it (issue #9).
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("board-screen")) } action: { session.toolbarFrame = $0 }
+                    if let notice = shared?.notice {
+                        SharedBanner(width: min(520, size.width - 24)) { notice }
+                    } else if readOnly || unsynced { ReadOnlyBanner(readOnly: readOnly, unsynced: unsynced, width: min(520, size.width - 24)) }
                     if session.confirmClear && !readOnly { ConfirmClearBar(session: session) }
+                    if shared != nil { FollowChip(teaching: session.teaching) }
                 }
                 .frame(width: size.width, alignment: .top)
                 .padding(.top, max(Tokens.Size.toolbarTop, insets.top))
@@ -65,16 +89,41 @@ struct BoardScreen: View {
                         case .palette: PaletteMenu(session: session)
                         case .stickers: StickerMenu(session: session)
                         case .more: MoreMenu(session: session, maxWidth: min(460, size.width - 96), readOnly: readOnly)
-                        case .account: AccountPanel(windowWidth: size.width) { session.openMenu = nil }
+                        case .account: AccountPanel(windowWidth: size.width, boardId: session.link?.id) { session.openMenu = nil }
+                        case .people: PeopleMenu(session: session) { overview = true }
+                        case .react: ReactMenu(session: session)
                         }
                     }
                 }
 
+                // "Where is everyone" (collaboration §6.1), under the toolbar at the right.
+                if overview {
+                    OverviewPanel(session: session) { overview = false }
+                        .padding(.top, max(Tokens.Size.toolbarTop, insets.top) + Tokens.Size.toolbarButton + 24)
+                        .padding(.trailing, 12 + insets.trailing)
+                        .frame(width: size.width, height: size.height, alignment: .topTrailing)
+                }
+
+                // A sticker being dragged out of the drawer (spec §11).
+                if let carried = session.carriedSticker {
+                    StickerDragPreview(carried: carried, images: session.images, session: session)
+                        .frame(width: size.width, height: size.height)
+                }
+                // A colour being dragged, and the trash under the toolbar (spec §9.3).
+                if session.carriedColour != nil {
+                    ColourDragOverlay(session: session).frame(width: size.width, height: size.height)
+                }
+
                 NoticeStack(session: session, insets: insets)
                     .frame(width: size.width, height: size.height, alignment: .bottomLeading)
-                    .allowsHitTesting(session.ui.notice != nil || session.ui.importError != nil || !session.ui.importWarnings.isEmpty)
+                    .allowsHitTesting(
+                        session.ui.notice != nil || importLayouts.asking || session.ui.importError != nil || !session.ui.importWarnings.isEmpty
+                    )
             }
+            // On light paper, the default white ink swatch is shown near-black (spec §13).
+            .environment(\.lightBoard, isLightColor(session.background.color))
             .coordinateSpace(name: "board-screen")
+            .background(ColourDragInstaller(session: session))
             .onPreferenceChange(TriggerFrames.self) { triggers = $0 }
             .ignoresSafeArea()
         }
@@ -101,7 +150,43 @@ struct BoardScreen: View {
         // ends, or the account subscribes): the engine follows at once.
         .onAppear { session.setReadOnly(readOnly) }
         .onChange(of: readOnly) { _, next in session.setReadOnly(next) }
-        .onDisappear { session.close() }
+        .onDisappear {
+            session.close()
+            // Leaving while asking: the import goes on without storing a choice.
+            importLayouts.cancelAsk()
+        }
+        // The screen stays awake while the board is showing (spec §17.9).
+        .keepsScreenAwake()
+    }
+}
+
+/// What a shared board adds to the board screen (the web's `share` prop of CanvasBoard).
+struct BoardShareChrome {
+    var extra: AnyView?
+    var notice: AnyView?
+    var readOnlyLabel: String?
+}
+
+/// The banner under the toolbar of a shared board (collaboration §1.1, §3.2, §8.2).
+private struct SharedBanner<Content: View>: View {
+    let width: Double
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8, content: content)
+            .font(.canvas(size: ToolbarMetrics.triggerFont))
+            .foregroundStyle(Color(Tokens.Color.panelTextStrong))
+            .frame(width: width - 2 * 13, alignment: .leading)
+            .padding(.horizontal, 13)
+            .padding(.vertical, 11)
+            .background(
+                RoundedRectangle(cornerRadius: Tokens.Radius.panel)
+                    .fill(Color(Tokens.Color.panelBackground))
+                    .strokeBorder(Color(Tokens.Color.panelBorder), lineWidth: 1)
+            )
+            .shadow(Tokens.Shadow.panel)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("share-banner")
     }
 }
 
@@ -205,11 +290,12 @@ enum NoticeMetrics {
 }
 
 /// The notice card stack at the bottom left of the board, 14 px in (§19),
-/// top to bottom: the board notice, import progress, the latest import
-/// error, and import warnings. The twin of
-/// web/src/app/_components/board/BoardNotices.tsx.
+/// top to bottom: the board notice, the page layout question (§10.3),
+/// import progress, the latest import error, and import warnings. The twin
+/// of web/src/app/_components/board/BoardNotices.tsx.
 private struct NoticeStack: View {
     @ObservedObject var session: BoardSession
+    @ObservedObject var layouts = ImportLayoutSettings.shared
     /// The window's safe area: this view is laid out edge to edge.
     let insets: EdgeInsets
 
@@ -225,8 +311,11 @@ private struct NoticeStack: View {
             VStack(alignment: .leading, spacing: NoticeMetrics.stackGap) {
                 if let notice = ui.notice {
                     NoticeCard(identifier: "notice-card", onDismiss: { session.engine.dismissNotice() }) {
-                        NoticeLine(notice, identifier: "notice-text")
+                        NoticeLine(Strings.current.boardNotice(notice), identifier: "notice-text")
                     }
+                }
+                if layouts.asking {
+                    NoticeCard(identifier: "import-layout-prompt") { LayoutQuestion(layouts: layouts) }
                 }
                 if let progress = ui.importProgress {
                     NoticeCard(identifier: "import-progress") {
@@ -261,6 +350,56 @@ private struct NoticeStack: View {
             .padding(.bottom, NoticeMetrics.inset + insets.bottom)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
+    }
+}
+
+/// "How should pages be laid out?", asked once, at the first import with
+/// more than one page; the answer is kept on this device and changes in
+/// Settings. The twin of `LayoutQuestion` in BoardNotices.tsx.
+private struct LayoutQuestion: View {
+    @ObservedObject var layouts: ImportLayoutSettings
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            NoticeLine("How should pages be laid out?", identifier: "import-layout-title", weight: .semibold)
+            HStack(spacing: 8) {
+                ForEach(PageLayout.allCases, id: \.self) { layout in
+                    Button { layouts.set(layout) } label: {
+                        VStack(spacing: 6) {
+                            LayoutPreview(layout: layout)
+                            Text(layout == .horizontal ? "Horizontal" : "Vertical")
+                                .font(.canvas(size: NoticeMetrics.font, weight: .semibold))
+                        }
+                        .frame(minWidth: 96)
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 10)
+                        .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.panel).strokeBorder(Color(Tokens.Color.brandNavy.opacity(0.2)), lineWidth: 1))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("import-layout-\(layout.rawValue)")
+                }
+            }
+            NoticeLine("Used for every import from now on. You can change it in Settings.", identifier: "import-layout-note")
+                .opacity(0.75)
+        }
+    }
+}
+
+/// Three little pages side by side or stacked.
+struct LayoutPreview: View {
+    let layout: PageLayout
+
+    var body: some View {
+        let page = RoundedRectangle(cornerRadius: 2).strokeBorder(lineWidth: 1.5).frame(width: 14, height: 10).opacity(0.7)
+        Group {
+            if layout == .vertical {
+                VStack(spacing: 3) { page; page; page }
+            } else {
+                HStack(spacing: 3) { page; page; page }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

@@ -25,8 +25,8 @@ what only a real iPad can confirm is listed in
 explained in "iOS partial rows" at the end. "n/a" rows are browser mechanics
 (see platforms.md); their outcome is covered by the shared rows.
 
-**Web summary:** 138 rows — **134 done**, **4 partial**, **0 not done**.
-**iOS summary:** 138 rows — **117 done**, **16 partial**, **0 not yet**, **5 n/a** (§3.1–3.4, §17.6).
+**Web summary:** 144 rows — **140 done**, **4 partial**, **0 not done**.
+**iOS summary:** 144 rows — **123 done**, **16 partial**, **0 not yet**, **5 n/a** (§3.1–3.4, §17.6).
 The partial items (notes 1, 3, 5) and two interpretations counted as done
 (notes 2, 4) are explained at the end.
 
@@ -101,20 +101,21 @@ Legend: ✅ done · 🟡 partial · ❌ not done · ⏳ not yet started
 | 6.4 End (up point, commit, recent strokes, live-end after commit, double-tap check) | ✅ | ✅ | `engine/drawActions.ts`, `input/doubleTap.ts` | e2e `run`, `dbl`, `account` |
 | 6.5 Taps/dots, shape taps store nothing, click artifact | ✅ | ✅ | `drawActions.ts`, `hitTest.ts` `isClickArtifact` | e2e `run`, `dbl` |
 | 6.6 Brush hover preview (looks, hiding, centred while sliding) | ✅ | ✅ | `engine/brushPreview.ts`, `MoreMenu.tsx` | e2e `run2` |
-| 6.7 Stroke eraser (segment sweep, reach, outlines, one step) | ✅ | ✅ | `input/eraser.ts`, `drawActions.ts` | e2e `run` |
+| 6.7 Stroke eraser (segment sweep, reach, outlines, text boxes whole, images protected, one step) | ✅ | ✅ | `input/eraser.ts`, `hitTest.ts`, `drawActions.ts` | logic vectors `eraser.*`, `hitTest.segmentToBoxDistance`, `boardEngine.session`; e2e `stage2` |
 
 ## §7 Hold-to-snap
 
 | Item | Web | iOS | Where (web) | Verified by (web) |
 |---|---|---|---|---|
 | Timer, recognition (line/triangle/rect/circle), after-snap behaviour | ✅ | ✅ | `_lib/shapeSnap.ts`, `input/holdToSnap.ts` | e2e `run` (circle, line); iPad |
+| Start hold → straight line (every point within 6 px of the first; follows the pen; shorter than 6 px at the end stores the dot; Pen and Highlighter, any pointer) | ✅ | ✅ | `input/holdToSnap.ts` `isStartHold`, `input/strokeCapture.ts` `startLine`, `engine/drawActions.ts` `onHold` | logic vectors `holdToSnap.isStartHold`, `strokeCapture.StrokeCapture`, `boardEngine.session`; e2e `run` (run-047, run-048) |
 
 ## §8 Double-click and double-tap
 
 | Item | Web | iOS | Where (web) | Verified by (web) |
 |---|---|---|---|---|
 | 8.1 Mouse/finger double-click on text or image (also through the selection frame) | ✅ | ✅ | `engine/activation.ts`, `engine/canvasInput.ts`, `overlay/BoardOverlay.tsx` | e2e `dbl`, `stage3` |
-| 8.2 Pencil double-tap decided on lift | ✅ | 🟡 | `input/doubleTap.ts` | e2e `dbl`; iPad |
+| 8.2 Pencil tip has no double-tap; barrel follows the system setting | ✅ | 🟡 | `engine/drawActions.ts` | e2e `dbl`; iPad |
 | 8.3 Click-speck cleanup, one synced step | ✅ | ✅ | `activation.ts`, `doubleTap.ts` `speckIds` | e2e `dbl` |
 | 8.4 Consumed press | ✅ | ✅ | `pressPolicy.ts` | e2e `dbl` |
 
@@ -123,14 +124,16 @@ Legend: ✅ done · 🟡 partial · ❌ not done · ⏳ not yet started
 | Item | Web | iOS | Where (web) | Verified by (web) |
 |---|---|---|---|---|
 | Tool switching clears selection / deactivates | ✅ | ✅ | `BoardEngine.setTool` | e2e `stage2` |
-| 9.1 Pen, Neon (three passes), eraser; no smoothing; min 1 px | ✅ | ✅ | `render/strokes.ts` | e2e `run`; screenshots; `pnpm fixtures:golden:neon` (translucent core in WebKit) |
+| 9.1 Pen, Highlighter (drawn like the pen, painted beneath pen ink), eraser; no smoothing; min 1 px | ✅ | ✅ | `render/strokes.ts` (`drawStroke`, `inkPaintOrder`), `render/scene.ts` | logic vectors `strokes.drawStroke`, `strokes.inkPaintOrder`, `scene.paintBoardLayer`; golden `highlighter@*`; e2e `run` (run-020, run-050) |
 | 9.2 Shapes and their geometry | ✅ | ✅ | `input/strokeCapture.ts`, `geometry.ts` | e2e `run` |
 | 9.3 Quick colours, palette, recolour edited box | ✅ | ✅ | `tools.ts`, `toolbar/Toolbar.tsx` | e2e `stage2`, `stage3` |
 | 9.4 Size/opacity; size sets edited font size | ✅ | ✅ | `tools.ts`, `BoardEngine.setSize` | e2e `stage2b`, `stage3` |
+| 9.4 Two slots: highlighter slot (Draw + Highlighter) and default slot; saved/loaded on a slot switch; highlighter starts #f5c542, 16, 50% | ✅ | ✅ | `engine/uiState.ts` `styleSlotFor`, `switchStyleSlot`; `BoardEngine.setToolAndBrush`; tokens `ink.highlighter` | logic vectors `uiState.*`, `boardEngine.session` (slots); e2e `run` (run-049) |
 | 9.5 Fill | ✅ | ✅ | `fill.ts`, `engine/fillTool.ts`, `render/scene.ts` | e2e `stage2` |
 | 9.6 Text boxes: creating, editing look, typing undo, grow, display, handles, LaTeX, cleanup, delete | ✅ | ✅ | `text.ts`, `engine/textEditing.ts`, `engine/textTool.ts`, `text/TextLayer.tsx`, `overlay/BoardOverlay.tsx` | e2e `stage2`, `stage2b`, `stage3` |
 | 9.6 Box grows to fit — rendered LaTeX when not editing | 🟡 | 🟡 | `text/TextLayer.tsx` (measures), `BoardEngine.hitBoard` | e2e `stage3` — see note 1 |
 | 9.7 Select: hit order, marquee by geometry, frame, move/resize, delete, sticker pill | ✅ | ✅ | `selection.ts`, `engine/selectTool.ts`, `overlay/BoardOverlay.tsx` | e2e `stage2`, `stage3` |
+| 9.7 Autocomplete: pill on one formula box, results worked out on the device, chosen result in a box under it as one undo step | ✅ | ✅ | `math/autocomplete.ts`, `math/cas.ts`, `engine/mathAutocomplete.ts`, `overlay/BoardOverlay.tsx` | unit `math/autocomplete.test.ts`; vector `fixtures/math/autocomplete.json`; e2e `autocomplete` (not in the parity suites); iPad `AutocompleteTwinTests` |
 | 9.8 Copy, cut, paste | ✅ | 🟡 | `engine/clipboardInput.ts`, `engine/contentOps.ts` | e2e `stage2` |
 
 ## §10 Images and PDF import
@@ -139,7 +142,7 @@ Legend: ✅ done · 🟡 partial · ❌ not done · ⏳ not yet started
 |---|---|---|---|---|
 | 10.1 Sources, unsupported-file card, no Insert button | ✅ | 🟡 | `engine/importer.ts`, `imports/files.ts` | e2e `stage2` |
 | 10.2 Processing (JPEG or transparent PNG kept, else re-encoded at ≤ 1600 px; file named by SHA-256; PDF at 1600 px, 80-page limit, errors) | ✅ | 🟡 | `imports/images.ts`, `imports/pdf.ts`, `_lib/board/files.ts` | e2e `stage2`, `stage2b`, `account`; logic vectors `imports/` |
-| 10.3 Placement (grid, drop, paste column, camera) | ✅ | ✅ | `importLayout.ts` | e2e `stage2` |
+| 10.3 Placement (grid, page layout horizontal/vertical asked once and kept, drop, paste column, camera) | ✅ | ✅ | `importLayout.ts`, `importLayoutSetting.ts` | e2e `stage2` |
 | 10.4 Layers (two groups, ordering, buttons, `[` `]`) | ✅ | ✅ | `layers.ts`, `contentOps.ts` | e2e `stage2` |
 | 10.5 Active image look, move, resize, undo, delete | ✅ | ✅ | `overlay/BoardOverlay.tsx`, `overlay.module.css` | e2e `stage2`, `stage2b` |
 | 10.6 Rendering and image cache | ✅ | ✅ | `render/scene.ts`, `engine/renderer.ts` | e2e `stage2` |
@@ -149,6 +152,7 @@ Legend: ✅ done · 🟡 partial · ❌ not done · ⏳ not yet started
 | Item | Web | iOS | Where (web) | Verified by (web) |
 |---|---|---|---|---|
 | Saving, storage (per account, device copy, queued saves), numbering, placing (drawer, digits, 600 ms), deleting | ✅ | 🟡 | `_lib/stickers.ts`, `_lib/store/stickers.ts`, `stickerKeys.ts`, `StickerPanel.tsx`, `contentOps.ts` | e2e `stage2`, `account`; unit `store.test.ts` |
+| Dragging a sticker from the drawer onto the board (6 px, 300 ms rest in a scrolling grid, preview at board size, drawer fades, drop places centred, elsewhere cancels) | ✅ | ✅ | `stickerDrag.ts`, `StickerPanel.tsx`; iPad `StickerDrag.swift`, `StickerDragRecognizer` in `ToolbarMenus.swift` | e2e `stage2` (089–092); logic vectors `stickerDrag.StickerDrag`; XCUITest `test_stage2_089_…_dragFromTheDrawer` |
 
 ## §12 Undo and redo
 
@@ -165,6 +169,8 @@ Legend: ✅ done · 🟡 partial · ❌ not done · ⏳ not yet started
 | Item | Web | iOS | Where (web) | Verified by (web) |
 |---|---|---|---|---|
 | Background, grid (40/200, alphas, half-pixel, 8 px hide, 900 cap), layer order, culling, DPR, live overlays | ✅ | ✅ | `render/grid.ts`, `render/scene.ts`, `engine/renderer.ts` | e2e `run`, `account`; screenshots |
+| Board backgrounds: colour, six papers (blank, square, dot, lined + margin, graph, isometric), spacing, line opacity, major lines, light/dark line colour, LOD, #ffffff ink shown #1a1a1a on light paper, thumbnails, new boards take `canvas.lastBackground`, not an undo step | ✅ | ✅ | `board/background.ts`, `lastBackground.ts`, `render/grid.ts`, `render/scene.ts`, `render/thumbnail.ts`, `BoardEngine.setBackground` | unit `background.test.ts`, `lastBackground.test.ts`, `store.test.ts`; logic vectors `grid.drawGrid`, `scene.paintBoardLayer`; golden `paper-lined@*`, `paper-isometric@*`; codec vectors; e2e `stage2` (110–118) |
+| Ink order: highlighter strokes after the fills and before every pen stroke, each in creation order, on the board, in thumbnails and exports; a highlighter stroke being drawn shows on the live overlay and settles beneath the pen ink on lift | ✅ | ✅ | `render/strokes.ts` `inkPaintOrder`, `render/scene.ts`, `render/thumbnail.ts` | logic vectors `strokes.inkPaintOrder`, `scene.paintBoardLayer`, `scene.paintStrokeOverlay`; golden `highlighter@*`; e2e `run` (run-050) |
 
 ## §14 Toolbar
 
@@ -176,6 +182,7 @@ Legend: ✅ done · 🟡 partial · ❌ not done · ⏳ not yet started
 | 14.2 Account button (CircleUser, dot) | ✅ | ✅ | `AccountButton.tsx` | e2e `stage3`, `account` |
 | 14.3 Visual tokens (buttons, active, hover, lift, triggers, text buttons, divider, focus ring, swatches, palette, transitions, reduced motion) | 🟡 | 🟡 | `toolbar.module.css`, `floating.module.css` | e2e `stage3` (computed styles) — see note 3 |
 | 14.4 ⋯ menu panel, slider rows, tiles and behaviours | ✅ | ✅ | `toolbar/MoreMenu.tsx`, `toolbar.module.css` | e2e `stage3`, `stage2b`, `run` |
+| 14.4 Background tile and panel (paper with previews, colour swatches + custom + hex, spacing, lines, major/margin) | ✅ | ✅ | `toolbar/BackgroundPanel.tsx`, `background.module.css` | e2e `stage2` (110–118) |
 | 14.4 Clear board: inline "Clear the whole board?" with Clear/Cancel, one step | ✅ | ✅ | `Toolbar.tsx` (`confirmClear`), `BoardEngine.clearBoard` | e2e `run`, `stage3` |
 | 14.5 Sticker drawer look and behaviour | ✅ | ✅ | `StickerPanel.tsx`, `stickers.module.css` | e2e `stage2`, `stage3`; screenshots |
 | 14.6 Account panel (dot colours, panel, texts, status line, Source code link, sign-out with confirmation) | ✅ | ✅ | `AccountButton.tsx`, `account.module.css` | e2e `stage3`, `account` |
@@ -196,7 +203,7 @@ Legend: ✅ done · 🟡 partial · ❌ not done · ⏳ not yet started
 | 7 `?` | ✅ | ✅ | `input/keyboard.ts` | e2e `run2`, `stage3` |
 | 8 Other keys with ⌘/Ctrl/Alt ignored | ✅ | ✅ | `input/keyboard.ts` | e2e `stage3` |
 | 9 Digits → stickers, always consumed | ✅ | ✅ | `keyboardInput.ts`, `stickerKeys.ts` | e2e `stage2` |
-| 10 Letters D V K T O P N X F L S C G R | ✅ | ✅ | `input/keyboard.ts` | e2e `stage3` (each key), `run` |
+| 10 Letters D V K T O P H X F L S C G R | ✅ | ✅ | `input/keyboard.ts` | e2e `stage3` (each key), `run` |
 | Last pointer position tracked (hover, fingers) | ✅ | ✅ | `engine/surfaceInput.ts` | e2e `stage2` (T, paste, stickers) |
 
 ## §16 Data model
@@ -210,7 +217,9 @@ Legend: ✅ done · 🟡 partial · ❌ not done · ⏳ not yet started
 | Item | Web | iOS | Where (web) | Verified by (web) |
 |---|---|---|---|---|
 | 17.1 Sign-in page, emailed 6-digit code (no link), errors; session survives reloads and opens offline; ended-session notice keeps the device copy | ✅ | ✅ | `SignIn.tsx`, `AuthGate.tsx`, `_lib/store/auth.ts` | e2e `account` |
+| 17.1 Sign in with Apple / Google beside the emailed code, only where configured (`NEXT_PUBLIC_AUTH_PROVIDERS`, iOS `AUTH_PROVIDERS`; default none); Apple first and as prominent; drawn locally, nothing of Apple's or Google's loaded before a press; web: Auth redirect with PKCE, back to the same page, cancel silent, errors said; iPad: native Apple with hashed nonce (`id_token`), Google via the system sheet with PKCE and `se.altu.draw://auth-callback`; relay-address line; Settings lists methods and the (relay) address; deleting an Apple account confirms with Apple and the server revokes at Apple (Apple unreachable: one retry, then "Delete anyway" deletes without revoking, logged — never stuck); provider profile data not stored | ✅ | ✅ | `SignIn.tsx`, `ProviderButton.tsx`, `_lib/store/oauth.ts`, `auth.ts`, `settings/Settings.tsx`, `server/apple/siwa.ts`, `server/account/delete.ts`, migration `20261203000000_minimal_identity_data.sql` | e2e `social`; unit `oauth.test.ts`, `siwa.test.ts`, `delete.test.ts`; pgTAP `identity_data.test.sql` |
 | 17.2 Library in the account: ids made on the device, catch-up (start, front, online, 30 s), last writer per field, trash and 30-day purge (server daily, device as fallback), Recently deleted with Restore / Delete now / Empty Trash | ✅ | ✅ | `_lib/store/library.ts`, `library/Library.tsx`, `server/maintenance/purge.ts` | e2e `account`, `plan`; unit `store.test.ts`, `purge.test.ts` |
+| 17.2 Library look: brand-navy header with the Altu Draw mark and name, yellow New board, teal folder previews and hover edge, pink Trash count, branded empty state | ✅ | ✅ | `library/library.module.css`, `BrandMark.tsx`; iOS `LibraryView.swift`, `LibraryParts.swift` `BrandMark` | by eye (screenshots); colours from `color.brand` via `pnpm codegen:check` |
 | 17.3 Nothing until ready; open from the device copy, then catch up in one request; notices (not found, deleted, not on this device, newer version) | ✅ | ✅ | `library/CanvasPage.tsx`, `_lib/store/boards.ts` | e2e `account`; unit `store.test.ts` |
 | Board shown on open = step 0; re-created per id | ✅ | ✅ | `CanvasBoard.tsx` (`key`), `history.ts` | e2e `run` |
 | 17.3 Change checks (open, front, online, 30 s); merge touches only changed items, keeps the stroke in progress, folded into every undo step; deleted elsewhere closes the canvas | ✅ | ✅ | `_lib/store/account.ts`, `boards.ts`, `BoardEngine.applyRemote`, `history.ts` `rebase` | e2e `account`; logic vectors `merge/` |
@@ -224,6 +233,7 @@ Legend: ✅ done · 🟡 partial · ❌ not done · ⏳ not yet started
 | 17.8 Read-only boards: when Plus ends over the limit the 3 most recently edited canvases stay editable and the rest are read-only, frozen by the server (`PT403`); notice with Subscribe and Export, tools, shortcuts and paste off, badge and no rename in the library; refused edits kept on the device and sent after subscribing; ends at the limit or on subscribing; legacy import never blocked | ✅ | ✅ | `supabase/migrations/20261202000500_plan_lock.sql`; `_lib/board/engine/BoardEngine.ts` `setReadOnly`, `_lib/board/input/*`; `toolbar/Toolbar.tsx`, `library/Library.tsx`, `library/CanvasPage.tsx`; `_lib/store/account.ts` `refused`, `billing.ts` `isReadOnly` | e2e `plan`; unit `store.test.ts`; `pnpm db:test` (`plan_lock.test.sql`), `pnpm db:smoke` |
 | Tab title while open | ✅ | 🟡 | `CanvasPage.tsx` | e2e `run`, `stage3` |
 | Leaving saves at once (stroke in progress committed first) | ✅ | ✅ | `CanvasBoard.tsx` (`finishOpenActions` layout cleanup), `_lib/store/boards.ts` `close` | e2e `stage3`, `account` |
+| 17.9 Screen kept awake while the board is showing (open, in front, no Settings or paywall over it); lets go after 15 min (`KEEP_AWAKE_IDLE_MS`) without a press or key, taken back by the next; web: Screen Wake Lock, asked again when the tab is visible, failures ignored; iPad: `isIdleTimerDisabled` | ✅ | ✅ | `_lib/board/keepAwake.ts`, `_components/board/useKeepAwake.ts`, `CanvasBoard.tsx` | unit `keepAwake.test.ts`; iPad (REAL-DEVICE-CHECKLIST 10.9) |
 
 ## §18 Changes from the current canvas
 
@@ -250,7 +260,7 @@ Legend: ✅ done · 🟡 partial · ❌ not done · ⏳ not yet started
 | 19 | Paste gap and stroke width | ✅ | ✅ | `importLayout.ts`, `content.ts` | e2e `stage2` |
 | 20 | Shape tap stores nothing | ✅ | ✅ | `drawActions.ts` | e2e `run` |
 | 21 | Eraser reach in board units | ✅ | ✅ | `input/eraser.ts` | e2e `run` |
-| 22 | Pencil double-tap by distance and time | ✅ | ✅ | `input/doubleTap.ts` | e2e `dbl` |
+| 22 | Pencil double-tap by distance and time — withdrawn: the tip has no double-tap (§8.2) | ✅ | ✅ | `engine/drawActions.ts` | e2e `dbl` |
 | 23 | Notices respect safe areas | ✅ | ✅ | `board.module.css` `.notices` | e2e `stage3` (rule); iPad |
 | 24 | Layer buttons have tooltips | ✅ | ✅ | `Toolbar.tsx` | review |
 | 25 | Dropped features absent | ✅ | ✅ | — | review |
@@ -269,7 +279,8 @@ Legend: ✅ done · 🟡 partial · ❌ not done · ⏳ not yet started
 | Item | Web | iOS | Where (web) | Verified by (web) |
 |---|---|---|---|---|
 | Persisted per device: Pencil-only. Per account: stickers | ✅ | ✅ | `pencilOnly.ts`, `_lib/store/stickers.ts` | e2e `run2`, `stage2`, `account` |
-| Reset each open: tool, brush, shape, size, opacity, colour, grid, LaTeX, hints, camera | ✅ | ✅ | `engine/uiState.ts` `initialUiState` | e2e `stage3` (defaults) |
+| Reset each open: tool, brush, shape, size, opacity, colour, LaTeX, hints, camera (the grid is now the board's background, §13) | ✅ | ✅ | `engine/uiState.ts` `initialUiState` | e2e `stage3` (defaults) |
+| Reset each open: the highlighter slot (#f5c542, 16, 50%) | ✅ | ✅ | `engine/uiState.ts` `initialStyleSlots` | logic vectors `uiState.initialUiState` |
 
 ## §21 Acceptance checklist
 
@@ -324,12 +335,11 @@ export (`CanvasEngine/Sources/CanvasStore`), read-only boards in the engine
 and account deletion; the `plan` twins pass with them (`node
 ios/e2e-plan.mjs`). What is still partial:
 
-- **§8.2 Pencil double-tap decided on lift** — done as specified for two
-  taps of the tip on the glass. The Pencil's own barrel double-tap (and
-  squeeze) is a different gesture that the web cannot see: the iPad follows
-  the system preference for it (Settings › Apple Pencil — switch to the
-  eraser, back to the last tool, show the palette or the More menu, or
-  nothing; `Canvas/Board/BoardSession.swift` `pencilBarrelAction`). To be
+- **§8.2 Apple Pencil** — the tip has no double-tap on either platform (two
+  quick taps are writing; they used to activate a box or picture, which made
+  writing on PDF pages select the page). The barrel double-tap and squeeze
+  follow the system preference only and never activate anything under the
+  hovering tip (`Canvas/Board/BoardSession.swift` `pencilBarrelAction`). To be
   tried on a device.
 - **§9.6 Box grows to fit — rendered LaTeX when not editing** — as the web
   (note 1): the shown height is reported to the engine and the stored

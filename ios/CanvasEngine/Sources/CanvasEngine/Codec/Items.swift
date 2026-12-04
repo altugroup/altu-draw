@@ -6,9 +6,12 @@
 public let KIND_STROKE = 1
 public let KIND_TEXT = 2
 public let KIND_IMAGE = 3
+public let KIND_BACKGROUND = 4
+public let KIND_COMMENT = 5
 
 private let GEOMETRY_KINDS: [GeometryKind] = [.freehand, .line, .square, .circle, .triangle, .rightTriangle, .polygon]
-private let BRUSH_NEON: UInt8 = 0x08
+/// Flag bit 3: 0 pen, 1 highlighter. Before launch it meant neon (board-format §6.1).
+private let BRUSH_HIGHLIGHTER: UInt8 = 0x08
 private let HAS_FILL: UInt8 = 0x10
 private let OPACITY_STEPS = 200.0
 private let WIDTH_SCALE = 64.0
@@ -112,7 +115,7 @@ private func writeStroke(_ writer: inout Writer, _ stroke: CodecStroke) throws {
     func q(_ value: Double) -> Int64 { quantize(value, precision) }
     func size(_ value: Double) -> Int64 { max(1, q(value)) }
 
-    writer.u8(kind | (stroke.brush == .neon ? BRUSH_NEON : 0) | (stroke.fill != nil ? HAS_FILL : 0))
+    writer.u8(kind | (stroke.brush == .highlighter ? BRUSH_HIGHLIGHTER : 0) | (stroke.fill != nil ? HAS_FILL : 0))
     try writeColor(&writer, stroke.color)
     if let fill = stroke.fill { try writeColor(&writer, fill) }
     writer.u8(quantizeOpacity(stroke.opacity))
@@ -205,7 +208,7 @@ private func readStroke(_ reader: inout Reader, _ id: String) throws -> CodecStr
     }
 
     return Stroke(
-        brush: flags & BRUSH_NEON != 0 ? .neon : .pen,
+        brush: flags & BRUSH_HIGHLIGHTER != 0 ? .highlighter : .pen,
         color: color,
         fill: fill,
         geometry: geometry,
@@ -335,6 +338,130 @@ private func readImage(_ reader: inout Reader, _ id: String) throws -> CodecImag
     )
 }
 
+// ── Background ──────────────────────────────────────────────────────────
+
+private let BG_GRID: UInt8 = 0x01
+private let BG_MAJOR: UInt8 = 0x02
+private let BG_MARGIN: UInt8 = 0x04
+
+private func writeBackground(_ writer: inout Writer, _ background: CodecBackground) throws {
+    guard let pattern = BackgroundPattern.allCases.firstIndex(of: background.pattern),
+        let spacing = BackgroundSpacing.allCases.firstIndex(of: background.spacing)
+    else { throw fail(.model, "unknown background pattern or spacing") }
+    guard let rgba = parseColor(background.color), rgba.a == 255 else {
+        throw fail(.model, "a background colour must be an opaque hex colour: \(background.color)")
+    }
+    writer.u8((background.grid ? BG_GRID : 0) | (background.major ? BG_MAJOR : 0) | (background.margin ? BG_MARGIN : 0))
+    writer.u8(UInt8(pattern))
+    try writeColor(&writer, background.color)
+    writer.u8(UInt8(spacing))
+    writer.u8(quantizeOpacity(background.lineOpacity))
+}
+
+private func readBackground(_ reader: inout Reader) throws -> CodecBackground {
+    let flags = try reader.u8()
+    if flags & ~(BG_GRID | BG_MAJOR | BG_MARGIN) != 0 { throw fail(.value, "reserved background flag bits set") }
+    let patternByte = Int(try reader.u8())
+    if patternByte >= BackgroundPattern.allCases.count { throw fail(.value, "unknown background pattern") }
+    let color = try readColor(&reader)
+    if color.utf8.count == 9 { throw fail(.value, "a background colour must be opaque") }
+    let spacingByte = Int(try reader.u8())
+    if spacingByte >= BackgroundSpacing.allCases.count { throw fail(.value, "unknown background spacing") }
+    let opacity = try reader.u8()
+    if Double(opacity) > OPACITY_STEPS { throw fail(.value, "opacity over 200") }
+    return CodecBackground(
+        color: color, grid: flags & BG_GRID != 0, lineOpacity: Double(opacity) / OPACITY_STEPS, major: flags & BG_MAJOR != 0,
+        margin: flags & BG_MARGIN != 0, pattern: BackgroundPattern.allCases[patternByte], spacing: BackgroundSpacing.allCases[spacingByte]
+    )
+}
+
+// ── Comments (§6.5) ─────────────────────────────────────────────────────
+
+private let CM_ROOT: UInt8 = 0x01
+private let CM_RESOLVED: UInt8 = 0x02
+private let CM_EDITED: UInt8 = 0x04
+private let MAX_SAFE_INTEGER = 9_007_199_254_740_991
+
+/// A lower-case uuid (8-4-4-4-12): an author token.
+public func isAuthorToken(_ value: String) -> Bool {
+    let utf8 = Array(value.utf8)
+    guard utf8.count == 36 else { return false }
+    for (i, c) in utf8.enumerated() {
+        if i == 8 || i == 13 || i == 18 || i == 23 {
+            if c != 45 { return false }
+        } else if !((48...57).contains(c) || (97...102).contains(c)) {
+            return false
+        }
+    }
+    return true
+}
+
+private func writeComment(_ writer: inout Writer, _ comment: CodecComment) throws {
+    let isRoot = comment.root == nil
+    if isRoot {
+        guard let anchor = comment.anchor, anchor.x.isFinite, anchor.y.isFinite else { throw fail(.model, "a root comment needs a finite anchor") }
+    } else {
+        if comment.anchor != nil { throw fail(.model, "a reply has no anchor") }
+        if comment.resolved { throw fail(.model, "a reply cannot be resolved") }
+        if !isId(comment.root!) { throw fail(.model, "a reply's root must be an id") }
+        if comment.root == comment.id { throw fail(.model, "a reply cannot be its own root") }
+    }
+    if comment.at < 0 || comment.at > MAX_SAFE_INTEGER { throw fail(.model, "bad comment time: \(comment.at)") }
+    var author = [UInt8](repeating: 0, count: 16)
+    if !comment.author.isEmpty {
+        guard isAuthorToken(comment.author), let bytes = fromHex(comment.author.replacingOccurrences(of: "-", with: "")) else {
+            throw fail(.model, "bad comment author: \(comment.author)")
+        }
+        author = bytes
+    }
+    writer.u8((isRoot ? CM_ROOT : 0) | (comment.resolved ? CM_RESOLVED : 0) | (comment.edited ? CM_EDITED : 0))
+    writer.bytes(author)
+    try writer.varint(comment.at)
+    if isRoot {
+        try writer.f64(comment.anchor!.x)
+        try writer.f64(comment.anchor!.y)
+    } else {
+        writer.bytes(try idBytes(comment.root!))
+    }
+    let bytes = Array(comment.text.utf8)
+    try writer.varint(bytes.count)
+    writer.bytes(bytes)
+}
+
+private func readComment(_ reader: inout Reader, _ id: String) throws -> CodecComment {
+    let flags = try reader.u8()
+    if flags & ~(CM_ROOT | CM_RESOLVED | CM_EDITED) != 0 { throw fail(.value, "reserved comment flag bits set") }
+    let isRoot = flags & CM_ROOT != 0
+    if !isRoot && flags & CM_RESOLVED != 0 { throw fail(.value, "a reply cannot be resolved") }
+    let raw = toHex(try reader.bytes(16))
+    let author: String
+    if raw.allSatisfy({ $0 == "0" }) {
+        author = ""
+    } else {
+        let c = Array(raw)
+        author = [String(c[0..<8]), String(c[8..<12]), String(c[12..<16]), String(c[16..<20]), String(c[20...])].joined(separator: "-")
+    }
+    let at = try reader.varint()
+    if at > UInt64(MAX_SAFE_INTEGER) { throw fail(.value, "comment time out of range") }
+    var anchor: Point?
+    var rootId: String?
+    if isRoot {
+        let x = try reader.f64()
+        let y = try reader.f64()
+        anchor = Point(x: x, y: y)
+    } else {
+        let root = toHex(try reader.bytes(8))
+        if root == id { throw fail(.value, "a reply cannot be its own root") }
+        rootId = root
+    }
+    let length = try reader.varint()
+    if length > UInt64(reader.remaining) { throw fail(.truncated, "text runs past the item") }
+    let bytes = try reader.bytes(Int(length))
+    if !isWellFormedUTF8(bytes) { throw fail(.utf8, "text is not well-formed UTF-8") }
+    return BoardComment(anchor: anchor, at: Int(at), author: author, edited: flags & CM_EDITED != 0, id: id,
+                        resolved: flags & CM_RESOLVED != 0, root: rootId, text: String(decoding: bytes, as: UTF8.self))
+}
+
 // ── Kind + length + payload ─────────────────────────────────────────────
 
 /// Write `kind, length, payload` for an item.
@@ -343,7 +470,7 @@ public func writeItem(_ writer: inout Writer, _ item: CodecItem) throws {
     let kind: Int
     switch item {
     case .unknown(_, let unknownKind, let raw):
-        if unknownKind <= KIND_IMAGE || unknownKind > 0xffff_ffff { throw fail(.model, "bad unknown kind: \(unknownKind)") }
+        if unknownKind <= KIND_COMMENT || unknownKind > 0xffff_ffff { throw fail(.model, "bad unknown kind: \(unknownKind)") }
         try writer.varint(unknownKind)
         try writer.varint(raw.count)
         writer.bytes(raw)
@@ -357,6 +484,12 @@ public func writeItem(_ writer: inout Writer, _ item: CodecItem) throws {
     case .image(let d, _):
         try writeImage(&payload, d)
         kind = KIND_IMAGE
+    case .background(let d, _):
+        try writeBackground(&payload, d)
+        kind = KIND_BACKGROUND
+    case .comment(let d, _):
+        try writeComment(&payload, d)
+        kind = KIND_COMMENT
     }
     if let extra = item.extra { payload.bytes(extra) }
     try writer.varint(kind)
@@ -371,7 +504,8 @@ public func readItem(_ reader: inout Reader, _ id: String) throws -> CodecItem {
     let length = try reader.varint()
     if length > UInt64(reader.remaining) { throw fail(.truncated, "item runs past the body") }
     var payload = try reader.sub(Int(length))
-    if kind > UInt64(KIND_IMAGE) { return .unknown(id: id, kind: Int(kind), raw: try payload.bytes(Int(length))) }
+    if kind > UInt64(KIND_COMMENT) { return .unknown(id: id, kind: Int(kind), raw: try payload.bytes(Int(length))) }
+    if kind == UInt64(KIND_BACKGROUND) && id != BACKGROUND_ID { throw fail(.value, "a background must have the id \(BACKGROUND_ID)") }
     func rest(_ payload: inout Reader) throws -> [UInt8]? {
         payload.remaining > 0 ? try payload.bytes(payload.remaining) : nil
     }
@@ -382,6 +516,14 @@ public func readItem(_ reader: inout Reader, _ id: String) throws -> CodecItem {
     if kind == UInt64(KIND_TEXT) {
         let d = try readText(&payload, id)
         return .text(d, extra: try rest(&payload))
+    }
+    if kind == UInt64(KIND_BACKGROUND) {
+        let d = try readBackground(&payload)
+        return .background(d, extra: try rest(&payload))
+    }
+    if kind == UInt64(KIND_COMMENT) {
+        let d = try readComment(&payload, id)
+        return .comment(d, extra: try rest(&payload))
     }
     let d = try readImage(&payload, id)
     return .image(d, extra: try rest(&payload))

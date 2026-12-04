@@ -2,21 +2,28 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { callApi } from "../../_lib/api";
 import { downloadExport, type ExportProgress } from "../../_lib/export/exportAccount";
 import { isHosted, legalLinks, stripeManaged, useStrings, type Lang, type Strings } from "../../_lib/i18n";
+import { importLayoutStore } from "../../_lib/board/importLayoutSetting";
+import { resetColourPrefs } from "../../_lib/colours";
 import { getApp } from "../../_lib/store/account";
+import { AUTH_PROVIDERS, type Confirmation } from "../../_lib/store/auth";
+import { isAppleRelay, signInMethods, type Identity, type SignInMethod } from "../../_lib/store/oauth";
 import type { BillingState } from "../../_lib/store/remote";
 import { useAppState } from "../../_lib/store/useStore";
 import { closeSettings, openPaywall, openSettings, type SettingsSection } from "../../_lib/ui/dialogs";
 import { SOURCE_URL } from "../AccountButton";
+import { ProviderButton } from "../ProviderButton";
+import { DeleteShared } from "../share/DeleteShared";
+import { NameOthersSee } from "../share/ShareBits";
 import { CodeField, Modal } from "./Modal";
 import styles from "./settings.module.css";
 
 /**
- * Settings: Account (email, change email, delete account), Export,
- * Subscription (plan, seller, renewal, Manage, Withdraw from contract) and
+ * Settings: Account (email, sign-in methods, change email, delete account), Export,
+ * Imports (page layout, kept on this device), Subscription (plan, seller, renewal, Manage, Withdraw from contract) and
  * About. The labels are the ones the legal texts refer to
  * ("Settings → Account → Delete account", "Settings → Export",
  * "Settings → Subscription"), so they change only together with those.
@@ -27,6 +34,7 @@ export function Settings({ section }: { section: SettingsSection }) {
   const { lang, t } = useStrings();
   const { billing, user } = useAppState();
   const email = user?.email ?? "";
+  const identities = useIdentities();
 
   useEffect(() => {
     // The plan may have changed elsewhere (bought on the iPad, a checkout that just finished).
@@ -36,12 +44,16 @@ export function Settings({ section }: { section: SettingsSection }) {
   if (section === "delete") {
     return (
       <Modal closeLabel={t.close} onClose={closeSettings} testId="delete-account" title={t.deleteTitle}>
-        <DeleteAccount billing={billing} email={email} t={t} />
+        <DeleteAccount billing={billing} email={email} identities={identities} t={t} />
       </Modal>
     );
   }
 
   const links = legalLinks(lang);
+  // Said only for an account that uses Apple or Google: one made by emailed
+  // code has nothing to list beyond the address above.
+  const methods = signInMethods(identities ?? [], email);
+  const providers = methods.filter((method) => method.kind !== "email");
   return (
     <Modal closeLabel={t.close} onClose={closeSettings} testId="settings" title={t.settings}>
       <section className={styles.section} data-section="account">
@@ -49,7 +61,23 @@ export function Settings({ section }: { section: SettingsSection }) {
         <p className={styles.text}>
           {t.signedInAs} <strong data-testid="settings-email">{email}</strong>
         </p>
+        {providers.length > 0 ? (
+          <p className={styles.text} data-testid="sign-in-methods">
+            {t.signInMethods}: {methods.map((method) => methodLabel(method, t)).join(" · ")}
+          </p>
+        ) : null}
+        {isAppleRelay(email) ? (
+          <p className={styles.text} data-testid="relay-note">
+            {t.relayNote}
+          </p>
+        ) : null}
+        <NameOthersSee />
         <ChangeEmail t={t} />
+        {providers.length > 0 ? (
+          <p className={styles.text} data-testid="change-email-hint">
+            {isAppleRelay(email) ? t.changeEmailRelay : t.changeEmailProvider(providers.map((method) => methodName(method, t)).join(lang === "sv" ? " och " : " and "))}
+          </p>
+        ) : null}
         <button className={styles.dangerLink} data-testid="delete-account-open" onClick={() => openSettings("delete")} type="button">
           {t.deleteAccount}
         </button>
@@ -58,6 +86,16 @@ export function Settings({ section }: { section: SettingsSection }) {
       <section className={styles.section} data-section="export">
         <h3 className={styles.sectionTitle}>{t.export}</h3>
         <ExportPanel t={t} />
+      </section>
+
+      <section className={styles.section} data-section="imports">
+        <h3 className={styles.sectionTitle}>{t.imports}</h3>
+        <ImportLayoutChoice t={t} />
+      </section>
+
+      <section className={styles.section} data-section="colours">
+        <h3 className={styles.sectionTitle}>{t.colours}</h3>
+        <ResetColours t={t} />
       </section>
 
       {billing?.billing_enabled ? (
@@ -83,6 +121,86 @@ export function Settings({ section }: { section: SettingsSection }) {
     </Modal>
   );
 }
+
+/** "Reset colours to defaults" (spec §9.3): the six quick colours, no custom ones, on every device. */
+function ResetColours({ t }: { t: Strings }) {
+  const [done, setDone] = useState(false);
+  return (
+    <>
+      <p className={styles.small}>{t.coloursNote}</p>
+      <div className={styles.row}>
+        <button
+          className={styles.button}
+          data-testid="settings-reset-colours"
+          onClick={() => {
+            resetColourPrefs();
+            setDone(true);
+          }}
+          type="button"
+        >
+          {t.coloursReset}
+        </button>
+      </div>
+      {done ? (
+        <p className={styles.small} data-testid="settings-reset-colours-done" role="status">
+          {t.coloursResetDone}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** The page layout for imports (spec §10.3), kept on this device; the board asks once before it is set. */
+function ImportLayoutChoice({ t }: { t: Strings }) {
+  const { layout } = useSyncExternalStore(importLayoutStore.subscribe, importLayoutStore.getSnapshot, importLayoutStore.getServerSnapshot);
+  useEffect(() => importLayoutStore.hydrate(), []);
+  return (
+    <>
+      <div className={styles.row} role="group" aria-label={t.pageLayout}>
+        <span className={styles.text}>{t.pageLayout}</span>
+        {(["horizontal", "vertical"] as const).map((choice) => (
+          <button
+            aria-pressed={layout === choice}
+            className={layout === choice ? styles.primary : styles.button}
+            data-testid={`settings-layout-${choice}`}
+            key={choice}
+            onClick={() => importLayoutStore.set(choice)}
+            type="button"
+          >
+            {choice === "horizontal" ? t.pageLayoutHorizontal : t.pageLayoutVertical}
+          </button>
+        ))}
+      </div>
+      <p className={styles.small}>{t.pageLayoutNote}</p>
+    </>
+  );
+}
+
+/**
+ * The ways the account signs in, as the Auth server lists them: `undefined`
+ * while asking, `null` when it could not be asked.
+ */
+function useIdentities(): Identity[] | null | undefined {
+  const [identities, setIdentities] = useState<Identity[] | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    void getApp()
+      .auth.identities()
+      .catch(() => null)
+      .then((found) => {
+        if (live) setIdentities(found);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return identities;
+}
+
+const methodName = (method: SignInMethod, t: Strings) => (method.kind === "apple" ? t.methodApple : method.kind === "google" ? t.methodGoogle : t.methodEmail);
+/** "Email code", "Apple (x@privaterelay.appleid.com)": a provider is named with the address it knows the account by. */
+const methodLabel = (method: SignInMethod, t: Strings) =>
+  method.kind !== "email" && method.address ? `${methodName(method, t)} (${method.address})` : methodName(method, t);
 
 const authProblem = (message: string, t: Strings) =>
   /expired|invalid/i.test(message)
@@ -407,12 +525,45 @@ function Withdraw({ email, lang, onClose, plan, t }: { email: string; lang: Lang
  * Delete account (checklist A2, §H4): the warning, then a code sent to the
  * account's own address proves it is the owner asking, then the server
  * erases the files, the rows and the account, and this device is wiped.
+ *
+ * An account that uses Sign in with Apple proves it with Apple instead
+ * (where this deployment offers Apple): the page leaves for Apple and comes
+ * back with a fresh session and Apple's token of it, which the deletion
+ * hands to the server to revoke at Apple (Apple's rule for apps that offer
+ * Sign in with Apple). The token is held in memory until then, never stored.
  */
-function DeleteAccount({ billing, email, t }: { billing: BillingState | null; email: string; t: Strings }) {
-  const [step, setStep] = useState<"warn" | "code">("warn");
+function DeleteAccount({
+  billing,
+  email,
+  identities,
+  t,
+}: {
+  billing: BillingState | null;
+  email: string;
+  identities: Identity[] | null | undefined;
+  t: Strings;
+}) {
+  // Back from Apple: how the confirmation went.
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(() => getApp().auth.confirmation);
+  const confirmed = confirmation?.outcome === "confirmed";
+  useEffect(() => {
+    getApp().auth.confirmation = null;
+  }, []);
+  const usesApple = identities?.some((identity) => identity.provider === "apple") ?? false;
+  const withApple = usesApple && AUTH_PROVIDERS.includes("apple");
+  const [leaving, setLeaving] = useState(false);
+  const [step, setStep] = useState<"warn" | "code">(confirmed ? "code" : "warn");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    confirmation?.outcome === "other-account"
+      ? t.signInOtherAccount
+      : confirmation?.outcome === "failed"
+        ? t.signInFailed("Apple")
+        : confirmation?.outcome === "offline"
+          ? t.offline
+          : null
+  );
   // Known from the plan, or learned from the server when it refuses.
   const [apple, setApple] = useState(
     billing?.source === "apple" && (billing.status === "active" || billing.status === "grace" || billing.status === "billing_retry")
@@ -430,7 +581,9 @@ function DeleteAccount({ billing, email, t }: { billing: BillingState | null; em
     }
   };
 
-  const erase = async () => {
+  // Apple out of reach during the deletion: the first time, try again; the second, the person may delete anyway (GDPR art. 17).
+  const [appleFailures, setAppleFailures] = useState(0);
+  const erase = async (skipAppleRevoke = false) => {
     setBusy(true);
     setError(null);
     const app = getApp();
@@ -442,7 +595,13 @@ function DeleteAccount({ billing, email, t }: { billing: BillingState | null; em
       return;
     }
     setCode("");
-    const result = await callApi("/api/account/delete", { acknowledge_apple: apple, confirm: true });
+    const token = confirmation?.appleToken;
+    const result = await callApi("/api/account/delete", {
+      acknowledge_apple: apple,
+      confirm: true,
+      ...(token ? { apple: { client: "web", ...token } } : {}),
+      ...(skipAppleRevoke ? { skip_apple_revoke: true } : {}),
+    });
     if (result.json.deleted === true) {
       await app.accountDeleted();
       closeSettings();
@@ -453,8 +612,14 @@ function DeleteAccount({ billing, email, t }: { billing: BillingState | null; em
       // The warning is shown; pressing delete again goes through.
       setApple(true);
       setVerified(true);
+    } else if (result.json.step === "apple") {
+      // Apple could not be reached; nothing was deleted. Apple's token was not used up, so the same press tries again.
+      setVerified(true);
+      setAppleFailures((count) => count + 1);
     } else if (result.error === "reauth_required") {
+      // Too long ago: confirm again.
       setVerified(false);
+      setConfirmation(null);
       setStep("warn");
       setError(t.wrongCode);
     } else {
@@ -462,21 +627,56 @@ function DeleteAccount({ billing, email, t }: { billing: BillingState | null; em
       setVerified(true);
     }
   };
-  const [verified, setVerified] = useState(false);
+  const [verified, setVerified] = useState(confirmed);
+
+  /** Off to Apple; the page comes back here with the dialog open again. */
+  const confirmWithApple = () => {
+    setError(null);
+    setLeaving(true);
+    const problem = getApp().auth.startProvider("apple", "delete");
+    if (problem) {
+      setLeaving(false);
+      setError(problem);
+    }
+  };
 
   return (
     <>
       <p className={styles.text}>{t.deleteText}</p>
+      <DeleteShared />
       {apple ? (
         <p className={styles.error} data-testid="delete-apple-warning">
           {t.deleteApple}
         </p>
       ) : null}
-      {step === "code" ? (
+      {step === "warn" && withApple ? (
+        <p className={styles.text} data-testid="delete-apple-step">
+          {t.deleteAppleStep}
+        </p>
+      ) : null}
+      {usesApple && !withApple ? (
+        <p className={styles.text} data-testid="delete-apple-manual">
+          {t.deleteAppleManual}
+        </p>
+      ) : null}
+      {step === "code" && confirmed ? (
+        <p className={styles.ok} data-testid="delete-apple-ready">
+          {t.deleteAppleReady}
+        </p>
+      ) : step === "code" ? (
         <>
           <p className={styles.text}>{t.deleteCodeStep(email)}</p>
           {verified ? null : <CodeField label={t.code} onChange={setCode} value={code} />}
         </>
+      ) : null}
+      {appleFailures === 1 ? (
+        <p className={styles.error} data-testid="delete-apple-retry" role="alert">
+          {t.deleteAppleRetry}
+        </p>
+      ) : appleFailures >= 2 ? (
+        <p className={styles.error} data-testid="delete-apple-unreachable" role="alert">
+          {t.deleteAppleUnreachable}
+        </p>
       ) : null}
       {error ? (
         <p className={styles.error} role="alert">
@@ -489,9 +689,14 @@ function DeleteAccount({ billing, email, t }: { billing: BillingState | null; em
             <button className={styles.button} data-testid="delete-export-first" disabled={busy} onClick={() => openSettings("export")} type="button">
               {t.deleteExportFirst}
             </button>
-            <button className={styles.danger} data-testid="delete-send-code" disabled={busy} onClick={() => void send()} type="button">
-              {busy ? t.sending : t.sendCode}
-            </button>
+            {withApple ? (
+              <ProviderButton disabled={busy || leaving} label={t.continueApple} onClick={confirmWithApple} provider="apple" testId="delete-apple" />
+            ) : (
+              // Which way to confirm is known once the account's sign-in methods are.
+              <button className={styles.danger} data-testid="delete-send-code" disabled={busy || identities === undefined} onClick={() => void send()} type="button">
+                {busy ? t.sending : t.sendCode}
+              </button>
+            )}
           </>
         ) : (
           <button
@@ -504,6 +709,11 @@ function DeleteAccount({ billing, email, t }: { billing: BillingState | null; em
             {busy ? t.deleting : t.deleteConfirm}
           </button>
         )}
+        {step === "code" && appleFailures >= 2 ? (
+          <button className={styles.danger} data-testid="delete-anyway" disabled={busy} onClick={() => void erase(true)} type="button">
+            {t.deleteAnyway}
+          </button>
+        ) : null}
         <button className={styles.button} disabled={busy} onClick={() => openSettings("account")} type="button">
           {t.cancel}
         </button>

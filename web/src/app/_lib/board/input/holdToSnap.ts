@@ -43,3 +43,15 @@ export class HoldTimer {
 
 /** The minimum shape size: 24 screen px, in board units. */
 export const snapMinSize = (zoom: number) => 24 / zoom;
+
+/**
+ * Hold at stroke start (spec §7): when the hold timer fires, a freehand
+ * stroke whose every point is within 6 screen px (at `zoom`) of its first
+ * point becomes a straight line from that point. `points` are board units.
+ */
+export function isStartHold(points: Point[], zoom: number): boolean {
+  if (points.length === 0) return false;
+  const first = points[0];
+  const reach = SHAPE_SNAP_HOLD_TOLERANCE_PX / zoom;
+  return points.every((p) => Math.hypot(p.x - first.x, p.y - first.y) <= reach);
+}

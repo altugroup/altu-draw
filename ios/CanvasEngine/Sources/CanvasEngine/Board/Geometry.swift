@@ -161,10 +161,10 @@ public func rectsOverlap(_ a: Rect, _ b: Rect) -> Bool {
 }
 
 /// Everything a stroke paints, in board units: the geometry plus half the
-/// widest pass (the neon aura is 2.2 × width). Used for culling, so it errs
-/// on the large side.
+/// line width (pen and highlighter alike). Used for culling, so it errs on
+/// the large side.
 public func strokeInkBounds(_ stroke: Stroke) -> Rect {
-    let reach = (stroke.brush == .neon ? 1.1 : 0.5) * stroke.width
+    let reach = 0.5 * stroke.width
     return padRect(geometryBounds(stroke.geometry), reach)
 }
 

@@ -35,7 +35,9 @@ struct PaywallView: View {
         let offer = paywallOffer(billing, stripeManaged: AppConfig.stripeManaged)
         SettingsModal(title: strings.paywallTitle, closeLabel: strings.notNow, identifier: "paywall", onClose: close) {
             SettingsText(
-                text: reason == .canvases && max != nil
+                text: reason == .sharing
+                    ? strings.paywallSharing
+                    : reason == .canvases && max != nil
                     ? strings.paywallLimit(max!)
                     : reason == .bytes && billing?.limits.max_bytes != nil ? strings.paywallBytes : strings.paywallIntro,
                 identifier: "paywall-reason"

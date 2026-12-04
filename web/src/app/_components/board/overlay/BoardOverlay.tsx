@@ -2,15 +2,22 @@
 
 "use client";
 
-import { GripHorizontal, Sticker } from "lucide-react";
-import { useRef, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { Equal, GripHorizontal, Sigma, Sticker } from "lucide-react";
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { toBoard, toScreen, type Camera } from "../../../_lib/board/camera";
 import { replaceText, type BoardEngine } from "../../../_lib/board/engine/BoardEngine";
 import { saveSelectionAsSticker, selectionKey } from "../../../_lib/board/engine/contentOps";
 import { activateAt } from "../../../_lib/board/engine/activation";
 import { LiveEdit } from "../../../_lib/board/engine/liveEdit";
+import { convertSelectionToMath } from "../../../_lib/board/engine/mathConvert";
+import { applyAutocomplete, closeAutocomplete, openAutocomplete } from "../../../_lib/board/engine/mathAutocomplete";
+import { autocompletableBox, type AutocompleteOption } from "../../../_lib/board/math/autocomplete";
+import { convertibleStrokes } from "../../../_lib/board/math/convert";
+import { browserMathRecognizer } from "../../../_lib/board/math/recognizer";
+import { useStrings, type Strings } from "../../../_lib/i18n";
 import type { BoardUiState } from "../../../_lib/board/engine/uiState";
 import type { Rect } from "../../../_lib/board/geometry";
+import { gripClearLine, gripTop } from "../../../_lib/board/grip";
 import { localPoint } from "../../../_lib/board/input/pointers";
 import { pencilOnlyStore } from "../../../_lib/board/pencilOnly";
 import {
@@ -23,6 +30,7 @@ import {
 import { MIN_BOX_PX, resizeBox, type Corner } from "../../../_lib/board/text";
 import type { BoardImage, TextBox } from "../../../_lib/board/types";
 import { beginHandleDrag } from "../handleDrag";
+import { latexToHtml } from "../text/latex";
 import { useCamera, useLiveBoard } from "../useEngineState";
 import styles from "./overlay.module.css";
 
@@ -86,9 +94,17 @@ function cornerCentre(corner: Corner, left: number, top: number, width: number, 
 /**
  * A grip sits 28 px above the top-left corner, or 4 px inside the box when
  * its top edge is near the top of the view (or above it: then 4 px below
- * the top of the view, still over the box).
+ * the top of the view, still over the box). The top of the view is where a
+ * press reaches the grip: below the toolbar where the grip would be under
+ * it (issue #9). The board fills the window, so the toolbar's place in the
+ * window is its place over the board.
  */
-const gripTop = (top: number) => (top < 26 ? Math.max(top, 0) + 4 : top - 28);
+function gripTopAt(left: number, top: number): number {
+  const bar = typeof document === "undefined" ? null : document.querySelector('[role="toolbar"][aria-label="Board tools"]');
+  const box = bar?.getBoundingClientRect();
+  const toolbar = box ? { maxX: box.right, maxY: box.bottom, minX: box.left, minY: box.top } : null;
+  return gripTop(top, gripClearLine(left, 0, toolbar));
+}
 
 /** The pointer's movement since the press, in screen px. */
 function dragDelta(start: { x: number; y: number }, event: PointerEvent) {
@@ -115,6 +131,16 @@ function SelectionFrame({
   const key = selectionKey(ids);
   const saved = ui.savedSticker?.key === key ? ui.savedSticker.number : null;
   const lastPressType = useRef("mouse");
+  const { t } = useStrings();
+  const mathable = !engine.readOnly && convertibleStrokes(engine.board, ids) !== null;
+  const converting = ui.mathConvert?.key === key;
+  const completable = !engine.readOnly && autocompletableBox(engine.board, ids) !== null;
+  const offer = ui.mathAutocomplete?.key === key ? ui.mathAutocomplete : null;
+  // Results offered for another selection are closed (spec §9.7).
+  const staleOffer = ui.mathAutocomplete !== null && ui.mathAutocomplete.key !== key;
+  useEffect(() => {
+    if (staleOffer) closeAutocomplete(engine);
+  }, [engine, staleOffer]);
 
   // The frame covers what its first click selected, so a double-click on
   // a text box or image lands here (spec §8.1): open it. Detected from the
@@ -194,20 +220,153 @@ function SelectionFrame({
           </div>
         );
       })}
-      <button
-        className={styles.stickerPill}
-        data-saved={saved !== null || undefined}
-        disabled={saved !== null}
-        onClick={() => void saveSelectionAsSticker(engine)}
-        onPointerDown={(event) => event.stopPropagation()}
-        style={{ left: rect.left + rect.width / 2, top: rect.top - 8 }}
-        title="Save as a sticker you can place on any board"
-        type="button"
-      >
-        <Sticker aria-hidden="true" size={13} strokeWidth={2.6} />
-        <span>{saved !== null ? `Saved as sticker ${saved}` : "Save as sticker"}</span>
-      </button>
+      <div className={styles.selectionPills} style={{ left: rect.left + rect.width / 2, top: rect.top - 8 }}>
+        <button
+          className={styles.stickerPill}
+          data-saved={saved !== null || undefined}
+          disabled={saved !== null}
+          onClick={() => void saveSelectionAsSticker(engine)}
+          onPointerDown={(event) => event.stopPropagation()}
+          title="Save as a sticker you can place on any board"
+          type="button"
+        >
+          <Sticker aria-hidden="true" size={13} strokeWidth={2.6} />
+          <span>{saved !== null ? `Saved as sticker ${saved}` : "Save as sticker"}</span>
+        </button>
+        {mathable ? (
+          <button
+            className={styles.stickerPill}
+            data-busy={converting || undefined}
+            disabled={ui.mathConvert !== null}
+            onClick={() => void convertSelectionToMath(engine, browserMathRecognizer())}
+            onPointerDown={(event) => event.stopPropagation()}
+            title={t.mathConvertHint}
+            type="button"
+          >
+            <Sigma aria-hidden="true" size={13} strokeWidth={2.6} />
+            <span>{mathLabel(t, converting ? ui.mathConvert : null)}</span>
+          </button>
+        ) : null}
+        {completable ? (
+          <button
+            aria-expanded={offer?.options ? true : undefined}
+            className={styles.stickerPill}
+            data-busy={(offer && !offer.options) || undefined}
+            disabled={offer !== null && offer.options === null}
+            onClick={() => (offer ? closeAutocomplete(engine) : void openAutocomplete(engine))}
+            onPointerDown={(event) => event.stopPropagation()}
+            title={t.autocompleteHint}
+            type="button"
+          >
+            <Equal aria-hidden="true" size={13} strokeWidth={2.6} />
+            <span>{offer && !offer.options ? t.autocompleteCalculating : t.autocomplete}</span>
+          </button>
+        ) : null}
+      </div>
+      {offer?.options ? (
+        <AutocompleteMenu
+          engine={engine}
+          left={rect.left + rect.width / 2}
+          options={offer.options}
+          top={rect.top + rect.height + 8}
+        />
+      ) : null}
     </>
+  );
+}
+
+/** The Convert to math pill's caption: idle, downloading the model, or reading. */
+function mathLabel(t: Strings, state: BoardUiState["mathConvert"]): string {
+  if (!state) return t.mathConvert;
+  if (state.phase === "loading") return t.mathLoading(Math.round(state.progress * 100));
+  return t.mathReading;
+}
+
+// ── Autocomplete results ───────────────────────────────────────────────
+
+const autocompleteLabels = (t: Strings): Record<AutocompleteOption["kind"], string> => ({
+  calculate: t.autocompleteCalculate,
+  decimal: t.autocompleteDecimal,
+  expand: t.autocompleteExpand,
+  factor: t.autocompleteFactor,
+  simplify: t.autocompleteSimplify,
+  solve: t.autocompleteSolve,
+});
+
+const optionLabel = (t: Strings, option: AutocompleteOption) =>
+  option.kind === "solve" && option.variable ? null : autocompleteLabels(t)[option.kind];
+
+/**
+ * The results the selected formula can be completed with (spec §9.7),
+ * centred 8 px under the selection frame, each with its label and the
+ * result as it will look. Choosing one adds it; Escape or a press
+ * elsewhere closes the list.
+ */
+function AutocompleteMenu({
+  engine,
+  left,
+  options,
+  top,
+}: {
+  engine: BoardEngine;
+  left: number;
+  options: AutocompleteOption[];
+  top: number;
+}) {
+  const { t } = useStrings();
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) closeAutocomplete(engine);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      event.preventDefault();
+      closeAutocomplete(engine);
+    };
+    // A press on the pill itself toggles; it stops its own pointerdown.
+    window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [engine]);
+
+  return (
+    <div
+      aria-label={t.autocomplete}
+      className={styles.autocompleteMenu}
+      onPointerDown={(event) => event.stopPropagation()}
+      ref={menuRef}
+      role="menu"
+      style={{ left, top }}
+    >
+      {options.map((option) => (
+        <button
+          className={styles.autocompleteOption}
+          data-kind={option.kind}
+          key={`${option.kind}:${option.line}`}
+          onClick={() => applyAutocomplete(engine, option)}
+          role="menuitem"
+          type="button"
+        >
+          <span className={styles.autocompleteLabel}>
+            {optionLabel(t, option) ?? (
+              <>
+                {t.autocompleteSolveFor}{" "}
+                <span dangerouslySetInnerHTML={{ __html: latexToHtml(`$${option.variable}$`) }} />
+              </>
+            )}
+          </span>
+          <span
+            className={styles.autocompleteResult}
+            dangerouslySetInnerHTML={{ __html: latexToHtml(`$${option.line}$`) }}
+          />
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -241,7 +400,7 @@ function TextControls({ box, camera, engine }: { box: TextBox; camera: Camera; e
         className={styles.textGrip}
         onPointerDown={(event) => drag(event, (start, dx, dy) => ({ ...start, x: start.x + dx, y: start.y + dy }))}
         role="button"
-        style={{ left: rect.left, top: gripTop(rect.top) }}
+        style={{ left: rect.left, top: gripTopAt(rect.left, rect.top) }}
       >
         <GripHorizontal aria-hidden="true" size={15} strokeWidth={2.6} />
       </div>
@@ -305,7 +464,7 @@ function ImageControls({ camera, engine, image }: { camera: Camera; engine: Boar
         className={styles.imageGrip}
         onPointerDown={(event) => drag(event, (start, dx, dy) => ({ ...start, x: start.x + dx, y: start.y + dy }))}
         role="button"
-        style={{ left: rect.left, top: gripTop(rect.top) }}
+        style={{ left: rect.left, top: gripTopAt(rect.left, rect.top) }}
       >
         <GripHorizontal aria-hidden="true" size={15} strokeWidth={2.6} />
       </div>

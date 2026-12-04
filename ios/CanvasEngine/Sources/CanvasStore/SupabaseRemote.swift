@@ -68,7 +68,7 @@ public final class SupabaseRemote: Remote, @unchecked Sendable {
         return components.url!
     }
 
-    private func send(
+    func send(
         _ method: String, _ path: String, query: [(String, String)] = [], json: Any? = nil, body: Data? = nil,
         headers: [String: String] = [:]
     ) async throws -> Data {
@@ -98,11 +98,11 @@ public final class SupabaseRemote: Remote, @unchecked Sendable {
         throw classify(code: code, message: message ?? "HTTP \(response.statusCode)", status: response.statusCode)
     }
 
-    private func rows(_ data: Data) -> [[String: Any]] {
+    func rows(_ data: Data) -> [[String: Any]] {
         ((try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]]) ?? []
     }
 
-    private func rpc(_ name: String, _ arguments: [String: Any]) async throws -> Data {
+    func rpc(_ name: String, _ arguments: [String: Any]) async throws -> Data {
         try await send("POST", "/rest/v1/rpc/\(name)", json: arguments)
     }
 
@@ -150,7 +150,7 @@ public final class SupabaseRemote: Remote, @unchecked Sendable {
             let data = try await send(
                 "GET", "/rest/v1/library_nodes",
                 query: [
-                    ("select", "id,parent_id,kind,name,sort_order,deleted,deleted_at,created_at,updated_at"), ("order", "id"),
+                    ("select", "id,parent_id,kind,name,sort_order,deleted,deleted_at,created_at,updated_at,owner_id"), ("order", "id"),
                     ("offset", String(from)), ("limit", String(PAGE)),
                 ]
             )
@@ -162,10 +162,13 @@ public final class SupabaseRemote: Remote, @unchecked Sendable {
     }
 
     public func insertNode(_ row: NodeRow) async throws {
-        let body: [String: Any] = [
+        var body: [String: Any] = [
             "created_at": row.created_at, "deleted": row.deleted, "id": row.id, "kind": row.kind.rawValue, "name": row.name,
             "parent_id": row.parent_id ?? NSNull() as Any, "sort_order": row.sort_order,
         ]
+        // The tree's owner (collaboration §2.3): inside someone else's shared
+        // folder the node is theirs, so it is sent rather than left to the default.
+        if let owner = row.owner_id { body["owner_id"] = owner }
         _ = try await send(
             "POST", "/rest/v1/library_nodes", query: [("on_conflict", "id")], json: body,
             headers: ["Prefer": "resolution=ignore-duplicates,return=minimal"]
@@ -218,6 +221,27 @@ public final class SupabaseRemote: Remote, @unchecked Sendable {
         )
     }
 
+    // ── Preferences ─────────────────────────────────────────────────────
+
+    public func getPreferences() async throws -> PreferencesRow? {
+        let data = try await send(
+            "GET", "/rest/v1/user_preferences", query: [("select", "quick_colours,custom_colours,updated_at"), ("limit", "1")]
+        )
+        guard let row = rows(data).first else { return nil }
+        return PreferencesRow(
+            custom_colours: row["custom_colours"] as? [String] ?? [], quick_colours: row["quick_colours"] as? [String] ?? [],
+            updated_at: row["updated_at"] as? String
+        )
+    }
+
+    public func upsertPreferences(_ row: PreferencesRow) async throws {
+        let body: [String: Any] = ["custom_colours": row.custom_colours, "quick_colours": row.quick_colours]
+        _ = try await send(
+            "POST", "/rest/v1/user_preferences", query: [("on_conflict", "user_id")], json: body,
+            headers: ["Prefer": "resolution=merge-duplicates,return=minimal"]
+        )
+    }
+
     // ── Files ───────────────────────────────────────────────────────────
 
     public func fileExists(_ path: String) async throws -> Bool {
@@ -253,10 +277,12 @@ public final class SupabaseRemote: Remote, @unchecked Sendable {
         }
     }
 
-    public func recordBoardFile(_ boardId: String, _ hash: String, _ ext: String, _ byteSize: Int) async throws {
+    public func recordBoardFile(_ boardId: String, _ hash: String, _ ext: String, _ byteSize: Int, owner: String?) async throws {
+        var row: [String: Any] = ["board_id": boardId, "byte_size": byteSize, "ext": ext, "hash": hash]
+        if let owner { row["owner_id"] = owner }
         _ = try await send(
             "POST", "/rest/v1/board_files", query: [("on_conflict", "board_id,hash")],
-            json: ["board_id": boardId, "byte_size": byteSize, "ext": ext, "hash": hash],
+            json: row,
             headers: ["Prefer": "resolution=ignore-duplicates,return=minimal"]
         )
     }

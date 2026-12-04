@@ -13,6 +13,9 @@ import WebKit
 enum Route: Equatable {
     case library(folder: String?, trash: Bool)
     case board(String)
+    /// The Shared with me page, or a shared folder on it (collaboration §1.9;
+    /// the web's `/app/shared?folder=…`).
+    case shared(folder: String?)
 
     static let home = Route.library(folder: nil, trash: false)
 }
@@ -47,6 +50,11 @@ final class AppModel: ObservableObject {
     @Published private(set) var lang = Lang.current
     /// The web server's own routes (linking a purchase, account deletion).
     private(set) lazy var api = ApiClient(base: AppConfig.webBaseURL, transport: transport) { [weak self] in await self?.store?.auth.freshToken() }
+
+    /// The ways the account is known to the server (emailed code, Apple,
+    /// Google), read when Settings opens; nil until known.
+    @Published private(set) var identities: [AuthIdentity]?
+    private var identitiesOf: String?
 
     private var boardsOf: ObjectIdentifier?
     private var unsubscribeBoards: (() -> Void)?
@@ -99,6 +107,10 @@ final class AppModel: ObservableObject {
         // An account opened on this device: what the App Store says it has
         // bought is handed to the server (docs/BILLING.md, "What the app must do").
         if state.accountReady, !wasReady { PurchaseStore.shared.accountOpened() }
+        if state.user?.id != identitiesOf {
+            identitiesOf = state.user?.id
+            identities = nil
+        }
         libraryTick &+= 1
         let boards = store.account?.boards
         let id = boards.map { ObjectIdentifier($0) }
@@ -108,6 +120,10 @@ final class AppModel: ObservableObject {
             unsubscribeBoards = boards?.subscribe { [weak self] in self?.boardsVersion &+= 1 }
             boardsVersion &+= 1
         }
+        // The account's quick colours and My colours (spec §9.3).
+        ColourPrefsModel.shared.attach(store.account?.preferences)
+        // Shared boards: notices, and a link that waited for sign-in (collaboration §1.4).
+        ShareModel.shared.accountChanged(store.account)
         // Signed out (here, or by the server): nothing of the account stays on screen.
         if state.user == nil, route != .home {
             route = .home
@@ -159,6 +175,21 @@ final class AppModel: ObservableObject {
         settings = tab
         // The plan may have changed elsewhere (bought on the web, on another device).
         Task { try? await account?.billing.refresh() }
+        Task { await loadIdentities() }
+    }
+
+    /// Asks the server how the account signs in. What was known stays when
+    /// the server is not reached.
+    func loadIdentities() async {
+        #if DEBUG
+        if let given = DebugSocial.identities {
+            identities = given
+            return
+        }
+        #endif
+        let user = state.user?.id
+        guard let found = await store?.auth.identities(), state.user?.id == user else { return }
+        identities = found
     }
 
     // ── The device ──────────────────────────────────────────────────────
@@ -204,7 +235,12 @@ final class AppModel: ObservableObject {
         // folders anew), then every file.
         URLCache.shared.removeAllCachedResponses()
         HTTPCookieStorage.shared.removeCookies(since: .distantPast)
-        await WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+        // WebKit's data store is main-thread only: asked from elsewhere, its answer can never come.
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            DispatchQueue.main.async {
+                WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) { done.resume() }
+            }
+        }
         let files = FileManager.default
         var folders = [FileManager.SearchPathDirectory.applicationSupportDirectory, .cachesDirectory, .documentDirectory]
             .flatMap { files.urls(for: $0, in: .userDomainMask) }
@@ -216,7 +252,7 @@ final class AppModel: ObservableObject {
         }
         let defaults = UserDefaults.standard
         if let domain = Bundle.main.bundleIdentifier {
-            let kept = [PENCIL_ONLY_STORAGE_KEY, Lang.storageKey]
+            let kept = [PENCIL_ONLY_STORAGE_KEY, IMPORT_LAYOUT_STORAGE_KEY, Lang.storageKey, LastBackground.key]
             for key in (defaults.persistentDomain(forName: domain) ?? [:]).keys where !kept.contains(key) {
                 defaults.removeObject(forKey: key)
             }
@@ -244,6 +280,8 @@ final class AppTransport: HTTPTransport, @unchecked Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         #if DEBUG
         if offline { throw URLError(.notConnectedToInternet) }
+        // The UI tests' stand-in for Apple's part of an id-token sign-in (Debug/TestSocialProvider.swift).
+        if let answer = DebugSocial.shared.intercept(request) { return answer }
         #endif
         return try await inner.send(request)
     }

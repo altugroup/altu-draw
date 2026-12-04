@@ -2,25 +2,15 @@
 title: Terms of Service
 product: Altu Draw
 language: en
-version: "1.2"
-last_updated: 2026-12-03
+version: "1.4"
+last_updated: 2026-12-04
 path: /terms
 translation: terms.sv.md
 ---
 
-<!--
-EDITOR NOTES (not shown on the page; remove before publishing)
-- AI-drafted, not yet reviewed by a Swedish-qualified lawyer.
-- Written for Stripe Managed Payments (Link sells on the web). Section 6.3
-  and Appendix A apply only if the plain-Stripe fallback is used (Altu
-  sells). Delete them otherwise.
-- Prices are deliberately not in this text: they are shown at the point of
-  purchase (App Store / checkout / pricing page), incl. VAT.
--->
-
 # Terms of Service
 
-**Altu Draw** · Version 1.2 · Last updated 3 December 2026
+**Altu Draw** · Version 1.4 · Last updated 4 December 2026
 
 These terms are the agreement between you and **Altu Group AB**
 (559546-5823, Kungsgatan 4, 411 19 Göteborg, Sweden; "Altu", "we") for
@@ -33,9 +23,12 @@ under mandatory consumer law.
 
 ## 1. The Service
 
-Altu Draw is a personal whiteboard for your own notes. Your boards are
-stored on our servers so they are kept in step between your devices. The
-Service has no sharing between users and no public content.
+Altu Draw is a whiteboard for your notes. Your boards are stored on our
+servers so they are kept in step between your devices. You can share a
+board or a folder with people you choose, by inviting them by email or
+by turning on a link, and work on it together in real time (section 7). The Service has no public content:
+there are no public profiles, no search for people or boards, and no
+messages between users.
 
 **App Store.** If you got the app from the App Store, Apple's Licensed
 Application End User License Agreement
@@ -54,15 +47,19 @@ responsible for it.
 ## 2. Your account
 
 - You need an account, created with your email address, to use the
-  Service.
+  Service. This also applies to joining a board someone shared with you.
 - **Age.** You must be at least 13 to create an account yourself. A child
   under 13 may use the Service only if a parent or guardian creates the
   account or agrees to it. If you are under 18, you need a parent's or
   guardian's permission to buy a subscription.
-- Keep access to your email account safe: anyone who can read it can sign
-  in to Altu Draw. Tell us at once if you think someone else has used
-  your account.
+- Keep access to your email account, and to your Apple or Google account
+  if you sign in with it, safe: anyone who can use it can sign in to Altu
+  Draw. Tell us at once if you think someone else has used your account.
 - One account is for one person.
+- **Display name.** When you first share or join a board, you choose a
+  display name that the other people on the board see. It does not have
+  to be your real name, but it must not pretend to be someone else or be
+  offensive.
 
 ## 3. Free plan and Altu Draw Plus
 
@@ -82,6 +79,24 @@ responsible for it.
   import or restore boards. If you delete boards until you are within the limit,
   your account works as a normal free account again; if you subscribe
   again, all your boards become editable.
+- **Sharing needs Plus, joining is free.** To share a board you own
+  or folder you own (invite people, turn on the link, work on it
+  together live), you need Plus.
+  Anyone with an account can join a board shared with them, on any plan,
+  and boards shared with you (also in folders shared with you) do not
+  count towards your own board limit.
+  Your own plan never affects boards others have shared with you.
+- **When the owner's Plus ends, sharing pauses.** Members keep access but
+  can only open, view and export the board, and make a copy of it in
+  their own account (a copy counts towards their own limit, as any other
+  board does). Invitations and the link stop letting new people join. The owner's own
+  editing follows the rule above: the owner can still edit the board only
+  if it is one of the boards that stay editable. If the owner subscribes
+  again, sharing resumes with the same members, invitations and link
+  settings. Changes a
+  member made offline that had not reached us before sharing paused are
+  not added to the board; the app offers to save them as the member's own
+  copy instead.
 
 ## 4. Who sells the subscription
 
@@ -101,9 +116,7 @@ subscribed, look in Settings → Subscription in the app.
   cancel it. You are charged at the start of each period.
 - **Reminder before a yearly renewal.** For a yearly subscription you get
   a reminder by email at least one month before the last day you can
-  cancel before it renews. <!-- DECIDE/VERIFY: required by lag (2014:1449)
-  where Altu is the seller; confirm with the lawyer whether Apple's and
-  Link's own renewal emails meet it, or whether Altu must send its own. -->
+  cancel before it renews.
 - **Free trial.** Where a free trial is offered, it is shown before you
   buy. If you do not cancel before the trial ends, the subscription starts
   and you are charged. You can use a free trial once.
@@ -141,7 +154,7 @@ web app, or contact Link support at link.com.
 
 <!-- IF altu-seller -->
 **6.3 Purchases where Altu is the seller.**
-<!-- Only if the plain-Stripe fallback is used; delete otherwise. -->
+
 You can withdraw by using the **"Withdraw from contract here"** function
 in Settings → Subscription (available throughout the 14 days), by sending
 the form in Appendix A, or by any other clear statement to
@@ -155,16 +168,17 @@ for the days you had Plus during the withdrawal period, and we refund the
 rest.
 <!-- ENDIF -->
 
-## 7. Your content
+## 7. Your content, and shared boards and folders
 
 - **You own your content.** We claim no rights to your notes, drawings,
   images or PDFs.
 - You give us only the permission we need to store, copy (for backups and
-  between your devices), process and display your content to you, for as
-  long as it is on the Service. We do not use your content for anything
-  else and do not train AI on it.
-- You are responsible for having the right to store what you upload, for
-  example images or PDFs made by others.
+  between devices), process and display your content to you and to the
+  people you share it with, for as long as it is on the Service. We do
+  not use your content for anything else and do not train AI on it.
+- You are responsible for having the right to store and share what you
+  upload, for example images or PDFs made by others, or information about
+  other people.
 - **Export and switching.** You can export all your boards, your library
   and your images at any time, free of charge, from Settings → Export, in
   an open, documented, machine-readable format. You can use the export
@@ -176,30 +190,101 @@ rest.
 - **Keep your own copies** of anything important. We take backups, but
   they are for restoring the Service, not individual boards.
 
+**Shared boards and folders.**
+
+- **Roles.** The person who created a board or folder is its **owner**.
+  The owner can give people **Can edit** (they can change everything,
+  also what others added) or **Can view** (they can only look and
+  export).
+- **How to share.** The owner can invite people by email address. If
+  the address has no account yet, the invitation waits up to 30 days for
+  someone to sign in with that address. The owner can also set general
+  access to **Anyone with the link** (view or edit): anyone who has the
+  link and is signed in can then join and becomes a member, until the
+  owner sets it back to **Restricted** (which removes the people who
+  joined through the link), resets the link, or removes them. Boards
+  shared with you are listed under "Shared with me", and you can leave
+  them at any time. Limits, such as the number of members, are shown in
+  the app.
+- **Sharing a folder shares everything in it, now and later.** Everyone
+  with access to a folder can see everything in it, with their role,
+  also boards and folders that are added or moved into it later. Moving
+  one of your boards into a folder you share shares that board with
+  everyone who has access to the folder; moving it out stops that.
+  Boards that an editor creates inside someone else's shared folder
+  belong to the folder's owner, not to the editor. Editors can delete
+  items in a shared folder; they then go to the owner's Recently deleted.
+- **The owner is responsible for sharing.** If you share a board or
+  folder, you decide who gets access and are responsible for what you
+  share, whom you invite and whom you send the link to. Treat the link
+  like a key: anyone you forward it to can join while link access is on.
+  Invite only people whose email address you are allowed to give us for
+  this purpose. Check what is in a folder before you share it, and before
+  you move a board into a shared folder.
+- **What you add to someone else's board.** You keep any rights you have
+  in what you add. By adding it, you give the owner and the other members
+  of that board permission to view, copy, change, export and duplicate it
+  as part of the board. This permission continues after you leave the
+  board or delete your account, for as long as the board, or a copy or
+  export of it, exists. What you add, including boards you create in
+  someone else's shared folder, is stored with the owner's content and
+  is deleted when the owner deletes it.
+- **When the owner deletes a board, a folder or their account,** it is
+  deleted for everyone, with everything in a deleted folder, and members
+  lose access. If you want to keep something shared with you, export it
+  or make a copy while you have access.
+- Everyone on a board can see the display names of the others, and the
+  owner can also see members' email addresses (Privacy Policy, section
+  2).
+
 ## 8. Acceptable use, and illegal content
 
 You may not use the Service to:
 
 - store or distribute content that is illegal, for example child sexual
   abuse material, or material that infringes others' copyright;
-- try to access other users' data or our systems without permission,
-  disrupt the Service, or put unreasonable load on it;
+- harass, bully, threaten or sexually approach anyone, or share content
+  that is hateful or meant to hurt someone, on a shared board;
+- share other people's personal information, or pictures of them,
+  without the right to do so;
+- pretend to be someone else, for example through your display name;
+- send invitations or links to people as spam or advertising, or keep
+  inviting people who do not want it (we may limit how many invitations
+  you can send);
+- try to access other users' data, boards you have not been given access
+  to, or our systems without permission, disrupt the Service, or put
+  unreasonable load on it;
 - use it in breach of law or of these terms.
 
+These rules also apply to everything you add to boards others have
+shared with you.
+
 We do not monitor your content and do not look at it in the normal course
-of business.
+of business. We look at content only when needed to handle a report, a
+suspected breach of these terms or a legal order.
 
-**Reporting illegal content.** Anyone can tell us about content on the
-Service they believe is illegal by emailing gustav.brochmann@altu.se with:
-why it is illegal, where it is (as precisely as possible), your name and
-email address (not required for reports of child sexual abuse material),
-and a statement that you believe the report is accurate and complete. We
-confirm receipt, handle the report diligently and objectively, and tell
-you what we decided.
+**On a shared board, you can help yourself first.** Any member can leave a
+board at any time. The owner can remove members, cancel invitations,
+reset the link or set the board back to Restricted.
 
-**If we act.** If we remove content or restrict or close an account
-because content is illegal or breaks these terms, we tell the user what we
-did and why, what it was based on, and how to challenge it, unless the law
+**Reporting illegal content.** Anyone, with or without an account, can
+tell us about content on the Service they believe is illegal by emailing
+gustav.brochmann@altu.se with the subject "Report illegal content" and:
+why it is illegal; where it is, as precisely as possible (for a shared
+board or folder: its name, its link if you have it, and the owner's
+display name); your name and email address (not required for reports of
+child sexual abuse material); and a statement that you believe in good
+faith that the report is accurate and complete. You can report content
+that breaks these terms but is not illegal, such as bullying, in the same
+way. We confirm receipt, handle the report in a timely, diligent and
+objective way, and tell you what we decided and how you can challenge
+it.
+
+**If we act.** If content is illegal or breaks these terms, we may
+remove it, make a board or folder view-only or stop it being shared,
+limit how many invitations someone can send, remove a
+member from a board, or restrict or close an account. We tell the user
+who added the content (and, for a board, its owner) what we did and why, what it was based on, and how to challenge it, unless the law
 stops us. You can ask us to review the decision by replying to us, and you
 can also use an out-of-court dispute settlement body or a court. Where we
 suspect a crime threatening someone's life or safety, we inform the
@@ -237,7 +322,8 @@ limited by law, including under consumer law.
 ## 12. Ending the agreement
 
 - **You** can end it at any time by deleting your account in the app (see
-  also section 5 for App Store subscriptions).
+  also section 5 for App Store subscriptions). Boards and folders you own are then
+  deleted for everyone you shared them with (section 7).
 - **We** may end it or suspend your account if you seriously or
   repeatedly break these terms, if the law requires it, or, with at least
   60 days' notice, if we stop offering the Service. In the last case we
@@ -246,8 +332,7 @@ limited by law, including under consumer law.
 <!-- IF inactivity-closure -->
 - If your account has had no sign-in for a long time, we may contact you
   and, if you do not reply, close it after giving you at least 60 days'
-  notice and the chance to export. <!-- DECIDE: keep or remove; if kept,
-  set the inactivity period (e.g. 3 years) in the Privacy Policy too. -->
+  notice and the chance to export.
 <!-- ENDIF -->
 
 ## 13. Changes to these terms
@@ -281,8 +366,6 @@ EU Digital Services Act). We answer in Swedish or English.
 ---
 
 ## Appendix A. Withdrawal form
-
-<!-- Only if Altu is the seller (plain-Stripe fallback). Delete otherwise. -->
 
 *Complete and return this form only if you want to withdraw from the
 contract. The easiest way is the "Withdraw from contract here" function in

@@ -8,8 +8,10 @@ import {
   type CollectionKey,
   type ItemKind,
 } from "../board/types";
+import { BACKGROUND_ID, DEFAULT_BACKGROUND, sameBackground } from "../board/background";
 import { boardOfRecords, byCreation, isTombstone, toRecordSet } from "../codec/records";
 import type { BoardRecord, LiveRecord, RecordSet, Tombstone } from "../codec/types";
+import type { BoardComment } from "../board/comments";
 import { isNewer } from "./lww";
 
 export type { BoardRecord, LiveRecord, Tombstone } from "../codec/types";
@@ -100,8 +102,8 @@ export class BoardReplica {
 
   /** The board the records describe, each list in paint order. */
   board(): Board {
-    const { images, strokes, texts } = boardOfRecords(this.toRecordSet());
-    return { ...emptyBoard(), images, strokes, texts };
+    const { background, images, strokes, texts } = boardOfRecords(this.toRecordSet());
+    return { ...emptyBoard(), ...(background ? { background: { ...background } } : {}), images, strokes, texts };
   }
 
   /** Fold the local board in. Returns the records that changed, to send. */
@@ -138,9 +140,35 @@ export class BoardReplica {
       }
     }
 
+    // The background: written when it differs from its record. A board
+    // without one is the default; undo never removes it (it is not an undo
+    // step), so it is never deleted, only changed.
+    const existing = this.records.get(BACKGROUND_ID);
+    const live = existing && !isTombstone(existing) && existing.k === "background" ? existing : null;
+    if (board.background !== undefined || live) {
+      const wanted = board.background ?? DEFAULT_BACKGROUND;
+      if (!live || !sameBackground(live.d, wanted)) {
+        const clock = ++this.clock;
+        const record: LiveRecord = {
+          c: clock,
+          d: { ...wanted },
+          ...(live?.extra ? { extra: live.extra } : {}),
+          id: BACKGROUND_ID,
+          k: "background",
+          oc: live?.oc ?? clock,
+          op: live?.op ?? this.device,
+          p: this.device,
+        };
+        this.records.set(BACKGROUND_ID, record);
+        changed.push(record);
+      }
+    }
+
     for (const [id, record] of this.records) {
-      // A kind this version cannot show is not on the board to begin with.
-      if (isTombstone(record) || record.k === "unknown" || seen.has(id)) continue;
+      // A kind this version cannot show is not on the board to begin with;
+      // the background is not an item on it.
+      // Comments are not on it either (collaboration §7.6.1: never undone or erased).
+      if (isTombstone(record) || record.k === "unknown" || record.k === "background" || record.k === "comment" || seen.has(id)) continue;
       this.origins.set(id, { extra: record.extra, oc: record.oc, op: record.op });
       const tombstone: Tombstone = { c: ++this.clock, id, p: this.device, x: 1 };
       this.records.set(id, tombstone);
@@ -148,6 +176,42 @@ export class BoardReplica {
     }
 
     return changed;
+  }
+
+  /**
+   * Write a comment (collaboration §7.6.1): new, or a change of one this
+   * replica holds (its creation stamp and extra bytes kept). Comments are
+   * written here directly, never through `commit`. Returns the record.
+   */
+  putComment(comment: BoardComment): LiveRecord {
+    const existing = this.records.get(comment.id);
+    const live = existing && !isTombstone(existing) && existing.k === "comment" ? existing : null;
+    const clock = ++this.clock;
+    const record: LiveRecord = {
+      c: clock,
+      d: { ...comment, anchor: comment.anchor ? { ...comment.anchor } : null },
+      ...(live?.extra ? { extra: live.extra } : {}),
+      id: comment.id,
+      k: "comment",
+      oc: live?.oc ?? clock,
+      op: live?.op ?? this.device,
+      p: this.device,
+    };
+    this.records.set(comment.id, record);
+    return record;
+  }
+
+  /** Delete comments by id (a reply, or a thread's root and replies). Returns the tombstones written. */
+  deleteComments(ids: readonly string[]): Tombstone[] {
+    const out: Tombstone[] = [];
+    for (const id of ids) {
+      const existing = this.records.get(id);
+      if (!existing || isTombstone(existing) || existing.k !== "comment") continue;
+      const tombstone: Tombstone = { c: ++this.clock, id, p: this.device, x: 1 };
+      this.records.set(id, tombstone);
+      out.push(tombstone);
+    }
+    return out;
   }
 
   /** Take in records from the server. Returns the ones that won and must be
@@ -168,21 +232,21 @@ export class BoardReplica {
   }
 
   /**
-   * Apply won records to a board.
+   * Apply won records to a board: a winning item replaces the one with its
+   * id or, if the board lacks it, goes in by creation order; a tombstone
+   * removes it. Only the records' items are touched.
    *
-   * `current` is the live board: every winning item goes in. Undo history
-   * is rebased with `current = false`, which only *inserts* items another
-   * device created — so undoing back past the moment you drew a stroke still
-   * removes it, while undo never takes away another device's work.
+   * The engine calls this with `current = true` for the live board and for
+   * every undo step alike (`BoardEngine.applyRemote`, `History.fold`): the
+   * items then match in every step, which takes them out of every step's
+   * change set (spec/collaboration.md §5.3), so undo and redo never revert
+   * or remove another device's work nor bring back what it deleted.
+   * `current = false` also leaves out items this device created that the
+   * board lacks; nothing in the app uses it any more.
    */
   applyTo(board: Board, won: BoardRecord[], current: boolean): Board {
     if (won.length === 0) return board;
-    const next: Board = {
-      images: board.images,
-      strokes: board.strokes,
-      texts: board.texts,
-      version: board.version,
-    };
+    const next: Board = { ...board };
     const touched = new Set<ListKey>();
     const own = (listKey: ListKey) => {
       if (!touched.has(listKey)) {
@@ -193,6 +257,12 @@ export class BoardReplica {
     };
 
     for (const record of won) {
+      if (record.id === BACKGROUND_ID) {
+        // The background is the same in every undo step: it is not one.
+        if (isTombstone(record) || record.k !== "background") delete next.background;
+        else next.background = { ...record.d };
+        continue;
+      }
       if (isTombstone(record)) {
         // A tombstone names only the id: look in every list.
         for (const { list: listKey } of KINDS) {
@@ -201,7 +271,7 @@ export class BoardReplica {
         }
         continue;
       }
-      if (record.k === "unknown") continue;
+      if (record.k === "unknown" || record.k === "background" || record.k === "comment") continue;
       const list = own(listOf(record.k));
       const index = list.findIndex((element) => element.id === record.id);
       if (index >= 0) {

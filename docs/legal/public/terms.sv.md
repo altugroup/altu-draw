@@ -2,25 +2,15 @@
 title: Användarvillkor
 product: Altu Draw
 language: sv
-version: "1.2"
-last_updated: 2026-12-03
+version: "1.4"
+last_updated: 2026-12-04
 path: /terms
 translation: terms.en.md
 ---
 
-<!--
-EDITOR NOTES (not shown on the page; remove before publishing)
-- AI-drafted, not yet reviewed by a Swedish-qualified lawyer.
-- Written for Stripe Managed Payments (Link sells on the web). Section 6.3
-  and Appendix A apply only if the plain-Stripe fallback is used (Altu
-  sells). Delete them otherwise.
-- Prices are deliberately not in this text: they are shown at the point of
-  purchase (App Store / checkout / pricing page), incl. VAT.
--->
-
 # Användarvillkor
 
-**Altu Draw** · Version 1.2 · Senast uppdaterade 3 december 2026
+**Altu Draw** · Version 1.4 · Senast uppdaterade 4 december 2026
 
 De här villkoren är avtalet mellan dig och **Altu Group AB**
 (559546-5823, Kungsgatan 4, 411 19 Göteborg; "Altu", "vi") om
@@ -34,9 +24,13 @@ du har enligt tvingande konsumentlagstiftning.
 
 ## 1. Tjänsten
 
-Altu Draw är en personlig whiteboard för dina egna anteckningar. Dina
-tavlor sparas på våra servrar så att de hålls synkade mellan dina enheter.
-Tjänsten har ingen delning mellan användare och inget offentligt innehåll.
+Altu Draw är en whiteboard för dina anteckningar. Dina tavlor sparas på
+våra servrar så att de hålls synkade mellan dina enheter. Du kan dela en
+tavla eller en mapp med personer du väljer, genom att bjuda in dem via
+e-post eller genom att slå på en länk, och arbeta i den tillsammans i
+realtid (avsnitt 7). Tjänsten har inget
+offentligt innehåll: det finns inga offentliga profiler, ingen sökning
+efter personer eller tavlor och inga meddelanden mellan användare.
 
 **App Store.** Om du har hämtat appen från App Store gäller också Apples
 slutanvändaravtal för licensierade appar (Licensed Application End User
@@ -55,16 +49,22 @@ den.
 ## 2. Ditt konto
 
 - Du behöver ett konto, som skapas med din e-postadress, för att använda
-  Tjänsten.
+  Tjänsten. Det gäller även för att gå med i en tavla som någon delat med
+  dig.
 - **Ålder.** Du måste ha fyllt 13 år för att skapa ett konto själv. Ett
   barn under 13 år får bara använda Tjänsten om en förälder eller
   vårdnadshavare skapar kontot eller godkänner det. Om du är under 18 år
   behöver du tillstånd av förälder eller vårdnadshavare för att köpa en
   prenumeration.
-- Skydda åtkomsten till ditt e-postkonto: den som kan läsa din e-post kan
-  logga in i Altu Draw. Säg till oss direkt om du tror att någon annan har
-  använt ditt konto.
+- Skydda åtkomsten till ditt e-postkonto, och till ditt Apple- eller
+  Google-konto om du loggar in med det: den som kan använda det kan
+  logga in i Altu Draw. Säg till oss direkt om du tror att någon annan
+  har använt ditt konto.
 - Ett konto är för en person.
+- **Visningsnamn.** När du första gången delar eller går med i en tavla
+  väljer du ett visningsnamn som de andra på tavlan ser. Det behöver inte
+  vara ditt riktiga namn, men det får inte utge sig för att vara någon
+  annan eller vara stötande.
 
 ## 3. Gratisplan och Altu Draw Plus
 
@@ -86,6 +86,25 @@ den.
   raderar tavlor tills du är inom gränsen fungerar kontot som ett vanligt
   gratiskonto igen; om du prenumererar på nytt blir alla dina tavlor
   redigerbara.
+- **Att dela kräver Plus, att gå med är gratis.** För att dela en tavla
+  eller mapp som du äger (bjuda in personer, slå på länken, arbeta i
+  den tillsammans i realtid) behöver du Plus. Alla som har ett konto kan
+  gå med i en tavla som delats med dem, oavsett plan, och tavlor som
+  delats med dig (även i mappar som delats med dig) räknas inte in i din
+  egen gräns för antal tavlor. Din egen plan påverkar
+  aldrig tavlor som andra har delat med dig.
+- **När ägarens Plus upphör pausas delningen.** Medlemmarna behåller
+  åtkomsten men kan bara öppna, visa och exportera tavlan och göra en
+  kopia av den i sitt eget konto (en kopia räknas in i deras egen gräns,
+  som alla andra tavlor). Inbjudningar och länken slutar släppa in nya
+  personer.
+  Ägarens egen redigering följer regeln ovan: ägaren kan fortfarande
+  redigera tavlan bara om den är en av de tavlor som förblir
+  redigerbara. Om ägaren prenumererar på nytt återupptas delningen med
+  samma medlemmar, inbjudningar och länkinställningar. Ändringar som en medlem gjort offline och
+  som inte hade nått oss innan delningen pausades läggs inte till på
+  tavlan; appen erbjuder i stället att spara dem som medlemmens egen
+  kopia.
 
 ## 4. Vem som säljer prenumerationen
 
@@ -106,9 +125,7 @@ i appen.
   du säger upp den. Du debiteras i början av varje period.
 - **Påminnelse före årlig förnyelse.** För en årsprenumeration får du en
   påminnelse via e-post minst en månad före sista dagen du kan säga upp
-  den innan den förnyas. <!-- DECIDE/VERIFY: required by lag (2014:1449)
-  where Altu is the seller; confirm with the lawyer whether Apple's and
-  Link's own renewal emails meet it, or whether Altu must send its own. -->
+  den innan den förnyas.
 - **Gratis provperiod.** Om en gratis provperiod erbjuds visas det innan du
   köper. Om du inte säger upp innan provperioden tar slut startar
   prenumerationen och du debiteras. Du kan använda en provperiod en gång.
@@ -146,7 +163,7 @@ webbappen, eller kontakta Links support på link.com.
 
 <!-- IF altu-seller -->
 **6.3 Köp där Altu är säljare.**
-<!-- Only if the plain-Stripe fallback is used; delete otherwise. -->
+
 Du kan ångra köpet genom funktionen **"Ångra avtalet här"** under
 Inställningar → Prenumeration (som finns tillgänglig under hela
 ångerfristen), genom att skicka blanketten i bilaga A, eller genom något
@@ -161,16 +178,18 @@ du ett belopp som motsvarar de dagar du haft Plus under ångerfristen, och
 vi betalar tillbaka resten.
 <!-- ENDIF -->
 
-## 7. Ditt innehåll
+## 7. Ditt innehåll, och delade tavlor och mappar
 
 - **Du äger ditt innehåll.** Vi gör inga anspråk på dina anteckningar,
   teckningar, bilder eller PDF-filer.
 - Du ger oss bara den rätt vi behöver för att lagra, kopiera (för
-  säkerhetskopior och mellan dina enheter), bearbeta och visa ditt
-  innehåll för dig, så länge det finns i Tjänsten. Vi använder inte ditt
-  innehåll till något annat och tränar inte AI på det.
-- Du ansvarar för att du har rätt att lagra det du laddar upp, till
-  exempel bilder eller PDF-filer som andra har skapat.
+  säkerhetskopior och mellan enheter), bearbeta och visa ditt innehåll
+  för dig och för dem du delar det med, så länge det finns i Tjänsten.
+  Vi använder inte ditt innehåll till något annat och tränar inte AI på
+  det.
+- Du ansvarar för att du har rätt att lagra och dela det du laddar upp,
+  till exempel bilder eller PDF-filer som andra har skapat, eller
+  uppgifter om andra människor.
 - **Export och byte av tjänst.** Du kan när som helst och utan kostnad
   exportera alla dina tavlor, ditt bibliotek och dina bilder under
   Inställningar → Exportera, i ett öppet, dokumenterat och maskinläsbart
@@ -183,6 +202,53 @@ vi betalar tillbaka resten.
 - **Spara egna kopior** av allt viktigt. Vi tar säkerhetskopior, men de
   är till för att återställa Tjänsten, inte enskilda tavlor.
 
+**Delade tavlor och mappar.**
+
+- **Roller.** Den som skapade en tavla eller mapp är dess **ägare**.
+  Ägaren kan ge personer **Kan redigera** (de kan ändra allt, även det
+  andra har lagt till) eller **Kan visa** (de kan bara titta och
+  exportera).
+- **Så delar man.** Ägaren kan bjuda in personer via e-postadress. Om
+  adressen ännu inte har något konto väntar inbjudan i högst 30 dagar på
+  att någon loggar in med den adressen. Ägaren kan också ställa in den
+  allmänna åtkomsten på **Alla som har länken** (visa eller redigera):
+  den som har länken och är inloggad kan då gå med och blir medlem, tills
+  ägaren ställer tillbaka den till **Begränsad** (vilket tar bort dem som
+  gick med via länken), återställer länken eller tar bort personen.
+  Tavlor som delats med dig visas under "Delat med mig", och du kan när
+  som helst lämna dem. Begränsningar, till exempel antalet medlemmar,
+  visas i appen.
+- **Att dela en mapp delar allt i den, nu och senare.** Alla som har
+  åtkomst till en mapp kan se allt i den, med sin roll, även tavlor och
+  mappar som läggs till eller flyttas in senare. Om du flyttar en av dina
+  tavlor till en mapp som du delar, delas tavlan med alla som har
+  åtkomst till mappen; flyttar du ut den upphör det. Tavlor som en
+  redigerare skapar i någon annans delade mapp tillhör mappens ägare,
+  inte redigeraren. Redigerare kan radera saker i en delad mapp; de
+  hamnar då i ägarens Nyligen raderade.
+- **Ägaren ansvarar för delningen.** Om du delar en tavla eller mapp
+  bestämmer du vem som får åtkomst och ansvarar för vad du delar, vem du
+  bjuder in och vem du skickar länken till. Behandla länken som en
+  nyckel: alla du skickar den vidare till kan gå med så länge
+  länkåtkomsten är på. Bjud bara in personer vars e-postadress du får
+  lämna till oss för det här ändamålet. Kontrollera vad en mapp
+  innehåller innan du delar den, och innan du flyttar en tavla till en
+  delad mapp.
+- **Det du lägger till på någon annans tavla.** Du behåller de
+  rättigheter du har till det du lägger till. Genom att lägga till det
+  ger du ägaren och de andra medlemmarna i tavlan rätt att visa,
+  kopiera, ändra, exportera och duplicera det som en del av tavlan. Den
+  rätten gäller även efter att du lämnat tavlan eller raderat ditt konto,
+  så länge tavlan, eller en kopia eller export av den, finns. Det du
+  lägger till, även tavlor du skapar i någon annans delade mapp, lagras
+  med ägarens innehåll och raderas när ägaren raderar det.
+- **När ägaren raderar en tavla, en mapp eller sitt konto** raderas det
+  för alla, med allt som finns i en raderad mapp, och medlemmarna
+  förlorar åtkomsten. Om du vill behålla något som delats med dig,
+  exportera det eller gör en kopia medan du har åtkomst.
+- Alla på en tavla kan se de andras visningsnamn, och ägaren kan också
+  se medlemmarnas e-postadresser (integritetspolicyn, avsnitt 2).
+
 ## 8. Godtagbar användning och olagligt innehåll
 
 Du får inte använda Tjänsten för att:
@@ -190,24 +256,51 @@ Du får inte använda Tjänsten för att:
 - lagra eller sprida olagligt innehåll, till exempel material med sexuella
   övergrepp mot barn, eller material som gör intrång i någon annans
   upphovsrätt;
-- försöka komma åt andra användares uppgifter eller våra system utan
-  tillåtelse, störa Tjänsten eller belasta den orimligt;
+- trakassera, mobba, hota eller närma sig någon sexuellt, eller dela
+  innehåll som är hatiskt eller avsett att skada någon, på en delad
+  tavla;
+- dela andras personuppgifter, eller bilder på dem, utan rätt att göra
+  det;
+- utge dig för att vara någon annan, till exempel genom ditt
+  visningsnamn;
+- skicka inbjudningar eller länkar till personer som spam eller reklam,
+  eller fortsätta bjuda in personer som inte vill det (vi kan begränsa
+  hur många inbjudningar du kan skicka);
+- försöka komma åt andra användares uppgifter, tavlor du inte fått
+  åtkomst till eller våra system utan tillåtelse, störa Tjänsten eller
+  belasta den orimligt;
 - bryta mot lag eller mot de här villkoren.
 
+De här reglerna gäller också allt du lägger till på tavlor som andra har
+delat med dig.
+
 Vi övervakar inte ditt innehåll och tittar inte på det i den normala
-verksamheten.
+verksamheten. Vi tittar på innehåll bara när det behövs för att hantera
+en anmälan, ett misstänkt brott mot villkoren eller ett myndighetsbeslut.
 
-**Anmäla olagligt innehåll.** Vem som helst kan anmäla innehåll i Tjänsten
-som man anser vara olagligt genom att mejla gustav.brochmann@altu.se med:
-varför innehållet är olagligt, var det finns (så exakt som möjligt), ditt
-namn och din e-postadress (krävs inte vid anmälan av material med sexuella
-övergrepp mot barn) och en försäkran om att du anser att anmälan är
-korrekt och fullständig. Vi bekräftar mottagandet, hanterar anmälan
-omsorgsfullt och objektivt och meddelar dig vad vi beslutat.
+**På en delad tavla kan du först hjälpa dig själv.** Alla medlemmar kan
+när som helst lämna en tavla. Ägaren kan ta bort medlemmar, återkalla
+inbjudningar, återställa länken eller ställa tillbaka tavlan till
+Begränsad.
 
-**Om vi agerar.** Om vi tar bort innehåll eller begränsar eller stänger
-ett konto för att innehåll är olagligt eller bryter mot villkoren,
-berättar vi för användaren vad vi har gjort och varför, vad beslutet
+**Anmäla olagligt innehåll.** Vem som helst, med eller utan konto, kan
+anmäla innehåll i Tjänsten som man anser vara olagligt genom att mejla
+gustav.brochmann@altu.se med ämnesraden "Anmälan av olagligt innehåll"
+och: varför innehållet är olagligt; var det finns, så exakt som möjligt
+(för en delad tavla eller mapp: dess namn, länken om du har den, och ägarens
+visningsnamn); ditt namn och din e-postadress (krävs inte vid anmälan av
+material med sexuella övergrepp mot barn); och en försäkran om att du i
+god tro anser att anmälan är korrekt och fullständig. Innehåll som
+bryter mot villkoren utan att vara olagligt, till exempel mobbning, kan
+du anmäla på samma sätt. Vi bekräftar mottagandet, hanterar anmälan
+skyndsamt, omsorgsfullt och objektivt, och meddelar dig vad vi beslutat
+och hur du kan överklaga beslutet.
+
+**Om vi agerar.** Om innehåll är olagligt eller bryter mot villkoren kan
+vi ta bort det, göra en tavla eller mapp skrivskyddad eller stoppa
+delningen av den, begränsa hur många inbjudningar någon kan skicka, ta bort en medlem från en tavla, eller begränsa eller stänga ett
+konto. Vi berättar för den användare som lade till innehållet (och, för
+en tavla, för dess ägare) vad vi har gjort och varför, vad beslutet
 grundas på och hur det kan överklagas, om inte lagen hindrar oss. Du kan
 be oss ompröva beslutet genom att svara oss, och du kan också vända dig
 till ett organ för tvistlösning utanför domstol eller till domstol. Om vi
@@ -248,7 +341,8 @@ konsumentlagstiftning.
 ## 12. Avtalets upphörande
 
 - **Du** kan avsluta avtalet när som helst genom att radera ditt konto i
-  appen (se även avsnitt 5 om App Store-prenumerationer).
+  appen (se även avsnitt 5 om App Store-prenumerationer). Tavlor och mappar som du
+  äger raderas då för alla du har delat dem med (avsnitt 7).
 - **Vi** kan avsluta avtalet eller stänga av ditt konto om du allvarligt
   eller upprepat bryter mot villkoren, om lagen kräver det, eller, med
   minst 60 dagars varsel, om vi slutar erbjuda Tjänsten. I det sista
@@ -257,8 +351,7 @@ konsumentlagstiftning.
 <!-- IF inactivity-closure -->
 - Om ingen har loggat in på ditt konto på lång tid kan vi kontakta dig
   och, om du inte svarar, stänga kontot efter minst 60 dagars varsel och
-  möjlighet att exportera. <!-- DECIDE: keep or remove; if kept,
-  set the inactivity period (e.g. 3 years) in the Privacy Policy too. -->
+  möjlighet att exportera.
 <!-- ENDIF -->
 
 ## 13. Ändringar i villkoren
@@ -293,8 +386,6 @@ engelska.
 ---
 
 ## Bilaga A. Ångerblankett
-
-<!-- Only if Altu is the seller (plain-Stripe fallback). Delete otherwise. -->
 
 *Fyll i och skicka den här blanketten endast om du vill frånträda avtalet.
 Enklast är att använda funktionen "Ångra avtalet här" i appen.*

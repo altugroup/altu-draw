@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { parseBackground } from "./background";
 import {
   BOARD_VERSION,
   type Board,
@@ -60,7 +61,7 @@ export function isGeometry(value: unknown): value is StrokeGeometry {
 export const isStroke = (value: unknown): value is Stroke =>
   isObj(value) &&
   isStr(value.id) &&
-  (value.brush === "pen" || value.brush === "neon") &&
+  (value.brush === "pen" || value.brush === "highlighter") &&
   isStr(value.color) &&
   isNum(value.width) &&
   value.width > 0 &&
@@ -113,7 +114,9 @@ export function normalizeBoard(raw: unknown): Board {
   const source = isObj(raw) ? raw : {};
   const list = <T>(value: unknown, check: (item: unknown) => item is T): T[] =>
     Array.isArray(value) ? value.filter(check) : [];
+  const background = parseBackground(source.background);
   return {
+    ...(background ? { background } : {}),
     images: list(source.images, isBoardImage),
     strokes: list(source.strokes, isStroke),
     texts: list(source.texts, isTextBox),

@@ -90,9 +90,13 @@ public struct ItemsContent: Equatable, Sendable {
     public var texts: [CodecText] = []
     /// Items of a kind this version does not know (never drawn, always kept).
     public var unknown: [CodecItem] = []
+    /// The board's background record, if it has one (§6.4).
+    public var background: CodecBackground?
+    /// Comments (§6.5): never in the engine's lists.
+    public var comments: [CodecComment] = []
 
     public var content: BoardContent { BoardContent(images: images, strokes: strokes, texts: texts) }
-    public var board: Board { Board(images: images, strokes: strokes, texts: texts) }
+    public var board: Board { Board(images: images, strokes: strokes, texts: texts, background: background) }
 }
 
 /// Items → the engine's three lists, each in the order given.
@@ -103,6 +107,8 @@ public func contentOfItems<S: Sequence>(_ items: S) -> ItemsContent where S.Elem
         case .stroke(let d, _): content.strokes.append(d)
         case .text(let d, _): content.texts.append(d)
         case .image(let d, _): content.images.append(d)
+        case .background(let d, _): content.background = d
+        case .comment(let d, _): content.comments.append(d)
         case .unknown: content.unknown.append(item)
         }
     }

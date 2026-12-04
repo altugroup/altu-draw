@@ -4,7 +4,7 @@ import { decodePatch, encodePatch } from "../codec/message";
 import { mergeAll } from "../codec/records";
 import { createId } from "../createId";
 import type { LocalDb, Write } from "./local";
-import { RemoteError, type NodePatch, type NodeRow, type StickerRow } from "./remote";
+import { RemoteError, type NodePatch, type NodeRow, type PreferencesRow, type StickerRow } from "./remote";
 
 /**
  * The outbox (docs/PLAN.md §5 "Offline"): every change that has to reach the
@@ -35,7 +35,9 @@ export type OutboxOp =
   | { boardId: string; ext: string; hash: string; t: "file" }
   /** The legacy import starts or has been sent (the server's import window). */
   | { end: boolean; t: "legacy" }
-  | { row: StickerRow; t: "sticker" };
+  | { row: StickerRow; t: "sticker" }
+  /** The account's preferences, whole (store/preferences.ts). */
+  | { row: PreferencesRow; t: "preferences" };
 
 export type OutboxEntry = {
   /** The server's error code for a refused entry (e.g. PT402, P0002). */

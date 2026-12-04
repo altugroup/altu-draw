@@ -1,0 +1,7 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"values","fn":"quickColours.constants","input":{},"expected":{"CUSTOM_COLOURS_MAX":16,"DEFAULT_COLOUR_PREFS":{"custom":[],"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"]},"QUICK_COLOURS_MAX":8,"QUICK_COLOURS_MIN":1}}
+  ]
+}

@@ -153,6 +153,8 @@ public func encodeContent(_ items: [CodecItem]) throws -> [UInt8] {
     try writer.varint(items.count)
     for item in items {
         if !ids.insert(item.id).inserted { throw fail(.model, "id \(item.id) appears twice") }
+        if case .background = item { throw fail(.model, "content cannot hold a background") }
+        if case .comment = item { throw fail(.model, "content cannot hold a comment") }
         writer.bytes(try idBytes(item.id))
         try writeItem(&writer, item)
     }
@@ -263,6 +265,8 @@ private func decodeContentBody(_ reader: inout Reader) throws -> [CodecItem] {
     for _ in 0..<count {
         let id = try readId(&reader)
         let item = try readItem(&reader, id)
+        if case .background = item { throw fail(.value, "content cannot hold a background") }
+        if case .comment = item { throw fail(.value, "content cannot hold a comment") }
         if !ids.insert(id).inserted { throw fail(.value, "id \(id) appears twice") }
         items.append(item)
     }

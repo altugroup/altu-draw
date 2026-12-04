@@ -35,4 +35,10 @@ export const INK_PALETTE: string[] = [
 export const INK_SIZE = { default: 1.5, max: 600, min: 1, step: 0.5 };
 export const INK_OPACITY = { default: 1, max: 1, min: 0.05, step: 0.05 };
 
+/** The highlighter slot's starting colour, size and opacity (spec §9.4). */
+export const INK_HIGHLIGHTER = { colour: "#f5c542", opacity: 0.5, size: 16 };
+
 export const ICON_STROKE_WIDTH = 2.6;
+
+/** The board's background (spec §13): default colour, panel presets, white ink on light paper, margin line. */
+export const BOARD_BACKGROUND = { default: "#000000", lightInk: "#1a1a1a", margin: "rgba(224, 82, 82, 0.6)", presets: ["#000000", "#333b61", "#ffffff", "#f6f0e1"] as string[] };

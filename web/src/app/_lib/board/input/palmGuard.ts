@@ -28,6 +28,16 @@ export const shouldBlockFinger = (touchStartedAt: number, lastPenAt: number) =>
 const inZone = (target: EventTarget | null) =>
   target instanceof Element && target.closest(ZONE_SELECTOR) !== null;
 
+/** The installed guard's rule for the finger touch in progress (none: never blocks). */
+let currentTouchBlocked: () => boolean = () => false;
+
+/**
+ * Whether the finger touch that is down in a guarded zone right now comes
+ * from a resting hand: for input the guard cannot cancel itself, such as a
+ * sticker dragged out of the drawer (spec §11).
+ */
+export const isPalmTouch = () => currentTouchBlocked();
+
 export function installPalmGuard(): () => void {
   let lastPenAt = -Infinity;
   /** The latest finger touch inside a zone, until shortly after it ends. */
@@ -78,6 +88,9 @@ export function installPalmGuard(): () => void {
     }
   };
 
+  const isBlocked = () => touch !== null && touch.endedAt === null && blockCurrent();
+  currentTouchBlocked = isBlocked;
+
   const capture = { capture: true } as const;
   const activeCapture = { capture: true, passive: false } as const;
   window.addEventListener("pointerdown", onPointerDown, capture);
@@ -89,6 +102,7 @@ export function installPalmGuard(): () => void {
   }
 
   return () => {
+    if (currentTouchBlocked === isBlocked) currentTouchBlocked = () => false;
     window.removeEventListener("pointerdown", onPointerDown, capture);
     window.removeEventListener("pointermove", onPointerMove, capture);
     window.removeEventListener("pointerup", onPointerUp, capture);

@@ -1,0 +1,14 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "eraser",
+  "cases": [
+    {"name":"press inside a box","fn":"eraser.textsTouchedBy","input":{"a":{"x":10,"y":210},"b":{"x":10,"y":210},"radius":6,"texts":[{"color":"#ffffff","fontSize":18,"height":80,"id":"t1","text":"Text","width":260,"x":0,"y":200},{"color":"#ffffff","fontSize":18,"height":80,"id":"t2","text":"Above t1","width":260,"x":100,"y":240}]},"expected":["t1"]},
+    {"name":"press in the overlap: both boxes","fn":"eraser.textsTouchedBy","input":{"a":{"x":150,"y":250},"b":{"x":150,"y":250},"radius":6,"texts":[{"color":"#ffffff","fontSize":18,"height":80,"id":"t1","text":"Text","width":260,"x":0,"y":200},{"color":"#ffffff","fontSize":18,"height":80,"id":"t2","text":"Above t1","width":260,"x":100,"y":240}]},"expected":["t1","t2"]},
+    {"name":"press just left of t1, within reach","fn":"eraser.textsTouchedBy","input":{"a":{"x":-5,"y":220},"b":{"x":-5,"y":220},"radius":6,"texts":[{"color":"#ffffff","fontSize":18,"height":80,"id":"t1","text":"Text","width":260,"x":0,"y":200},{"color":"#ffffff","fontSize":18,"height":80,"id":"t2","text":"Above t1","width":260,"x":100,"y":240}]},"expected":["t1"]},
+    {"name":"press just left of t1, out of reach","fn":"eraser.textsTouchedBy","input":{"a":{"x":-7,"y":220},"b":{"x":-7,"y":220},"radius":6,"texts":[{"color":"#ffffff","fontSize":18,"height":80,"id":"t1","text":"Text","width":260,"x":0,"y":200},{"color":"#ffffff","fontSize":18,"height":80,"id":"t2","text":"Above t1","width":260,"x":100,"y":240}]},"expected":[]},
+    {"name":"sweep crossing both boxes","fn":"eraser.textsTouchedBy","input":{"a":{"x":-50,"y":300},"b":{"x":400,"y":230},"radius":3,"texts":[{"color":"#ffffff","fontSize":18,"height":80,"id":"t1","text":"Text","width":260,"x":0,"y":200},{"color":"#ffffff","fontSize":18,"height":80,"id":"t2","text":"Above t1","width":260,"x":100,"y":240}]},"expected":["t1","t2"]},
+    {"name":"sweep passing below t2","fn":"eraser.textsTouchedBy","input":{"a":{"x":-50,"y":330},"b":{"x":400,"y":330},"radius":6,"texts":[{"color":"#ffffff","fontSize":18,"height":80,"id":"t1","text":"Text","width":260,"x":0,"y":200},{"color":"#ffffff","fontSize":18,"height":80,"id":"t2","text":"Above t1","width":260,"x":100,"y":240}]},"expected":[]},
+    {"name":"maths box","fn":"eraser.textsTouchedBy","input":{"a":{"x":5,"y":5},"b":{"x":5,"y":5},"radius":6,"texts":[{"color":"#ffffff","fontSize":18,"height":60,"id":"m","text":"$$x^2$$","width":120,"x":0,"y":0}]},"expected":["m"]},
+    {"name":"no text boxes","fn":"eraser.textsTouchedBy","input":{"a":{"x":0,"y":0},"b":{"x":10,"y":10},"radius":5,"texts":[]},"expected":[]}
+  ]
+}

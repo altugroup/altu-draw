@@ -77,8 +77,12 @@ await penTap(500, 380);
 await sleep(120);
 await penTap(505, 383);
 await sleep(700);
-check("Pencil double-tap on an image activates it", await deleteShown());
-check("…and its two dots are cleaned up", (await board()).strokes.length === 0, String((await board()).strokes.length));
+// Two quick taps of the tip are writing (spec §8.2): nothing is activated.
+check("Pencil double-tap on an image does not activate it", !(await deleteShown()));
+check("…and its two dots stay", (await board()).strokes.length === 2, String((await board()).strokes.length));
+await sleep(900);
+await page.mouse.dblclick(450, 330);
+await sleep(300);
 await page.keyboard.press("Escape");
 await sleep(100);
 check("Escape deactivates it", !(await deleteShown()));
@@ -88,7 +92,7 @@ await penTap(900, 200);
 await sleep(100);
 await penTap(905, 202);
 await sleep(700);
-check("two quick pen taps on empty board stay as two dots", (await board()).strokes.length === 2);
+check("two quick pen taps on empty board stay as two dots", (await board()).strokes.length === 4, String((await board()).strokes.length));
 
 // Double-click on the text box: switches to Text, editing that box.
 await page.mouse.dblclick(150, 530);

@@ -55,7 +55,11 @@ type Tokens = {
     palette: string[];
     size: Record<"default" | "min" | "max" | "step", number>;
     opacity: Record<"default" | "min" | "max" | "step", number>;
+    /** The highlighter's own colour, size and opacity slot (spec §9.4). */
+    highlighter: { colour: string; size: number; opacity: number };
   };
+  /** The board's background (spec §13): default, panel presets, ink on light paper, margin line. */
+  board: { background: { default: string; presets: string[]; lightInk: string; margin: AlphaColour } };
   radius: Record<string, number>;
   size: Record<string, number>;
   icon: { strokeWidth: number };
@@ -196,7 +200,13 @@ function generateTs(tokens: Tokens): string {
     `export const INK_SIZE = ${range(tokens.ink.size)};`,
     `export const INK_OPACITY = ${range(tokens.ink.opacity)};`,
     "",
+    "/** The highlighter slot's starting colour, size and opacity (spec §9.4). */",
+    `export const INK_HIGHLIGHTER = { colour: ${JSON.stringify(tokens.ink.highlighter.colour)}, opacity: ${tokens.ink.highlighter.opacity}, size: ${tokens.ink.highlighter.size} };`,
+    "",
     `export const ICON_STROKE_WIDTH = ${tokens.icon.strokeWidth};`,
+    "",
+    "/** The board's background (spec §13): default colour, panel presets, white ink on light paper, margin line. */",
+    `export const BOARD_BACKGROUND = { default: ${JSON.stringify(cssColour(tokens.board.background.default))}, lightInk: ${JSON.stringify(cssColour(tokens.board.background.lightInk))}, margin: ${JSON.stringify(cssColour(tokens.board.background.margin))}, presets: [${tokens.board.background.presets.map((v) => JSON.stringify(cssColour(v))).join(", ")}] as string[] };`,
     "",
   ].join("\n");
 }
@@ -240,6 +250,17 @@ function generateSwiftTokens(tokens: Tokens): string {
         `max: ${swiftDouble(range.max)}, step: ${swiftDouble(range.step)})`
     );
   }
+  out.push("", "        /// The highlighter slot's starting colour, size and opacity (spec §9.4).", "        public enum Highlighter {");
+  out.push(`            public static let colour = ${JSON.stringify(tokens.ink.highlighter.colour)}`);
+  out.push(`            public static let size: Double = ${swiftDouble(tokens.ink.highlighter.size)}`);
+  out.push(`            public static let opacity: Double = ${swiftDouble(tokens.ink.highlighter.opacity)}`);
+  out.push("        }");
+  const background = tokens.board.background;
+  out.push("    }", "", "    /// The board's background (spec §13).", "    public enum BoardBackground {");
+  out.push(`        public static let defaultColour = ${JSON.stringify(cssColour(background.default))}`);
+  out.push(`        public static let presets: [String] = ${strings(background.presets.map(cssColour))}`);
+  out.push(`        public static let lightInk = ${JSON.stringify(cssColour(background.lightInk))}`);
+  out.push(`        public static let margin = ${JSON.stringify(cssColour(background.margin))}`);
   out.push("    }", "", "    public enum Radius {");
   for (const [k, v] of Object.entries(tokens.radius)) out.push(`        public static let ${k}: Double = ${swiftNumber(v)}`);
   out.push("    }", "", "    public enum Size {");
@@ -392,6 +413,10 @@ function handTypedColours(tokens: Tokens): string[] {
 function main(): number {
   const tokens = JSON.parse(readFileSync(join(ROOT, PATHS.tokens), "utf8")) as Tokens;
   const iconList = JSON.parse(readFileSync(join(ROOT, PATHS.iconList), "utf8")) as IconList;
+  const { highlighter, opacity, quickColours, size } = tokens.ink;
+  if (!quickColours.includes(highlighter.colour)) throw new Error("tokens: ink.highlighter.colour must be a quick colour");
+  if (highlighter.size < size.min || highlighter.size > size.max) throw new Error("tokens: ink.highlighter.size is outside ink.size");
+  if (highlighter.opacity < opacity.min || highlighter.opacity > opacity.max) throw new Error("tokens: ink.highlighter.opacity is outside ink.opacity");
 
   const files = new Map<string, string>([
     [PATHS.css, generateCss(tokens)],

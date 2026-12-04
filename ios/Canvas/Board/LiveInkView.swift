@@ -6,12 +6,8 @@ import UIKit
 
 /// How far a stroke's paint reaches from its centre line, in screen points.
 func inkReach(_ stroke: Stroke, zoom: Double) -> Double {
-    let w = max(1, stroke.width * zoom)
-    if stroke.brush == .neon {
-        // The aura is 2.2 widths wide and its glow blurs min(max(6 w, 24), 240) px.
-        return 1.1 * w + 1.5 * min(max(6 * w, 24), 240) + 2
-    }
-    return w / 2 + 2
+    // Pen and highlighter alike: half the line width, plus antialiasing.
+    max(1, stroke.width * zoom) / 2 + 2
 }
 
 /// The live layer: the stroke being drawn, painted incrementally.
@@ -28,6 +24,8 @@ final class LiveInkView: UIView {
     /// Strokes to show, in paint order.
     private(set) var strokes: [Stroke] = []
     var camera = INITIAL_CAMERA
+    /// The board's background is light: default white ink is shown near-black (spec §13).
+    var light = false
     /// `draw(_:)` calls and their total and longest time, for the perf readout.
     private(set) var drawStats = TimingStats()
 
@@ -122,7 +120,7 @@ final class LiveInkView: UIView {
         let list = RecordingContext(width: Double(size.width), height: Double(size.height))
         applyCamera(list, camera, dpr)
         let scale = InkScale(dpr: dpr, zoom: camera.zoom)
-        for part in parts { drawStroke(list, part, scale) }
+        for part in parts { drawStroke(list, shownStroke(part, light), scale) }
         // The draw list is in device pixels with y down. UIKit's context is
         // in points with y down; `DrawListRenderer` flips a y-up bitmap, so
         // flip once more here and the two cancel.

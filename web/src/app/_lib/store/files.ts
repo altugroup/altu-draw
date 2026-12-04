@@ -18,8 +18,14 @@ import type { Remote } from "./remote";
 export type CachedFile = {
   bytes: Uint8Array;
   ext: string;
-  /** Known to be in Storage (uploaded from here, or downloaded). */
+  /** Known to be in Storage in the account's own folder (uploaded from here, or downloaded). */
   uploaded: boolean;
+  /**
+   * Storage paths it is known to be at, for folders other than the
+   * account's own (a board shared with this account keeps its pictures in
+   * its owner's folder, spec/collaboration.md §2.12).
+   */
+  uploadedTo?: string[];
 };
 
 /** supabase/migrations: unused_board_files skips files newer than this. */
@@ -37,8 +43,34 @@ export class AccountFiles implements FileStore {
     private readonly remote: Remote
   ) {}
 
-  pathOf(hash: string, ext: string) {
-    return `${this.userId}/${hash}.${ext}`;
+  /** The owner of a board, whose Storage folder holds its pictures (the account's own unless shared). */
+  boardOwner: (boardId: string) => string = () => this.userId;
+  /** Other owners' folders to look in for a picture this device does not have (open shared boards). */
+  otherFolders: () => string[] = () => [];
+
+  pathOf(hash: string, ext: string, owner: string = this.userId) {
+    return `${owner}/${hash}.${ext}`;
+  }
+
+  /** Whether the file is known to be at `path`. */
+  private isAt(cached: CachedFile, path: string) {
+    return path.startsWith(`${this.userId}/`) ? cached.uploaded : (cached.uploadedTo ?? []).includes(path);
+  }
+
+  /** The file from the server: the account's folder first, then the other owners'. */
+  private async download(hash: string, ext: string): Promise<{ blob: Blob; path: string } | null> {
+    const folders = [this.userId, ...this.otherFolders().filter((folder) => folder !== this.userId)];
+    for (const folder of folders) {
+      const path = this.pathOf(hash, ext, folder);
+      const blob = await this.remote.downloadFile(path).catch(() => null);
+      if (blob) return { blob, path };
+    }
+    return null;
+  }
+
+  private cachedFrom(bytes: Uint8Array, ext: string, path: string): CachedFile {
+    const own = path.startsWith(`${this.userId}/`);
+    return { bytes, ext, uploaded: own, ...(own ? {} : { uploadedTo: [path] }) };
   }
 
   /**
@@ -73,9 +105,9 @@ export class AccountFiles implements FileStore {
     const ext = fileExt(file.format);
     let cached = await this.db.get<CachedFile>("files", file.hash);
     if (!cached) {
-      const blob = await this.remote.downloadFile(this.pathOf(file.hash, ext)).catch(() => null);
-      if (!blob) return null;
-      cached = { bytes: new Uint8Array(await blob.arrayBuffer()), ext, uploaded: true };
+      const found = await this.download(file.hash, ext);
+      if (!found) return null;
+      cached = this.cachedFrom(new Uint8Array(await found.blob.arrayBuffer()), ext, found.path);
       await this.db.write([{ key: file.hash, store: "files", value: cached }]).catch(() => {});
     }
     const copy = new Uint8Array(cached.bytes);
@@ -88,8 +120,22 @@ export class AccountFiles implements FileStore {
   async bytes(hash: string, ext: string): Promise<Uint8Array | null> {
     const cached = await this.db.get<CachedFile>("files", hash);
     if (cached) return cached.bytes;
-    const blob = await this.remote.downloadFile(this.pathOf(hash, ext));
-    return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+    const found = await this.download(hash, ext);
+    return found ? new Uint8Array(await found.blob.arrayBuffer()) : null;
+  }
+
+  /**
+   * Keep a copy of the file on the device, fetched from `owner`'s folder if
+   * it is not here yet ("Duplicate to my boards" copies pictures between
+   * folders, §2.12). Returns whether the device has it now.
+   */
+  async fetchFrom(owner: string, hash: string, ext: string): Promise<boolean> {
+    if (await this.db.get<CachedFile>("files", hash)) return true;
+    const path = this.pathOf(hash, ext, owner);
+    const blob = await this.remote.downloadFile(path).catch(() => null);
+    if (!blob) return false;
+    await this.db.write([{ key: hash, store: "files", value: this.cachedFrom(new Uint8Array(await blob.arrayBuffer()), ext, path) }]);
+    return true;
   }
 
   /**
@@ -99,17 +145,32 @@ export class AccountFiles implements FileStore {
    * (the board was compacted while the image was gone) is uploaded again.
    */
   async ensureRemote(boardId: string, hash: string, ext: string) {
-    const cached = await this.db.get<CachedFile>("files", hash);
-    const path = this.pathOf(hash, ext);
+    // In the board owner's folder, whoever put the picture there (§2.12).
+    const owner = this.boardOwner(boardId);
+    const path = this.pathOf(hash, ext, owner);
+    let cached = await this.db.get<CachedFile>("files", hash);
+    if (!cached && owner !== this.userId) {
+      // Not on this device (placed from a sticker or paste of another
+      // device): from the account's own folder first.
+      const found = await this.download(hash, ext);
+      if (found) {
+        cached = this.cachedFrom(new Uint8Array(await found.blob.arrayBuffer()), ext, found.path);
+        await this.db.write([{ key: hash, store: "files", value: cached }]).catch(() => {});
+      }
+    }
     if (cached) {
-      const there = cached.uploaded && (await this.remote.fileExists(path));
+      const there = this.isAt(cached, path) && (await this.remote.fileExists(path));
       if (!there) {
         const copy = new Uint8Array(cached.bytes);
         await this.remote.uploadFile(path, new Blob([copy.buffer], { type: mimeOf(ext) }), mimeOf(ext));
-        await this.db.write([{ key: hash, store: "files", value: { ...cached, uploaded: true } }]).catch(() => {});
+        const marked: CachedFile =
+          owner === this.userId
+            ? { ...cached, uploaded: true }
+            : { ...cached, uploadedTo: [...new Set([...(cached.uploadedTo ?? []), path])] };
+        await this.db.write([{ key: hash, store: "files", value: marked }]).catch(() => {});
       }
     }
-    await this.remote.recordBoardFile(boardId, hash, ext, cached?.bytes.length ?? 0);
+    await this.remote.recordBoardFile(boardId, hash, ext, cached?.bytes.length ?? 0, owner);
   }
 
   /**

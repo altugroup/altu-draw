@@ -19,20 +19,22 @@ uses, behind Caddy.
 
 | Container | Image | Job |
 |---|---|---|
-| `caddy` | `caddy:2.10.2-alpine` | The only published ports (80, 443). TLS certificates, access log. Sends `/auth/v1`, `/rest/v1` and `/storage/v1` to `kong`, everything else to `web` |
+| `caddy` | `caddy:2.10.2-alpine` | The only published ports (80, 443). TLS certificates, access log. Sends `/auth/v1`, `/rest/v1`, `/storage/v1` and `/realtime/v1` to `kong`, everything else to `web` |
 | `web` | built here from `web/Dockerfile` | The web app (Next.js), [more below](#the-web-app) |
-| `kong` | `kong/kong:3.9.5` | API gateway: checks the API key, routes to the three services below |
+| `kong` | `kong/kong:3.9.5` | API gateway: checks the API key, routes to the four services below |
 | `auth` | `supabase/gotrue:v2.199.0` | Accounts; sign-in with a 6-digit code sent by email |
 | `rest` | `postgrest/postgrest:v14.18` | The database over HTTP, under the access rules in the migrations |
 | `storage` | `supabase/storage-api:v1.98.7` | Image files, on local disk |
+| `realtime` | `supabase/realtime:v2.177.1` | Live shared boards: who is on a board, changes pushed at once. Private channels only, under the access rules in the migrations; stores nothing ([more below](#sharing-and-live-boards)) |
 | `db` | `supabase/postgres:17.6.1.136` | Postgres 17. Not published; Docker network only |
 | `studio` + `meta` | `supabase/studio:2026.11.30-sha-2135b29`, `supabase/postgres-meta:v0.100.1` | Admin dashboard, on `127.0.0.1` only, behind a password |
 
-Left out because nothing uses them: Realtime, Edge Functions, analytics
-(Logflare), Vector, the Supavisor connection pooler and imgproxy (the apps
-resize images before upload).
+Left out because nothing uses them: Edge Functions, analytics (Logflare),
+Vector, the Supavisor connection pooler and imgproxy (the apps resize
+images before upload).
 
-It idles at about 1 GB of memory. Building the web app (once, and after
+It idles at about 1.2–1.3 GB of memory (about 1 GB, plus an estimated
+200–300 MB for Realtime; not yet measured). Building the web app (once, and after
 each update) needs about 1 GB more for a few minutes (4 minutes on 2 cores).
 
 ## Requirements
@@ -89,10 +91,17 @@ each device must be told to trust ([Address and HTTPS](#address-and-https)).
 
 `init.sh` writes `.env` from `.env.example` and fills in the secrets with
 random values: the database password, the JWT secret, the two API keys
-signed with it, the Studio password, the backup passphrase and the secret
-of the daily clean-up (`CRON_SECRET`). It never
-uses Supabase's public demo keys, and it refuses to overwrite an existing
-`.env`. Every setting is explained in `.env.example`.
+signed with it, the Studio password, the backup passphrase, the secret
+of the daily clean-up (`CRON_SECRET`) and Realtime's two keys
+(`SECRET_KEY_BASE`, 96 characters, and `REALTIME_DB_ENC_KEY`, exactly 16).
+It never uses Supabase's public demo keys, and it refuses to overwrite an
+existing `.env`. Every setting is explained in `.env.example`.
+
+- **An `.env` from an older version of this kit** lacks the settings added
+  since. `./init.sh --upgrade` adds the missing ones (Realtime's keys,
+  `CRON_SECRET`, `SHARING_ENABLED`) and changes nothing else; then
+  `docker compose up -d` and `./migrate.sh`. `migrate.sh` stops with this
+  advice when Realtime's keys are missing.
 
 - `.env` holds every secret of your install. It is readable by its owner
   only and is not committed. **Keep a copy off the server**: without
@@ -196,7 +205,19 @@ developed against: an address counts only after its code was entered, and a
 change of address needs one code, from the new address.
 
 Your SMTP provider sees every recipient address and code: it handles
-personal data for you.
+personal data for you. Altu's own service uses Brevo; `../docs/SMTP.md`
+walks through that setup (sender domain, SPF/DKIM/DMARC, tracking off,
+log retention, Apple's relay) and most of it applies to any provider. If
+you offer Sign in with Apple, register your sending domain with Apple's
+Private Email Relay or mail to "Hide My Email" addresses bounces
+(`../docs/SMTP.md` §7).
+
+To email every account on your server (for example before you change your
+terms), use the same SMTP settings with
+`pnpm --filter @altu-canvas/tools run notify-accounts` from a checkout of
+this repository: `SUPABASE_URL` is your `PUBLIC_URL`, the key is
+`SERVICE_ROLE_KEY` from `.env`, and `MAIL_FROM` is your From address with
+its name (`../docs/SMTP.md` §8).
 
 **Mailpit (development only).** `docker-compose.mailpit.yml` adds a mail
 catcher: nothing is delivered, every message appears at
@@ -210,6 +231,41 @@ else can sign in until real SMTP is set.
 Leave `ENABLE_EMAIL_AUTOCONFIRM=false`. With `true`, anyone can create an
 account for an address they do not own.
 
+## Sign in with Apple and Google (optional)
+
+Off unless you set it up; the sign-in page then looks exactly as without
+it. Each provider learns that a person uses your server when they choose
+it, so describe it in your privacy policy first.
+
+1. **Google**: in Google Cloud, an OAuth client of type *Web application*
+   with the authorised redirect URI `$PUBLIC_URL/auth/v1/callback`. Put its
+   id and secret in `.env` as `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET`, and set
+   `GOOGLE_ENABLED=true`.
+2. **Apple** (a paid Apple developer account): an App ID with Sign in with
+   Apple, a Services ID whose domain is your `PUBLIC_URL` host and whose
+   return URL is `$PUBLIC_URL/auth/v1/callback`, and a Sign in with Apple
+   key (`.p8`). `APPLE_CLIENT_ID` is the Services ID, then a comma and your
+   app's bundle id if you build the iPad app; `APPLE_SECRET` is the client
+   secret JWT made from the key (Supabase's Apple guide has a generator; it
+   expires after at most six months, so make a new one in time);
+   `APPLE_ENABLED=true`. For Apple's rule that deleting an account ends Sign
+   in with Apple, also set `APPLE_SIWA_TEAM_ID`, `APPLE_SIWA_KEY_ID`,
+   `APPLE_SIWA_PRIVATE_KEY` (the `.p8` text), `APPLE_SIWA_CLIENT_ID` (the
+   Services ID) and, for the iPad app, `APPLE_SIWA_BUNDLE_ID`. Without them
+   an account is still deleted and the web log says the grant was not
+   revoked.
+3. Add `$PUBLIC_URL/**` to `ADDITIONAL_REDIRECT_URLS` (and
+   `se.altu.draw://auth-callback`, or your build's scheme, for the iPad
+   app's Google sign-in).
+4. Set `AUTH_PROVIDERS=apple,google` (or one of them): the buttons the web
+   app shows. `docker compose up -d` — no rebuild; the web container writes
+   the list into its JavaScript at start.
+5. For your iPad build, `AUTH_PROVIDERS = apple,google` in
+   `Config.local.xcconfig`.
+
+What a provider says about a person beyond their id and address (Google
+sends the name and picture) is removed by the database before it is stored.
+
 ## Migrations
 
 ```sh
@@ -222,6 +278,43 @@ them in `supabase_migrations.schema_migrations` — the table the Supabase CLI
 uses, so the CLI sees the same history. Running it again does nothing. It
 warns when a file was edited after it was applied (the edit is not in your
 database).
+
+Around the migrations it also:
+
+- creates Realtime's `_realtime` schema if the database volume is older
+  than Realtime in this kit, starts the `realtime` container if it is not
+  running, and waits until it is healthy and has created
+  `realtime.messages` (the migrations put the boards' access rules on it);
+- keeps Realtime at private channels only (below);
+- makes sure the access rules on `realtime.messages` exist;
+- writes `SHARING_ENABLED` from `.env` into the database.
+
+## Sharing and live boards
+
+Sharing is **on** in a self-hosted copy (`SHARING_ENABLED=true` in `.env`):
+billing is off, so every feature is unlocked, sharing included. People share
+a board or folder with other accounts on your server, by email address or
+by link. `migrate.sh` copies the setting into the database
+(`app_config.sharing_enabled`) each time it runs, so change it in `.env`,
+not in Studio, then run `./migrate.sh`. `false` hides sharing; nothing
+already shared is deleted.
+
+While a shared board is open, the apps talk through **Realtime**
+(`wss://<your address>/realtime/v1/websocket`): who else is on the board,
+and their changes as soon as they are saved. Nothing sent through it is
+stored. If Realtime is down, sharing still works: boards catch up every few
+seconds instead of at once.
+
+- **Private channels only.** A device can join a board's channel only with
+  a valid session, and only if the access rules in the migrations let that
+  account read the board; only editors may send. In Realtime v2.177.1 this
+  is the `private_only` flag of the tenant in `_realtime.tenants`. Realtime
+  re-creates its tenant at every start (`SEED_SELF_HOST`), so `migrate.sh`
+  installs a trigger (`_realtime.altu_private_only`) that keeps the flag on.
+  Check it: `echo "select external_id, private_only from _realtime.tenants" | docker compose exec -T db psql -U supabase_admin -d postgres`.
+- `container_name: realtime-dev.supabase-realtime` is fixed (Realtime reads
+  its tenant id from that name), so one Docker host runs one copy of this
+  stack.
 
 ## Studio (admin dashboard)
 
@@ -405,7 +498,8 @@ cd selfhost
 ./backup.sh
 docker compose pull --ignore-buildable     # the pinned Supabase and Caddy images
 docker compose build web                   # the web app, from the new source
-./migrate.sh                               # new database migrations
+./init.sh --upgrade                        # adds settings a release brought; changes nothing else
+./migrate.sh                               # new database migrations (starts Realtime if needed)
 docker compose up -d                       # restart what changed
 ./schedule.sh install                      # as root: adds a job a release brought
 ```
@@ -418,7 +512,10 @@ together: run all the steps, in this order.
 Image versions are pinned in `docker-compose.yml` and follow one release of
 Supabase's own self-host kit (the date is at the top of the file). Change
 them together, from one upstream release, never to `latest`. A new major
-Postgres version needs a dump and restore, not just a new tag.
+Postgres version needs a dump and restore, not just a new tag. When
+Realtime's version changes, check that its tenant still has the
+`private_only` column (`lib/realtime/api/tenant.ex` in
+github.com/supabase/realtime): the trigger `migrate.sh` installs sets it.
 
 ## Build the iPad app for your server
 
@@ -436,7 +533,13 @@ In `Config.local.xcconfig` (not committed) set:
 SUPABASE_URL = https:/$()/draw.example.com      // PUBLIC_URL; "//" is written "/$()/"
 SUPABASE_ANON_KEY = <ANON_KEY from selfhost/.env>
 DEVELOPMENT_TEAM = <your Apple team id>
+// AUTH_PROVIDERS = apple,google     // optional: see "Sign in with Apple and Google"
 ```
+
+The app is signed with the Sign in with Apple entitlement. A free Apple
+developer team cannot have that capability, so on one add
+`CANVAS_ENTITLEMENTS =` to `Config.local.xcconfig` (and leave `apple` out of
+`AUTH_PROVIDERS`); otherwise Xcode refuses to sign the build for a device.
 
 Then `pnpm ios:generate`, open `ios/Canvas.xcodeproj` and run it on your
 iPad. Sign in with the same email address as in the browser: the same
@@ -462,8 +565,8 @@ and icon ([TRADEMARKS.md](../TRADEMARKS.md)).
 
 | Script | Does |
 |---|---|
-| `init.sh` | Writes `.env` with fresh secrets (`--help` lists its options) |
-| `migrate.sh` | Applies `../supabase/migrations` |
+| `init.sh` | Writes `.env` with fresh secrets (`--help` lists its options); `--upgrade` adds what an older `.env` lacks |
+| `migrate.sh` | Applies `../supabase/migrations`; sets up Realtime and `SHARING_ENABLED` |
 | `backup.sh` / `restore.sh` | Encrypted backup; restore |
 | `reapply-erasures.sh` | Deletes erased accounts again after a restore |
 | `purge.sh` | The daily clean-up: empties *Recently deleted* after 30 days |
@@ -476,7 +579,7 @@ and icon ([TRADEMARKS.md](../TRADEMARKS.md)).
 
 ## Credits
 
-`docker-compose.yml`, `volumes/kong/` and `volumes/db/` are adapted from
+`docker-compose.yml`, `volumes/kong/`, `volumes/db/` and `volumes/realtime/` are adapted from
 Supabase's self-host kit (github.com/supabase/supabase, `docker/`,
 Apache-2.0). What the web app's image contains from other projects is
 listed in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md), which is also

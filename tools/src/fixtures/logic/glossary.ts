@@ -14,7 +14,7 @@ export const GLOSSARY: Record<string, string> = {
     '{ kind: "square", x, y, side } | { kind: "circle", cx, cy, r } | { kind: "triangle", x, y, w, h } | { kind: "rightTriangle", x0, y0, x1, y1 }',
   ShapeKind: '"line" | "square" | "circle" | "triangle" | "rightTriangle"',
   ShapeChoice: '"freehand" | ShapeKind',
-  Stroke: '{ id, brush: "pen" | "neon", color, opacity, width, geometry: StrokeGeometry, fill?, precision? } — `fill` is absent when unfilled, never null; `precision` (integer −16…24) is the grid the stroke is stored on (spec/board-format.md §4), set when it is drawn',
+  Stroke: '{ id, brush: "pen" | "highlighter", color, opacity, width, geometry: StrokeGeometry, fill?, precision? } — `fill` is absent when unfilled, never null; `precision` (integer −16…24) is the grid the stroke is stored on (spec/board-format.md §4), set when it is drawn',
   TextBox: "{ id, text, color, x, y, width, height, fontSize }",
   ImageLayer: '"behind" | "front"',
   FileRef: '{ format: "jpeg" | "png", hash: 64 lower-case hex (SHA-256 of the file), width, height: the file\'s pixel size }',

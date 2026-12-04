@@ -7,11 +7,12 @@
 #   docker compose up -d      start (the first time also builds the web app)
 #   ./migrate.sh              apply ../supabase/migrations
 #
-# Kept:    Postgres, Auth (GoTrue), REST (PostgREST), Storage, Kong, Studio
-#          (+ postgres-meta, which Studio needs), Caddy.
+# Kept:    Postgres, Auth (GoTrue), REST (PostgREST), Storage, Realtime
+#          (live shared boards), Kong, Studio (+ postgres-meta, which
+#          Studio needs), Caddy.
 # Added:   the web app (web/Dockerfile).
-# Dropped: Realtime, Edge Functions, analytics (Logflare), Vector, the
-#          Supavisor pooler, imgproxy. Nothing kept depends on them.
+# Dropped: Edge Functions, analytics (Logflare), Vector, the Supavisor
+#          pooler, imgproxy. Nothing kept depends on them.
 #
 # Image versions follow Supabase's self-host release of 2026-11-30
 # (github.com/supabase/supabase, docker/docker-compose.yml). Change them
@@ -72,8 +73,8 @@ services:
 
   # The web app (web/Dockerfile). Built here from this repository unless
   # WEB_IMAGE names a published image. One image runs on any address: the
-  # container writes the two NEXT_PUBLIC_* values into its JavaScript each
-  # time it starts, so changing PUBLIC_URL or ANON_KEY needs no rebuild.
+  # container writes the NEXT_PUBLIC_* values into its JavaScript each
+  # time it starts, so changing PUBLIC_URL, ANON_KEY or AUTH_PROVIDERS needs no rebuild.
   web:
     image: ${WEB_IMAGE:-altu-draw-web:local}
     build:
@@ -90,6 +91,8 @@ services:
       # What the browser uses to reach the API below.
       NEXT_PUBLIC_SUPABASE_URL: ${PUBLIC_URL}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
+      # Which "Sign in with …" buttons show (apple, google); empty = none.
+      NEXT_PUBLIC_AUTH_PROVIDERS: ${AUTH_PROVIDERS:-}
       # What the web server itself uses, for the few things a browser must
       # not do alone (deleting an account): the API on the Docker network,
       # with the service key. The key stays in this container.
@@ -98,6 +101,13 @@ services:
       # Lets purge.sh (the daily clean-up of the Trash) call
       # /api/maintenance/purge. Empty = that address answers 404.
       CRON_SECRET: ${CRON_SECRET:-}
+      # Ending Sign in with Apple at Apple when an account is deleted.
+      # Empty = skipped with a warning in the log.
+      APPLE_SIWA_TEAM_ID: ${APPLE_SIWA_TEAM_ID:-}
+      APPLE_SIWA_KEY_ID: ${APPLE_SIWA_KEY_ID:-}
+      APPLE_SIWA_PRIVATE_KEY: ${APPLE_SIWA_PRIVATE_KEY:-}
+      APPLE_SIWA_CLIENT_ID: ${APPLE_SIWA_CLIENT_ID:-}
+      APPLE_SIWA_BUNDLE_ID: ${APPLE_SIWA_BUNDLE_ID:-}
       # Not set, on purpose: ALTU_HOSTED (Altu's own landing and legal pages)
       # and the STRIPE_* billing settings. Without them a self-hosted copy
       # has no paid plan: everything is unlocked.
@@ -118,6 +128,12 @@ services:
         condition: service_healthy
       storage:
         condition: service_healthy
+      # Started, not healthy: Realtime only carries the live part of shared
+      # boards (who is here, changes pushed at once). If it fails, sign-in,
+      # boards and files must keep working; boards then catch up by polling.
+      # Kong looks the name up per request, so a late start is fine.
+      realtime:
+        condition: service_started
     volumes:
       - ./volumes/kong/kong.yml:/home/kong/temp.yml:ro
       - ./volumes/kong/kong-entrypoint.sh:/home/kong/kong-entrypoint.sh:ro
@@ -128,7 +144,7 @@ services:
       KONG_DNS_ORDER: LAST,A,CNAME
       KONG_DNS_NOT_FOUND_TTL: 1
       KONG_DNS_VALID_TTL: 5
-      KONG_PLUGINS: request-transformer,cors,key-auth,acl,post-function
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl,post-function,request-termination
       KONG_NGINX_WORKER_PROCESSES: 2
       KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
       KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
@@ -177,12 +193,23 @@ services:
       GOTRUE_JWT_ISSUER: ${PUBLIC_URL}/auth/v1
 
       # Email sign-in with a 6-digit one-time code. No phone, no anonymous
-      # accounts, no social providers. These settings mirror [auth] in
-      # ../supabase/config.toml (what the apps are developed against); the
-      # names are GoTrue v2.199.0's (internal/conf/configuration.go).
+      # accounts. These settings mirror [auth] in ../supabase/config.toml
+      # (what the apps are developed against); the names are GoTrue
+      # v2.199.0's (internal/conf/configuration.go).
       GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
       GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
       GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      # Sign in with Apple / Google: off unless .env switches them on
+      # (README.md "Sign in with Apple and Google"). The web app shows the
+      # buttons only for AUTH_PROVIDERS (below, in web).
+      GOTRUE_EXTERNAL_APPLE_ENABLED: ${APPLE_ENABLED:-false}
+      GOTRUE_EXTERNAL_APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}
+      GOTRUE_EXTERNAL_APPLE_SECRET: ${APPLE_SECRET:-}
+      GOTRUE_EXTERNAL_APPLE_REDIRECT_URI: ${PUBLIC_URL}/auth/v1/callback
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${GOOGLE_ENABLED:-false}
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_SECRET:-}
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${PUBLIC_URL}/auth/v1/callback
       # false: an address is confirmed by entering the code sent to it.
       GOTRUE_MAILER_AUTOCONFIRM: ${ENABLE_EMAIL_AUTOCONFIRM:-false}
       GOTRUE_MAILER_OTP_LENGTH: 6
@@ -284,6 +311,62 @@ services:
     volumes:
       - storage-data:/var/lib/storage
 
+  # Live shared boards: Broadcast and Presence on private channels, checked
+  # by the access rules on realtime.messages (../supabase/migrations). Nothing
+  # is stored. Settings follow upstream's compose file of the same release.
+  realtime:
+    image: supabase/realtime:v2.177.1
+    # Not a typo: Realtime takes its tenant id ("realtime-dev", the tenant
+    # SEED_SELF_HOST creates) from the first label of the host name it is
+    # called by. Kong calls it by this name.
+    container_name: realtime-dev.supabase-realtime
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sSfL --head -o /dev/null -H \"Authorization: Bearer ${ANON_KEY}\" http://localhost:4000/api/tenants/realtime-dev/health"]
+      timeout: 5s
+      interval: 10s
+      retries: 5
+      start_period: 20s
+    environment:
+      PORT: 4000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: supabase_admin
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: postgres
+      # Realtime's own tables live in _realtime (volumes/db/realtime.sql).
+      DB_AFTER_CONNECT_QUERY: 'SET search_path TO _realtime'
+      # Encrypts the tenant's database password in _realtime: exactly 16
+      # characters, from init.sh. No default on purpose (upstream's is public).
+      DB_ENC_KEY: ${REALTIME_DB_ENC_KEY:-}
+      # Session tokens are checked with the same secret Auth signs them with.
+      API_JWT_SECRET: ${JWT_SECRET}
+      METRICS_JWT_SECRET: ${JWT_SECRET}
+      # Signs Realtime's own cookies and tokens: 64+ characters, from init.sh.
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-}
+      # One node: no cluster, the internal RPC port on loopback only, and a
+      # random Erlang cookie per start (volumes/realtime/docker-entrypoint.sh).
+      RELEASE_COOKIE: ""
+      ERL_AFLAGS: -proto_dist inet_tcp
+      GEN_RPC_SOCKET_IP: 127.0.0.1
+      CLUSTER_STRATEGIES: ""
+      RLIMIT_NOFILE: "10000"
+      APP_NAME: realtime
+      # (Re)creates the tenant "realtime-dev" at every start. migrate.sh
+      # makes the database keep it at private channels only.
+      SEED_SELF_HOST: "true"
+      RUN_JANITOR: "true"
+      DISABLE_HEALTHCHECK_LOGGING: "true"
+    volumes:
+      - ./volumes/realtime/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+    # Setting entrypoint clears the image's command: give it back.
+    entrypoint: ["/bin/sh", "/docker-entrypoint.sh"]
+    command: ["/app/bin/server"]
+
   # Studio needs it to read the schema.
   meta:
     image: supabase/postgres-meta:v0.100.1
@@ -349,7 +432,9 @@ services:
     restart: unless-stopped
     logging: *logging
     volumes:
-      # The two .sql files run once, when the data volume is first created.
+      # The .sql files run once, when the data volume is first created.
+      # (migrate.sh runs realtime.sql again for volumes older than it.)
+      - ./volumes/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:ro
       - ./volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
       - ./volumes/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:ro
       - db-data:/var/lib/postgresql/data

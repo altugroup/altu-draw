@@ -58,6 +58,8 @@ let GOLDEN_PLATFORM_TEXT = (threshold: 48, radius: 2, maxRatio: 0.02)
 /// if it does not name exactly those boards.
 let GOLDEN_TEXT_MASKED_BOARDS: Set<String> = [
     "mixed-notes", "stickers-placed", "text-latex",
+    // Added with the board itself (issue #13: text on light paper).
+    "paper-lined",
 ]
 
 /// Whether a box is drawn by the platform (see `GOLDEN_PLATFORM_TEXT`).

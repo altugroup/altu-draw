@@ -8,3 +8,7 @@ allowBuilds:
   supabase: true
   sharp: true
   unrs-resolver: true
+  # onnxruntime-web (math recognition) depends on it; its postinstall only checks versions
+  protobufjs: false
+  # esbuild bundles the iPad's math engine (ios/cas-sync.mjs); its binary comes from the platform package
+  esbuild: false

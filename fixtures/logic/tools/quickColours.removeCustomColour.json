@@ -1,0 +1,9 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"remove the first","fn":"quickColours.removeCustomColour","input":{"custom":["#111111","#222222"],"index":0},"expected":["#222222"]},
+    {"name":"remove the only one","fn":"quickColours.removeCustomColour","input":{"custom":["#111111"],"index":0},"expected":[]},
+    {"name":"out of range: unchanged","fn":"quickColours.removeCustomColour","input":{"custom":["#111111"],"index":-1},"expected":["#111111"]}
+  ]
+}

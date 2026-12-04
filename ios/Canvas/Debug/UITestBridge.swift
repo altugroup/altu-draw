@@ -67,7 +67,8 @@ enum UITestBridge {
     static var isQuiet: Bool { UserDefaults.standard.string(forKey: "uiTestBridge") == "quiet" }
 
     /// `-uiTestReset YES`: start from an empty device — no stored boards,
-    /// Pencil-only never seen.
+    /// Pencil-only never seen — except that imports lay pages out
+    /// horizontally without asking (see `uiTestImportLayout`).
     static func resetIfAsked() {
         guard UserDefaults.standard.bool(forKey: "uiTestReset") else { return }
         FileBoardStore().removeAll()
@@ -76,6 +77,15 @@ enum UITestBridge {
         UIPasteboard.general.items = []
         UserDefaults.standard.removeObject(forKey: PENCIL_ONLY_STORAGE_KEY)
         UserDefaults.standard.removeObject(forKey: Lang.storageKey)
+        UserDefaults.standard.removeObject(forKey: LastBackground.key)
+        // The page layout for imports (spec §10.3): horizontal unless the
+        // test asks for another (`-uiTestImportLayout vertical`) or for none
+        // yet (`-uiTestImportLayout ask`: the first import with several pages asks).
+        switch UserDefaults.standard.string(forKey: "uiTestImportLayout") {
+        case "ask": UserDefaults.standard.removeObject(forKey: IMPORT_LAYOUT_STORAGE_KEY)
+        case "vertical": UserDefaults.standard.set(PageLayout.vertical.rawValue, forKey: IMPORT_LAYOUT_STORAGE_KEY)
+        default: UserDefaults.standard.set(PageLayout.horizontal.rawValue, forKey: IMPORT_LAYOUT_STORAGE_KEY)
+        }
         // No account either: its database and the session.
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.removeItem(at: support.appendingPathComponent("Accounts", isDirectory: true))
@@ -192,6 +202,11 @@ enum UITestBridge {
             case "zoom":
                 guard words.count >= 4, let percent = Double(words[1]), let x = Double(words[2]), let y = Double(words[3]) else { continue }
                 session.engine.zoomAt(Point(x: x, y: y), percent / 100)
+            case "colours":
+                // The quick colours and My colours (spec §9.3), comma separated.
+                guard words.count >= 2 else { continue }
+                let list = { (index: Int) in words.count > index ? words[index].split(separator: ",").map(String.init) : [] }
+                MainActor.assumeIsolated { ColourPrefsModel.shared.set(ColourPrefs(custom: list(2), quick: list(1))) }
             default: break
             }
         }
@@ -300,6 +315,10 @@ extension UITestBridge {
                 ] as [String: Any]
             },
             "selection": engine.state.selection,
+            // Others' strokes in progress (collaboration §6.3): kept, and drawn at the last tick.
+            "ghosts": session.link.map { link in
+                MainActor.assumeIsolated { link.live?.ghosts(link.id) ?? [] }.map { ["id": $0.id, "points": $0.points.count, "drawn": $0.stroke != nil] as [String: Any] }
+            } ?? [],
             "clipboard": clipboard,
             "progress": progress,
             "marks": marks,

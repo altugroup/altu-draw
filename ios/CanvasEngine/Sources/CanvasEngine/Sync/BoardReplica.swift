@@ -96,10 +96,32 @@ public final class BoardReplica {
             fold(element.id, { if case .image(let d, _) = $0 { return d == element } else { return false } }) { .image(element, extra: $0) }
         }
 
+        // The background: written when it differs from its record. A board
+        // without one is the default; undo never removes it (it is not an undo
+        // step), so it is never deleted, only changed.
+        var liveBackground: (record: LiveRecord, d: BoardBackground)?
+        if case .live(let existing)? = records[BACKGROUND_ID], case .background(let d, _) = existing.item { liveBackground = (existing, d) }
+        if board.background != nil || liveBackground != nil {
+            let wanted = board.background ?? DEFAULT_BACKGROUND
+            if liveBackground == nil || !sameBackground(liveBackground!.d, wanted) {
+                clock += 1
+                let live = liveBackground?.record
+                let record = LiveRecord(
+                    .background(wanted, extra: live?.item.extra), c: clock, oc: live?.oc ?? clock, op: live?.op ?? device, p: device
+                )
+                store(BACKGROUND_ID, .live(record))
+                changed.append(.live(record))
+            }
+        }
+
         for id in order {
             // A kind this version cannot show is not on the board to begin with.
             guard case .live(let record)? = records[id], !seen.contains(id) else { continue }
+            // The background is not an item on it.
             if case .unknown = record.item { continue }
+            if case .background = record.item { continue }
+            // Comments are not on it either (collaboration §7.6.1: never undone or erased).
+            if case .comment = record.item { continue }
             origins[id] = Origin(extra: record.item.extra, oc: record.oc, op: record.op)
             clock += 1
             let tombstone = BoardRecord.tombstone(Tombstone(c: clock, id: id, p: device))
@@ -108,6 +130,33 @@ public final class BoardReplica {
         }
 
         return changed
+    }
+
+    /// Write a comment (collaboration §7.6.1): new, or a change of one this
+    /// replica holds (its creation stamp and extra bytes kept). Comments are
+    /// written here directly, never through `commit`. Returns the record.
+    @discardableResult
+    public func putComment(_ comment: BoardComment) -> LiveRecord {
+        var live: LiveRecord?
+        if case .live(let existing)? = records[comment.id], case .comment = existing.item { live = existing }
+        clock += 1
+        let record = LiveRecord(.comment(comment, extra: live?.item.extra), c: clock, oc: live?.oc ?? clock, op: live?.op ?? device, p: device)
+        store(comment.id, .live(record))
+        return record
+    }
+
+    /// Delete comments by id (a reply, or a thread's root and replies). Returns the tombstones written.
+    @discardableResult
+    public func deleteComments(_ ids: [String]) -> [Tombstone] {
+        var out: [Tombstone] = []
+        for id in ids {
+            guard case .live(let existing)? = records[id], case .comment = existing.item else { continue }
+            clock += 1
+            let tombstone = Tombstone(c: clock, id: id, p: device)
+            store(id, .tombstone(tombstone))
+            out.append(tombstone)
+        }
+        return out
     }
 
     /// Take in records from the server. Returns the ones that won and must be
@@ -132,12 +181,17 @@ public final class BoardReplica {
         return won
     }
 
-    /// Apply won records to a board.
+    /// Apply won records to a board: a winning item replaces the one with its
+    /// id or, if the board lacks it, goes in by creation order; a tombstone
+    /// removes it. Only the records' items are touched.
     ///
-    /// `current` is the live board: every winning item goes in. Undo history
-    /// is rebased with `current = false`, which only *inserts* items another
-    /// device created — so undoing back past the moment you drew a stroke still
-    /// removes it, while undo never takes away another device's work.
+    /// The engine calls this with `current = true` for the live board and for
+    /// every undo step alike (`BoardEngine.applyRemote`, `History.fold`): the
+    /// items then match in every step, which takes them out of every step's
+    /// change set (spec/collaboration.md §5.3), so undo and redo never revert
+    /// or remove another device's work nor bring back what it deleted.
+    /// `current = false` also leaves out items this device created that the
+    /// board lacks; nothing in the app uses it any more.
     public func applyTo(_ board: Board, _ won: [BoardRecord], _ current: Bool) -> Board {
         if won.isEmpty { return board }
         var next = board
@@ -158,6 +212,11 @@ public final class BoardReplica {
         }
 
         for record in won {
+            if record.id == BACKGROUND_ID {
+                // The background is the same in every undo step: it is not one.
+                if case .live(let live) = record, case .background(let d, _) = live.item { next.background = d } else { next.background = nil }
+                continue
+            }
             switch record {
             case .tombstone(let tombstone):
                 // A tombstone names only the id: look in every list.
@@ -166,7 +225,7 @@ public final class BoardReplica {
                 if let index = next.images.firstIndex(where: { $0.id == tombstone.id }) { next.images.remove(at: index) }
             case .live(let live):
                 switch live.item {
-                case .unknown: continue
+                case .unknown, .background, .comment: continue
                 case .stroke(let d, _): place(&next.strokes, live, d) { $0.id }
                 case .text(let d, _): place(&next.texts, live, d) { $0.id }
                 case .image(let d, _): place(&next.images, live, d) { $0.id }

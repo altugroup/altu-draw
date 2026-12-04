@@ -15,9 +15,6 @@ import type { Stroke, StrokeGeometry } from "../types";
 
 export type InkScale = { dpr: number; zoom: number };
 
-const clamp = (value: number, min: number, max: number) =>
-  Math.min(max, Math.max(min, value));
-
 /** A one-point freehand stroke: drawn as a dot. */
 const isDot = (geometry: StrokeGeometry) =>
   geometry.kind === "freehand" && geometry.points.length === 1;
@@ -59,54 +56,33 @@ function paintPass(
   ctx.stroke();
 }
 
+/**
+ * Pen and highlighter draw the same way: one pass along the geometry at the
+ * stroke opacity, round caps and joins. They differ only in paint order
+ * (`inkPaintOrder`).
+ */
 export function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke, scale: InkScale) {
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  if (stroke.brush === "neon") {
-    drawNeon(ctx, stroke, scale);
-  } else {
-    ctx.globalAlpha = stroke.opacity;
-    ctx.strokeStyle = stroke.color;
-    ctx.fillStyle = stroke.color;
-    paintPass(ctx, stroke.geometry, stroke.width, scale);
-  }
+  ctx.globalAlpha = stroke.opacity;
+  ctx.strokeStyle = stroke.color;
+  ctx.fillStyle = stroke.color;
+  paintPass(ctx, stroke.geometry, stroke.width, scale);
   ctx.restore();
 }
 
-/** Neon: an aura, a tube drawn three times so the glow builds, a white core. */
-function drawNeon(ctx: CanvasRenderingContext2D, stroke: Stroke, scale: InkScale) {
-  const w = Math.max(1, stroke.width * scale.zoom);
-  const { color, geometry, opacity, width } = stroke;
-
-  ctx.shadowColor = color;
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-
-  ctx.globalAlpha = 0.35 * opacity;
-  ctx.shadowBlur = clamp(6 * w, 24, 240) * scale.dpr;
-  paintPass(ctx, geometry, 2.2 * width, scale);
-
-  ctx.globalAlpha = opacity;
-  ctx.shadowBlur = clamp(3.5 * w, 12, 160) * scale.dpr;
-  for (let pass = 0; pass < 3; pass += 1) paintPass(ctx, geometry, width, scale);
-
-  ctx.shadowColor = "#ffffff";
-  ctx.strokeStyle = "#ffffff";
-  ctx.fillStyle = "#ffffff";
-  ctx.shadowBlur = clamp(1.2 * w, 4, 60) * scale.dpr;
-  // WebKit (27.2) paints at full alpha when, within one save level, the
-  // shadow changed since the previous draw and `globalAlpha` did not: the
-  // core of a translucent stroke came out solid white. Assigning the same
-  // alpha again, or another value and back, changes nothing; a draw inside a
-  // save level that was entered at a different alpha is painted correctly.
-  // These are state changes only, so the draw list is the same
-  // (`pnpm fixtures:golden:neon` checks the pixels in WebKit).
-  ctx.globalAlpha = opacity < 1 ? 1 : 0;
-  ctx.save();
-  ctx.globalAlpha = opacity;
-  paintPass(ctx, geometry, 0.45 * width, scale);
-  ctx.restore();
+/**
+ * The order ink is painted in (spec §13): every highlighter stroke first,
+ * then every pen stroke, each group in creation order. Returns the same
+ * array when there is nothing to move.
+ */
+export function inkPaintOrder<T extends Pick<Stroke, "brush">>(strokes: T[]): T[] {
+  if (!strokes.some((stroke) => stroke.brush === "highlighter")) return strokes;
+  return [
+    ...strokes.filter((stroke) => stroke.brush === "highlighter"),
+    ...strokes.filter((stroke) => stroke.brush !== "highlighter"),
+  ];
 }
 
 // ── Fills ──────────────────────────────────────────────────────────────

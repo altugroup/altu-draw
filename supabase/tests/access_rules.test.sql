@@ -229,7 +229,7 @@ select throws_ok(
   $$ delete from public.boards where id = tests.id('bob_canvas') $$,
   '42501', null, 'clients cannot delete from boards');
 select throws_ok(
-  $$ insert into public.board_patches (board_id, seq, owner_id, patch_id, body)
+  $$ insert into public.board_patches (board_id, seq, author_id, patch_id, body)
      values (tests.id('bob_canvas'), 2, tests.bob(), gen_random_uuid(), '\x00') $$,
   '42501', null, 'clients cannot insert into board_patches');
 select throws_ok(
@@ -553,7 +553,7 @@ delete from auth.users where id = tests.bob();
 select is(
   (select count(*) from public.library_nodes where owner_id = tests.bob())
   + (select count(*) from public.boards where owner_id = tests.bob())
-  + (select count(*) from public.board_patches where owner_id = tests.bob())
+  + (select count(*) from public.board_patches where author_id = tests.bob())
   + (select count(*) from public.board_files where owner_id = tests.bob())
   + (select count(*) from public.stickers where owner_id = tests.bob()),
   0::bigint, 'deleting an account removes all of its rows');

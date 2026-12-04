@@ -1,0 +1,13 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"first to the end","fn":"quickColours.moveQuickColour","input":{"from":0,"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"],"to":6},"expected":["#333B61","#e4572e","#2563eb","#2e7d32","#f5c542","#ffffff"]},
+    {"name":"last to the start","fn":"quickColours.moveQuickColour","input":{"from":5,"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"],"to":0},"expected":["#f5c542","#ffffff","#333B61","#e4572e","#2563eb","#2e7d32"]},
+    {"name":"into the gap before itself: unchanged","fn":"quickColours.moveQuickColour","input":{"from":2,"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"],"to":2},"expected":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"]},
+    {"name":"into the gap after itself: unchanged","fn":"quickColours.moveQuickColour","input":{"from":2,"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"],"to":3},"expected":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"]},
+    {"name":"one to the right","fn":"quickColours.moveQuickColour","input":{"from":2,"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"],"to":4},"expected":["#ffffff","#333B61","#2563eb","#e4572e","#2e7d32","#f5c542"]},
+    {"name":"from out of range: unchanged","fn":"quickColours.moveQuickColour","input":{"from":9,"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"],"to":0},"expected":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"]},
+    {"name":"to past the end clamps","fn":"quickColours.moveQuickColour","input":{"from":1,"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"],"to":40},"expected":["#ffffff","#e4572e","#2563eb","#2e7d32","#f5c542","#333B61"]}
+  ]
+}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { BACKGROUND_ID, BACKGROUND_PATTERNS, BACKGROUND_SPACINGS, type BoardBackground } from "../../app/_lib/board/background";
 import type { Point, StrokeGeometry } from "../../app/_lib/board/types";
 import { FORMAT_PALETTE } from "../../app/_lib/codec";
 import type { BoardRecord, CodecImage, CodecItem, CodecStroke, CodecText, LiveRecord, RecordSet } from "../../app/_lib/codec";
@@ -60,7 +61,7 @@ export function randomGeometry(rng: Rng): StrokeGeometry {
 
 export function randomStroke(rng: Rng, id: string): CodecStroke {
   const stroke: CodecStroke = {
-    brush: rng.pick(["pen", "neon"] as const),
+    brush: rng.pick(["pen", "highlighter"] as const),
     color: randomColor(rng),
     geometry: randomGeometry(rng),
     id,
@@ -116,9 +117,29 @@ export function randomItem(rng: Rng, id: string, k: Kind = randomKind(rng)): Cod
   if (k === "stroke") item = { d: randomStroke(rng, id), id, k };
   else if (k === "text") item = { d: randomText(rng, id), id, k };
   else if (k === "image") item = { d: randomImage(rng, id), id, k };
-  else return { id, k: "unknown", kind: rng.pick([4, 5, 77, 300, 4294967295]), raw: randomBytes(rng, 40) };
+  else if (k === "background") return randomBackground(rng);
+  else return { id, k: "unknown", kind: rng.pick([7, 6, 77, 300, 4294967295]), raw: randomBytes(rng, 40) };
   if (rng.next() < 0.08) {
     const extra = randomBytes(rng, 12);
+    if (extra.length > 0) item.extra = extra;
+  }
+  return item;
+}
+
+/** A board background (§6.4) with any colour and settings, sometimes with newer bytes. */
+export function randomBackground(rng: Rng): Extract<CodecItem, { k: "background" }> {
+  const d: BoardBackground = {
+    color: rng.next() < 0.3 ? rng.pick(["#000000", "#ffffff", "#333B61", "#f6f0e1"]) : `#${rng.hex(3)}`,
+    grid: rng.next() < 0.7,
+    lineOpacity: rng.int(0, 200) / 200,
+    major: rng.next() < 0.6,
+    margin: rng.next() < 0.3,
+    pattern: rng.pick(BACKGROUND_PATTERNS),
+    spacing: rng.pick(BACKGROUND_SPACINGS),
+  };
+  const item: Extract<CodecItem, { k: "background" }> = { d, id: BACKGROUND_ID, k: "background" };
+  if (rng.next() < 0.1) {
+    const extra = randomBytes(rng, 6);
     if (extra.length > 0) item.extra = extra;
   }
   return item;
@@ -146,6 +167,14 @@ export class RandomDevice {
     const out: BoardRecord[] = [];
     const touched = new Set<string>();
     const changes = rng.int(1, maxChanges);
+    if (rng.next() < 0.1) {
+      // The board's background: one record with a fixed id, changed in place.
+      touched.add(BACKGROUND_ID);
+      const existing = seen.get(BACKGROUND_ID);
+      const clock = (this.clock += 1);
+      const origin = existing && !("x" in existing) ? existing : null;
+      out.push({ ...randomBackground(rng), c: clock, oc: origin?.oc ?? clock, op: origin?.op ?? this.id, p: this.id });
+    }
     for (let i = 0; i < changes; i += 1) {
       const roll = rng.next();
       const target = live.length > 0 ? rng.pick(live) : null;

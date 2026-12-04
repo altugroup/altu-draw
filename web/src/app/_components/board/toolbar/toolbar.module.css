@@ -379,6 +379,16 @@
   padding: 8px;
 }
 
+/* While a sticker is dragged out, the drawer fades so the board under it
+   can be seen (it still takes a drop: dropping there cancels). */
+.stickerDrawer {
+  transition: opacity 120ms ease;
+}
+
+.stickerDrawer:has([data-sticker-dragging]) {
+  opacity: 0.25;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .paletteSwatch {
     transition: none;

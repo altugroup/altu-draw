@@ -1,0 +1,10 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "presence",
+  "cases": [
+    {"name":"the first change goes at once, later ones fold at the 2 s mark","fn":"presence.trackThrottle","input":{"changes":[{"at":0,"presence":{"editingTextId":null,"tool":"draw"}},{"at":3000,"presence":{"editingTextId":null,"tool":"text"}},{"at":3500,"presence":{"editingTextId":"a","tool":"text"}},{"at":4000,"presence":{"editingTextId":"b","tool":"text"}}],"minMs":2000,"until":10000},"expected":[{"at":3000,"presence":{"editingTextId":null,"tool":"text"}},{"at":5000,"presence":{"editingTextId":"b","tool":"text"}}]},
+    {"name":"a change soon after the join waits for the mark","fn":"presence.trackThrottle","input":{"changes":[{"at":0,"presence":{"tool":"draw"}},{"at":500,"presence":{"tool":"select"}}],"minMs":2000,"until":5000},"expected":[{"at":2000,"presence":{"tool":"select"}}]},
+    {"name":"nothing when back to what was tracked by the mark","fn":"presence.trackThrottle","input":{"changes":[{"at":0,"presence":{"tool":"draw"}},{"at":2500,"presence":{"tool":"text"}},{"at":3000,"presence":{"tool":"select"}},{"at":3500,"presence":{"tool":"text"}}],"minMs":2000,"until":8000},"expected":[{"at":2500,"presence":{"tool":"text"}}]},
+    {"name":"an unchanged entry is not tracked","fn":"presence.trackThrottle","input":{"changes":[{"at":0,"presence":{"tool":"draw"}},{"at":5000,"presence":{"tool":"draw"}}],"minMs":2000,"until":8000},"expected":[]}
+  ]
+}

@@ -1,0 +1,158 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* The 404 page: a navy dot-grid board under the dark site header. */
+
+.board {
+  --dot: rgba(255, 255, 255, 0.11);
+
+  align-items: center;
+  background-color: var(--t-color-brand-navy);
+  background-image: radial-gradient(circle at center, var(--dot) 2px, transparent 2.5px);
+  background-size: 32px 32px;
+  color: var(--t-color-white);
+  display: grid;
+  min-height: min(860px, 100vh);
+  overflow: hidden;
+  padding: calc(96px + var(--safe-top)) var(--gutter) 72px;
+  position: relative;
+}
+
+/* The whole board takes ink; vertical finger swipes still scroll. */
+.canvas {
+  cursor: crosshair;
+  height: 100%;
+  inset: 0;
+  position: absolute;
+  touch-action: pan-y;
+  width: 100%;
+}
+
+/* Text floats over the canvas without blocking the pen; controls take clicks. */
+.content {
+  margin: 0 auto;
+  max-width: 640px;
+  pointer-events: none;
+  position: relative;
+  text-align: center;
+  user-select: none;
+  width: 100%;
+}
+
+.content a,
+.content button {
+  pointer-events: auto;
+}
+
+.digits {
+  display: block;
+  fill: none;
+  height: auto;
+  margin: 0 auto 8px;
+  max-width: 420px;
+  overflow: visible;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 26px;
+  width: 78%;
+}
+
+.digits path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.digits [data-ink="yellow"] {
+  stroke: var(--t-color-brand-yellow);
+}
+
+.digits [data-ink="teal"] {
+  stroke: var(--t-color-brand-teal);
+}
+
+.digits [data-ink="pink"] {
+  stroke: var(--t-color-brand-pink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .digits path {
+    animation: draw 0.7s cubic-bezier(0.6, 0, 0.3, 1) both;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.title {
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: var(--t-font-weight-extrabold);
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  margin: 0;
+}
+
+.text {
+  color: rgba(255, 255, 255, 0.86);
+  font-size: clamp(17px, 1.8vw, 20px);
+  line-height: 1.45;
+  margin: 16px auto 0;
+  max-width: 36ch;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  justify-content: center;
+  margin-top: 32px;
+}
+
+.primary,
+.secondary {
+  border-radius: 999px;
+  font-size: 17px;
+  font-weight: var(--t-font-weight-bold);
+  padding: 14px 24px;
+}
+
+.primary {
+  background: var(--t-color-brand-yellow);
+  color: var(--t-color-brand-navy);
+}
+
+.primary:hover {
+  background: var(--t-color-white);
+}
+
+.secondary {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+
+.secondary:hover {
+  box-shadow: inset 0 0 0 2px var(--t-color-white);
+}
+
+.hint {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 15px;
+  margin: 40px 0 0;
+  min-height: 32px;
+}
+
+.clear {
+  background: rgba(255, 255, 255, 0.1);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.25);
+  color: var(--t-color-white);
+  cursor: pointer;
+  font: inherit;
+  font-weight: var(--t-font-weight-semibold);
+  padding: 6px 16px;
+}
+
+.clear:hover {
+  background: rgba(255, 255, 255, 0.18);
+}

@@ -5,11 +5,14 @@ import type { Camera } from "../../../app/_lib/board/camera";
 import { History } from "../../../app/_lib/board/history";
 import { RecentStrokes } from "../../../app/_lib/board/input/doubleTap";
 import { GestureTracker } from "../../../app/_lib/board/input/gestures";
-import { HoldTimer, snapMinSize } from "../../../app/_lib/board/input/holdToSnap";
+import { HoldTimer, isStartHold, snapMinSize } from "../../../app/_lib/board/input/holdToSnap";
 import { StrokeCapture } from "../../../app/_lib/board/input/strokeCapture";
 import { StickerDigits } from "../../../app/_lib/board/stickerKeys";
+import { StickerDrag } from "../../../app/_lib/board/stickerDrag";
+import type { PointerKind } from "../../../app/_lib/board/input/pointers";
 import type { Board } from "../../../app/_lib/board/types";
 import { recognizeShape } from "../../../app/_lib/shapeSnap";
+import { isTombstone } from "../../../app/_lib/codec/records";
 import type { RecordSet } from "../../../app/_lib/codec/types";
 import { BoardReplica, type BoardRecord } from "../../../app/_lib/sync/board-replica";
 import { area, VirtualClock, type FnSpec, type In } from "../harness";
@@ -59,8 +62,37 @@ function runHistory(i: In) {
         break;
       case "undo":
       case "redo": {
-        const board = op.op === "undo" ? history.undo() : history.redo();
+        const live = op.live ? tokenBoard(items, op.live) : history.current;
+        const foreign = new Set<string>(op.foreign ?? []);
+        const isForeign = (id: string) => foreign.has(id);
+        const board = op.op === "undo" ? history.undo(live, isForeign) : history.redo(live, isForeign);
         steps.push(state(board ? tokens(board) : null));
+        break;
+      }
+      case "fold": {
+        // Won records, as BoardReplica.applyTo puts them on a board: a
+        // tombstone drops its id, an item replaces the one with its id or
+        // is appended to its list.
+        const tombstones = new Set<string>(op.tombstones ?? []);
+        const put = (op.put ?? []) as { list: "images" | "strokes" | "texts"; token: string }[];
+        const apply = (board: Board): Board => {
+          let next = { ...board };
+          for (const list of ["images", "strokes", "texts"] as const) {
+            let entries = next[list] as { id: string }[];
+            if (entries.some((item) => tombstones.has(item.id))) entries = entries.filter((item) => !tombstones.has(item.id));
+            for (const entry of put) {
+              if (entry.list !== list) continue;
+              const item = items[entry.token];
+              const index = entries.findIndex((other) => other.id === item.id);
+              entries = index >= 0 ? entries.map((other, at) => (at === index ? item : other)) : [...entries, item];
+            }
+            next = { ...next, [list]: entries };
+          }
+          return next;
+        };
+        const live = apply(op.live ? tokenBoard(items, op.live) : history.current);
+        history.fold(apply, live);
+        steps.push(state(tokens(live)));
         break;
       }
       case "rewriteAll": {
@@ -92,6 +124,88 @@ function runHistory(i: In) {
   return { steps };
 }
 
+// ── Item-scoped undo with a replica (spec/collaboration.md §5) ─────────
+
+/** JSON with sorted keys, to name a value by the pool token equal to it. */
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (typeof value === "object" && value !== null) {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record)
+      .filter((key) => record[key] !== undefined)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonical(record[key])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/**
+ * This device's history and replica together, as the engine and the store
+ * drive them: a write is a step and a commit, a won remote record is folded
+ * into history with applyTo, undo and redo skip items whose record another
+ * device wrote, and their result is committed.
+ */
+function runItemScoped(i: In) {
+  const items = i.items as Record<string, unknown>;
+  const byValue = new Map<string, string>(Object.entries(items).map(([token, item]) => [canonical(item), token]));
+  const name = (list: unknown[]) => list.map((item) => byValue.get(canonical(item)) ?? "?");
+  const device = i.device as string;
+  const replica = BoardReplica.restore(device, (i.saved as RecordSet | undefined) ?? null, (i.clock as number | undefined) ?? 0);
+  let live = replica.board();
+  const history = new History(live);
+  const isForeign = (id: string) => {
+    const record = replica.records.get(id);
+    return record !== undefined && record.p !== device;
+  };
+  const hidden = history as unknown as { index: number; steps: Board[] };
+  const stamps = (records: BoardRecord[]) =>
+    records.map((record) => (isTombstone(record) ? { c: record.c, id: record.id, p: record.p, x: 1 } : { c: record.c, id: record.id, p: record.p }));
+  const state = (returned: unknown, sent: BoardRecord[]) => ({
+    board: { images: name(live.images), strokes: name(live.strokes), texts: name(live.texts) },
+    canRedo: history.canRedo,
+    canUndo: history.canUndo,
+    k: hidden.index,
+    n: hidden.steps.length - 1,
+    returned,
+    sent: stamps(sent),
+  });
+  const steps = [state(null, [])];
+  for (const op of i.ops as In[]) {
+    switch (op.op) {
+      case "write":
+      case "amend": {
+        const board: Board = { ...live, ...tokenBoard(items, op.board) };
+        const returned = op.op === "write" ? history.push(board) : history.amend(board);
+        live = board;
+        steps.push(state(returned, replica.commit(live)));
+        break;
+      }
+      case "remote":
+      case "foreign": {
+        const won = replica.merge(clone(op.records) as BoardRecord[]);
+        if (won.length > 0) {
+          const next = replica.applyTo(live, won, true);
+          if (op.op === "remote") history.fold((board) => replica.applyTo(board, won, true), next);
+          live = next;
+        }
+        steps.push(state(won.map((record) => record.id), []));
+        break;
+      }
+      case "undo":
+      case "redo": {
+        const board = op.op === "undo" ? history.undo(live, isForeign) : history.redo(live, isForeign);
+        if (board) live = board;
+        steps.push(state(board !== null, board ? replica.commit(live) : []));
+        break;
+      }
+      default:
+        throw new Error(`itemScoped: unknown op ${op.op}`);
+    }
+  }
+  return { steps };
+}
+
 // ── StrokeCapture ──────────────────────────────────────────────────────
 
 function runStrokeCapture(i: In) {
@@ -112,7 +226,13 @@ function runStrokeCapture(i: In) {
         steps.push(state(null));
         break;
       case "hold": {
-        // What StrokeAction.onHold does when the hold timer fires.
+        // What StrokeAction.onHold does when the hold timer fires: a hold at
+        // the stroke start makes a line, otherwise shape recognition.
+        if (capture.isFreehand && isStartHold(capture.freehandPoints, op.zoom)) {
+          capture.startLine(op.pointer);
+          steps.push(state("startLine"));
+          break;
+        }
         const snap = capture.isFreehand ? recognizeShape(capture.freehandPoints, snapMinSize(op.zoom)) : null;
         if (snap) capture.applySnap(snap, op.pointer);
         steps.push(state(snap ? snap.shape : null));
@@ -167,6 +287,22 @@ function runStickerDigits(i: In) {
     else if (op.op !== "wait") throw new Error(`stickerDigits: unknown op ${op.op}`);
   }
   return { placed };
+}
+
+// ── StickerDrag ────────────────────────────────────────────────────────
+
+function runStickerDrag(i: In) {
+  const drag = new StickerDrag(i.kind as PointerKind, i.scrollable as boolean, i.start, i.at as number);
+  const steps = (i.ops as In[]).map((op) => {
+    let returned: string;
+    if (op.op === "move") returned = drag.move(op.position, op.at);
+    else if (op.op === "wait") returned = drag.wait(op.at);
+    else if (op.op === "release") returned = drag.release(op.position, op.at, op.overBoard);
+    else if (op.op === "cancel") returned = drag.cancel();
+    else throw new Error(`stickerDrag: unknown op ${op.op}`);
+    return { phase: drag.phase, returned, showsPreview: drag.showsPreview };
+  });
+  return { steps, waitsForHold: drag.waitsForHold };
 }
 
 // ── GestureTracker ─────────────────────────────────────────────────────
@@ -405,14 +541,41 @@ export const SEQUENCE_FNS: FnSpec[] = [
         ops:
           'list of { op: "push" | "amend", board: TokenBoard } | { op: "undo" | "redo" } | ' +
           '{ op: "rewriteAll", remove: token[] } (change = drop these items) | ' +
-          '{ op: "rebase", remove?: token[], add?: { list, token, onlyCurrent? }[] } (apply = drop, then append unless onlyCurrent and the step is not the current one)',
+          '{ op: "rebase", remove?: token[], add?: { list, token, onlyCurrent? }[] } (apply = drop, then append unless onlyCurrent and the step is not the current one); ' +
+          'undo and redo take optional live?: TokenBoard (the live board; default current) and foreign?: id[] (isForeign); ' +
+          '{ op: "fold", tombstones?: id[], put?: { list, token }[], live?: TokenBoard } (won records: apply = drop the tombstoned ids, then replace the item with the same id or append; ' +
+          'fold(apply, apply(live ?? current)))',
       },
       kind: "sequence",
       notes:
         "steps[0] is the state after construction; steps[n] the state after ops[n-1]. `returned` is the op's return value " +
-        "(push: boolean; amend: string; undo/redo: the TokenBoard or null; others null). index/length are the position in and size of the step list.",
+        "(push: boolean; amend: string; undo/redo: the new live TokenBoard or null; fold: the live board after it; others null). index/length are the position in and size of the step list. " +
+        "Undo and redo are item-scoped (spec/collaboration.md §5.4): only the step's items change, on the live board, foreign ids skipped.",
       output: "{ steps: { canRedo, canUndo, current: TokenBoard, index, length, returned, version }[] }",
       run: runHistory,
+    },
+    "history.itemScoped": {
+      input: {
+        clock: "number? — the replica's clock at the start",
+        device: "string — this device's id (the replica writes it as p)",
+        items: "{ [token]: BoardItem } — the item pool; boards name items by token",
+        ops:
+          'list of { op: "write" | "amend", board: TokenBoard } (history.push / amend, then replica.commit) | ' +
+          '{ op: "remote", records: BoardRecord[] } (replica.merge; the won records go on the live board with applyTo(…, true) and into history with fold) | ' +
+          '{ op: "foreign", records } (merged and put on the live board, history not folded) | ' +
+          '{ op: "undo" | "redo" } (on the live board, an item being foreign when its record\'s p is not device; the result is committed)',
+        saved: "RecordSet? — what the replica holds at the start (BoardReplica.restore(device, saved, clock)); history step 0 is its board",
+        today: "string? — what the snapshot history did instead (not read)",
+      },
+      kind: "sequence",
+      notes:
+        "The worked examples of spec/collaboration.md §5.5 and their edge cases. steps[0] is the state at the start; steps[n] the state after ops[n-1]. " +
+        "`board` names the live board's items by the pool token of equal value; k and n are the current step and the number of steps besides step 0. " +
+        "`returned`: write → boolean; amend → string; remote/foreign → the ids of the records that won; undo/redo → whether there was a step. " +
+        "`sent` lists the stamps of the records committed (a tombstone with x: 1).",
+      output: "{ steps: { board: TokenBoard, canRedo, canUndo, k, n, returned, sent: { c, id, p, x? }[] }[] }",
+      run: runItemScoped,
+      symbol: "History",
     },
   }),
   ...area("strokeCapture", "_lib/board/input/strokeCapture.ts", {
@@ -421,7 +584,8 @@ export const SEQUENCE_FNS: FnSpec[] = [
         id: "string",
         ops:
           'list of { op: "addSamples", samples: Point[], zoom } | { op: "applySnap", snap: SnappedShape, pointer: Point } | ' +
-          '{ op: "hold", pointer: Point, zoom } (the hold timer fired: recognizeShape(freehandPoints, snapMinSize(zoom)), then applySnap if it found a shape) | ' +
+          '{ op: "hold", pointer: Point, zoom } (the hold timer fired, as StrokeAction.onHold does it: if still freehand and isStartHold(freehandPoints, zoom), startLine(pointer); ' +
+          'otherwise recognizeShape(freehandPoints, snapMinSize(zoom)), then applySnap if it found a shape) | ' +
           '{ op: "finish", up: Point | null, zoom }',
         shape: "ShapeChoice",
         start: "Point (board units)",
@@ -430,7 +594,9 @@ export const SEQUENCE_FNS: FnSpec[] = [
       kind: "sequence",
       notes:
         "The capture pipeline from input samples to the stored stroke. steps[0] is the state after construction. `returned`: addSamples → boolean, " +
-        "hold → the snapped shape's name or null, finish → the stored Stroke or null, applySnap → null. Samples are board-unit points; the caller converts from the screen.",
+        "hold → \"startLine\" for a hold at the stroke start, else the snapped shape's name or null; finish → the stored Stroke or null; applySnap → null. " +
+        "After startLine the stroke is a line from the first point that follows the pen; finish stores the freehand points kept at the hold instead when that line is " +
+        "shorter than 6 screen px at the finish zoom. Samples are board-unit points; the caller converts from the screen.",
       output: "{ steps: { isFreehand, returned, stroke: Stroke | null }[] }",
       run: runStrokeCapture,
       tolerance: { abs: 1e-6, rel: 1e-6 },
@@ -457,6 +623,23 @@ export const SEQUENCE_FNS: FnSpec[] = [
       kind: "sequence",
       output: "{ placed: { at: ms, number }[] }",
       run: runStickerDigits,
+    },
+    "stickerDrag.StickerDrag": {
+      file: "_lib/board/stickerDrag.ts",
+      input: {
+        at: "ms (when the press began)",
+        kind: "PointerKind",
+        ops:
+          'list of { op: "move", position: Point, at } | { op: "wait", at } | { op: "release", position, at, overBoard: boolean } | { op: "cancel" }',
+        scrollable: "boolean (the drawer's grid scrolls)",
+        start: "Point (screen px)",
+      },
+      kind: "sequence",
+      notes:
+        "move and wait return the phase; release and cancel return the outcome (\"tap\" | \"place\" | \"cancel\" | \"none\"). " +
+        "Threshold 6 screen px (strictly more drags), hold 300 ms for a finger or the Pencil in a scrolling grid.",
+      output: "{ steps: { phase, returned, showsPreview }[], waitsForHold }",
+      run: runStickerDrag,
     },
     "gestures.GestureTracker": {
       input: {

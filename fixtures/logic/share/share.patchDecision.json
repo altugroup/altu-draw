@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"already merged","fn":"share.patchDecision","input":{"decodes":true,"hasBody":true,"rowSeq":5,"seq":5},"expected":"ignore"},
+    {"name":"older","fn":"share.patchDecision","input":{"decodes":true,"hasBody":true,"rowSeq":5,"seq":3},"expected":"ignore"},
+    {"name":"the next one with a body","fn":"share.patchDecision","input":{"decodes":true,"hasBody":true,"rowSeq":5,"seq":6},"expected":"merge"},
+    {"name":"the next one without a body","fn":"share.patchDecision","input":{"decodes":false,"hasBody":false,"rowSeq":5,"seq":6},"expected":"catch-up"},
+    {"name":"the next one, a body that does not decode","fn":"share.patchDecision","input":{"decodes":false,"hasBody":true,"rowSeq":5,"seq":6},"expected":"catch-up"},
+    {"name":"a gap","fn":"share.patchDecision","input":{"decodes":true,"hasBody":true,"rowSeq":5,"seq":8},"expected":"catch-up"}
+  ]
+}

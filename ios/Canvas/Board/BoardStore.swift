@@ -31,7 +31,13 @@ final class FileBoardStore {
 
     func save(_ id: String, _ board: Board) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let bytes = try encodeSnapshot(RecordSet(records: stampContent(board.content, device)))
+        var records = stampContent(board.content, device)
+        // The background (spec §13) is one more record, after the items.
+        if let background = board.background {
+            let clock = records.count + 1
+            records.append(LiveRecord(.background(background), c: clock, oc: clock, op: device, p: device))
+        }
+        let bytes = try encodeSnapshot(RecordSet(records: records))
         try Data(bytes).write(to: url(id), options: .atomic)
     }
 

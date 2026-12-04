@@ -93,6 +93,56 @@ final class StickerTwinTests: BoardTestCase {
         XCTAssertEqual(marks, [count, count + 2], "stage2-059: not placed at 300 ms, placed by 800 ms")
     }
 
+    /// Drag sticker 2 out of a drawer of twelve (the grid scrolls, so the
+    /// finger rests first) and drop it on the board; then drag it back onto
+    /// the drawer, which cancels.
+    func test_stage2_089_stage2_090_stage2_091_stage2_092_dragFromTheDrawer() {
+        launch()
+        drawSquaresAndSelect()
+        element("toolbar-stickers").tap()
+        XCTAssertTrue(element("sticker-drawer").waitForExistence(timeout: 3))
+        for count in 1...12 {
+            element("sticker-save").tap()
+            waitFor("sticker \(count)") { self.int("stickers") == count }
+        }
+        // Escape closes the drawer, the next one drops the selection.
+        escape()
+        waitFor("the drawer closes") { self.field("menu") == "none" }
+        escape()
+        waitFor("nothing selected") { self.int("selection") == 0 }
+        element("toolbar-stickers").tap()
+        waitFor("the drawer") { self.field("menu") == "stickers" }
+
+        let before = int("strokes")
+        let tile = element("sticker-place-2").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        tile.press(forDuration: 0.6, thenDragTo: at(500, 600), withVelocity: 300, thenHoldForDuration: 0.3)
+        waitFor("stage2-090: the sticker is placed") { self.int("strokes") == before + 2 }
+        let origin = canvas.frame.origin
+        let preview = field("carryPreview").split(separator: ",").compactMap { Double($0) }
+        XCTAssertEqual(preview.count, 2, "stage2-089: the preview followed the finger")
+        if preview.count == 2 {
+            XCTAssertEqual(preview[0], Double(origin.x) + 500, accuracy: 3, "stage2-089: under the finger")
+            XCTAssertEqual(preview[1], Double(origin.y) + 600, accuracy: 3, "stage2-089: under the finger")
+        }
+        XCTAssertEqual(field("carryFaded"), "1", "stage2-089: the drawer faded while dragging")
+        let placed = strokes.suffix(2).first { self.num(self.geometry($0), "side") > 100 }
+        XCTAssertEqual(num(geometry(placed), "x") + 100, 500, accuracy: 6, "stage2-090: centred on the drop point")
+        XCTAssertEqual(num(geometry(placed), "y") + 100, 600, accuracy: 6, "stage2-090: centred on the drop point")
+        waitFor("stage2-091: the drawer closes") { self.field("menu") == "none" }
+        XCTAssertEqual(field("tool"), "select", "stage2-091")
+        XCTAssertEqual(int("selection"), 2, "stage2-091: the dropped sticker is selected")
+
+        element("toolbar-stickers").tap()
+        waitFor("the drawer again") { self.field("menu") == "stickers" }
+        let count = int("strokes")
+        let back = element("sticker-hint").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        element("sticker-place-2").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.6, thenDragTo: back, withVelocity: 300, thenHoldForDuration: 0.2)
+        settle()
+        XCTAssertEqual(int("strokes"), count, "stage2-092: dropped on the drawer, nothing is placed")
+        XCTAssertEqual(field("menu"), "stickers", "stage2-092: the drawer stays open")
+    }
+
     func test_stage3_083_stage3_084_stage3_085_theEmptyDrawer() {
         launch()
         element("toolbar-stickers").tap()

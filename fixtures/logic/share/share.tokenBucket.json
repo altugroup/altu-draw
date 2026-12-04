@@ -1,0 +1,9 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"the burst, then empty","fn":"share.tokenBucket","input":{"burst":10,"rate":6,"takes":[0,0,0,0,0,0,0,0,0,0,0]},"expected":[true,true,true,true,true,true,true,true,true,true,false]},
+    {"name":"refills at the rate","fn":"share.tokenBucket","input":{"burst":2,"rate":6,"takes":[0,0,0,100,167,334,340]},"expected":[true,true,false,false,true,true,false]},
+    {"name":"never more than the burst saved","fn":"share.tokenBucket","input":{"burst":2,"rate":6,"takes":[10000,10000,10000]},"expected":[true,true,false]}
+  ]
+}

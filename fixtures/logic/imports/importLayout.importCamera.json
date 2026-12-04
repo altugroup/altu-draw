@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"a short page: centred","fn":"importLayout.importCamera","input":{"page":{"height":300,"width":400,"x":0,"y":0},"view":{"height":834,"width":1210},"zoom":1},"expected":{"x":405,"y":267,"zoom":1}},
+    {"name":"a page that centred would sit under the toolbar: top at the margin","fn":"importLayout.importCamera","input":{"page":{"height":731,"width":975,"x":0,"y":0},"view":{"height":834,"width":1210},"zoom":1},"expected":{"x":117.5,"y":104,"zoom":1}},
+    {"name":"a page taller than the view (issue #9): from its top","fn":"importLayout.importCamera","input":{"page":{"height":1300,"width":975,"x":0,"y":0},"view":{"height":834,"width":1210},"zoom":1},"expected":{"x":117.5,"y":104,"zoom":1}},
+    {"name":"further down the column, zoomed out","fn":"importLayout.importCamera","input":{"page":{"height":2600,"width":1950,"x":100,"y":1800},"view":{"height":834,"width":1210},"zoom":0.5},"expected":{"x":67.5,"y":-796,"zoom":0.5}},
+    {"name":"portrait view, zoomed in: fits, centred","fn":"importLayout.importCamera","input":{"page":{"height":300,"width":400,"x":-50,"y":700},"view":{"height":1210,"width":834},"zoom":2},"expected":{"x":117,"y":-1095,"zoom":2}},
+    {"name":"exactly fits below the margin twice","fn":"importLayout.importCamera","input":{"page":{"height":626,"width":800,"x":0,"y":0},"view":{"height":834,"width":1210},"zoom":1},"expected":{"x":205,"y":104,"zoom":1}}
+  ]
+}

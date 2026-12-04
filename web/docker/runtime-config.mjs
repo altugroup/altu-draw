@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Puts the Supabase address and anon key into the built JavaScript.
+// Puts the Supabase address and anon key, and which "Sign in with …"
+// buttons to show (optional, default none), into the built JavaScript.
 //
 //   node runtime-config.mjs collect   at build: find every built file that
 //                                     holds a placeholder and keep a copy
@@ -29,6 +30,14 @@ const VALUES = {
     pattern: /^[A-Za-z0-9._\-]+$/,
     clean: (value) => value,
     hint: "the anon key of your Supabase server (ANON_KEY in selfhost/.env)",
+  },
+  NEXT_PUBLIC_AUTH_PROVIDERS: {
+    placeholder: "altu-runtime-auth-providers",
+    // Optional: empty means the emailed code only, as before.
+    optional: true,
+    pattern: /^((apple|google)(,(apple|google))*)?$/,
+    clean: (value) => value.replace(/\s+/g, "").toLowerCase(),
+    hint: "a comma list of apple, google (only providers your Supabase Auth has switched on), or nothing",
   },
 };
 
@@ -74,7 +83,7 @@ function collect() {
 function apply() {
   const replacements = Object.entries(VALUES).map(([name, spec]) => {
     const raw = (process.env[name] ?? "").trim();
-    if (!raw) fail(`${name} is not set. Set it to ${spec.hint}.`);
+    if (!raw && !spec.optional) fail(`${name} is not set. Set it to ${spec.hint}.`);
     const value = spec.clean(raw);
     if (!spec.pattern.test(value)) fail(`${name} has characters that are not allowed. Set it to ${spec.hint}.`);
     return [spec.placeholder, value];
@@ -89,7 +98,8 @@ function apply() {
       fail(`cannot write ${join(APP, rel)} (${error.code}). The container's file system must be writable.`);
     }
   }
-  console.log(`runtime-config: Supabase at ${replacements[0][1]} (${files.length} files)`);
+  const providers = replacements[2][1] || "none";
+  console.log(`runtime-config: Supabase at ${replacements[0][1]}, sign-in providers: ${providers} (${files.length} files)`);
 }
 
 const mode = process.argv[2];

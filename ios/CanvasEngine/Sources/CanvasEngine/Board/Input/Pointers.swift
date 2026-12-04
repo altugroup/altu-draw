@@ -51,6 +51,9 @@ public struct PointerEvent: Equatable, Sendable {
     /// The samples the system batched into this move, oldest first, the last
     /// equal to `position` (`coalescedTouches(for:)`). Empty: just `position`.
     public var coalesced: [Point] = []
+    /// When it happened, in ms (the DOM event's `timeStamp`; on the iPad the
+    /// touch's `timestamp` × 1000). Nil: the engine clock's now.
+    public var timeStamp: Double?
 
     public init(pointerId: Int, kind: PointerKind, position: Point) {
         self.pointerId = pointerId

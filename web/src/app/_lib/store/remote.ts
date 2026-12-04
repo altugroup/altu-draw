@@ -17,6 +17,12 @@ export type NodeRow = {
   id: string;
   kind: "folder" | "canvas";
   name: string;
+  /**
+   * The tree's owner (spec/collaboration.md §2.3). Sent on insert; a row
+   * read from the server always has it. Rows of other owners are shared
+   * with this account and never join its own library.
+   */
+  owner_id?: string;
   parent_id: string | null;
   sort_order: number;
   updated_at: string;
@@ -35,6 +41,13 @@ export type StickerRow = {
   number: number;
   updated_at: string;
   width: number;
+};
+
+/** The account's row of `user_preferences` (spec §9.3): sent whole, the server sets `updated_at`. */
+export type PreferencesRow = {
+  custom_colours: string[];
+  quick_colours: string[];
+  updated_at?: string;
 };
 
 export type Change = { body: Uint8Array; kind: "snapshot" | "patch"; seq: number };
@@ -97,6 +110,8 @@ export interface Remote {
   deleteNode(id: string): Promise<void>;
   /** The file's bytes, or null when the server does not have it. */
   downloadFile(path: string): Promise<Blob | null>;
+  /** The account's preferences row, or null when it has none yet. */
+  getPreferences(): Promise<PreferencesRow | null>;
   fileExists(path: string): Promise<boolean>;
   /**
    * Remove the board's `board_files` rows for files it no longer shows:
@@ -120,21 +135,24 @@ export interface Remote {
   keepalivePatch(boardId: string, patchId: string, body: Uint8Array): boolean;
   listNodes(): Promise<NodeRow[]>;
   listStickers(): Promise<StickerRow[]>;
-  recordBoardFile(boardId: string, hash: string, ext: string, byteSize: number): Promise<void>;
+  /** `ownerId`: the board's owner (spec/collaboration.md §2.12); the account's own by default. */
+  recordBoardFile(boardId: string, hash: string, ext: string, byteSize: number, ownerId?: string): Promise<void>;
   removeFiles(paths: string[]): Promise<void>;
   unusedBoardFiles(boardId: string, keep: string[]): Promise<UnusedFile[]>;
   updateNode(id: string, patch: NodePatch): Promise<void>;
   /** Add the file. One that is already there (409) is the same file. */
   uploadFile(path: string, bytes: Blob, contentType: string): Promise<void>;
   upsertSticker(row: StickerRow): Promise<void>;
+  /** Write the account's preferences row (insert or replace). */
+  upsertPreferences(row: PreferencesRow): Promise<void>;
 }
 
 /** PostgREST answers at most this many rows per request (`max_rows`). */
 export const PAGE = 1000;
 
-type Failure = { code?: string; message: string; status?: number; statusCode?: string | number };
+export type Failure = { code?: string; details?: string; message: string; status?: number; statusCode?: string | number };
 
-function classify(error: Failure, status?: number): RemoteError {
+export function classify(error: Failure, status?: number): RemoteError {
   const http = status ?? error.status ?? (error.statusCode !== undefined ? Number(error.statusCode) : undefined);
   const message = error.message || "request failed";
   if (http === 401 || error.code === "PGRST301" || error.code === "PGRST303" || error.code === "28000" || /jwt/i.test(message)) {
@@ -220,7 +238,7 @@ export class SupabaseRemote implements Remote {
       const rows = await this.run(
         this.client
           .from("library_nodes")
-          .select("id,parent_id,kind,name,sort_order,deleted,deleted_at,created_at,updated_at")
+          .select("id,owner_id,parent_id,kind,name,sort_order,deleted,deleted_at,created_at,updated_at")
           .order("id")
           .range(from, from + PAGE - 1)
       );
@@ -230,11 +248,14 @@ export class SupabaseRemote implements Remote {
   }
 
   async insertNode(row: NodeRow) {
-    const { created_at, deleted, id, kind, name, parent_id, sort_order } = row;
+    const { created_at, deleted, id, kind, name, owner_id, parent_id, sort_order } = row;
     await this.run(
       this.client
         .from("library_nodes")
-        .upsert({ created_at, deleted, id, kind, name, parent_id, sort_order }, { ignoreDuplicates: true, onConflict: "id" })
+        .upsert(
+          { created_at, deleted, id, kind, name, parent_id, sort_order, ...(owner_id ? { owner_id } : {}) },
+          { ignoreDuplicates: true, onConflict: "id" }
+        )
     );
   }
 
@@ -282,6 +303,16 @@ export class SupabaseRemote implements Remote {
     );
   }
 
+  async getPreferences() {
+    const rows = await this.run(this.client.from("user_preferences").select("quick_colours,custom_colours,updated_at").limit(1));
+    return ((rows ?? [])[0] as PreferencesRow | undefined) ?? null;
+  }
+
+  async upsertPreferences(row: PreferencesRow) {
+    const { custom_colours, quick_colours } = row;
+    await this.run(this.client.from("user_preferences").upsert({ custom_colours, quick_colours }, { onConflict: "user_id" }));
+  }
+
   async fileExists(path: string) {
     const slash = path.lastIndexOf("/");
     const rows = await this.run(
@@ -313,12 +344,12 @@ export class SupabaseRemote implements Remote {
     }
   }
 
-  async recordBoardFile(boardId: string, hash: string, ext: string, byteSize: number) {
+  async recordBoardFile(boardId: string, hash: string, ext: string, byteSize: number, ownerId?: string) {
     await this.run(
       this.client
         .from("board_files")
         .upsert(
-          { board_id: boardId, byte_size: byteSize, ext: ext as "jpg" | "png", hash },
+          { board_id: boardId, byte_size: byteSize, ext: ext as "jpg" | "png", hash, ...(ownerId ? { owner_id: ownerId } : {}) },
           { ignoreDuplicates: true, onConflict: "board_id,hash" }
         )
     );

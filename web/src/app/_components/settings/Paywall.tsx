@@ -7,6 +7,7 @@ import { callApi } from "../../_lib/api";
 import { stripeManaged, useStrings } from "../../_lib/i18n";
 import { getApp } from "../../_lib/store/account";
 import { useAppState } from "../../_lib/store/useStore";
+import { SHARE_STRINGS } from "../../_lib/share/strings";
 import { closePaywall, type PaywallReason } from "../../_lib/ui/dialogs";
 import { Modal, RichText } from "./Modal";
 import styles from "./settings.module.css";
@@ -66,7 +67,9 @@ export function Paywall({ reason }: { reason: PaywallReason }) {
   return (
     <Modal closeLabel={t.notNow} onClose={closePaywall} testId="paywall" title={t.paywallTitle}>
       <p className={styles.text}>
-        {reason === "canvases" && max !== null
+        {reason === "sharing"
+          ? SHARE_STRINGS[lang].paywallSharing
+          : reason === "canvases" && max !== null
           ? t.paywallLimit(max)
           : reason === "bytes" && billing.limits.max_bytes !== null
             ? t.paywallBytes

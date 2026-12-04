@@ -54,11 +54,18 @@ public final class LibraryStore {
         public var onChange: () -> Void
         public var outbox: Outbox
         public var remote: Remote
+        /// The account (collaboration §2.14): rows of other owners that the
+        /// server returns — someone else's shared trees — are handed to
+        /// `onForeignRows` and never become part of this library. Nil: no split.
+        public var userId: String?
+        public var onForeignRows: ([NodeRow]) async -> Void
 
         public init(
             boards: BoardStore, db: DbQueue, isReadOnly: @escaping (String) -> Bool = { _ in false }, onChange: @escaping () -> Void,
-            outbox: Outbox, remote: Remote
+            outbox: Outbox, remote: Remote, userId: String? = nil, onForeignRows: @escaping ([NodeRow]) async -> Void = { _ in }
         ) {
+            self.userId = userId
+            self.onForeignRows = onForeignRows
             self.boards = boards
             self.db = db
             self.isReadOnly = isReadOnly
@@ -162,17 +169,33 @@ public final class LibraryStore {
 
     /// Create a folder or board and return its id. **The single place a
     /// board is created** — a plan limit or paywall check belongs here.
+    ///
+    /// `content` gives a new board its content instead of an empty one (a
+    /// copy, collaboration §3.3): the local write of its board and the ops
+    /// that send it after the node (its files, then its patch).
     @discardableResult
-    public func create(_ kind: LibraryKind, _ name: String, _ parentId: String?) -> String {
+    public func create(
+        _ kind: LibraryKind, _ name: String, _ parentId: String?, background: BoardBackground? = nil,
+        content: ((String) -> (write: Write, ops: [OutboxOp]))? = nil
+    ) -> String {
         let id = createId()
         let now = isoString()
         let last = itemsCache.reduce(0.0) { max($0, $1.sortOrder) }
         let row = NodeRow(
             created_at: now, deleted: false, id: id, kind: kind == .folder ? .folder : .canvas, name: name, parent_id: parentId,
-            sort_order: last + 1, updated_at: now
+            sort_order: last + 1, updated_at: now, owner_id: deps.userId
         )
         rows[id] = row
-        commit([.put(.nodes, id, row)] + (kind == .canvas ? [deps.boards.createWrite(id)] : []) + deps.outbox.queue([.nodeInsert(row: row)]))
+        if kind == .canvas, let content {
+            let seeded = content(id)
+            commit([.put(.nodes, id, row), seeded.write] + deps.outbox.queue([.nodeInsert(row: row)] + seeded.ops))
+            return id
+        }
+        let backgroundOps = kind == .canvas ? background.map { [deps.boards.backgroundPatch(id, $0)] } ?? [] : []
+        commit(
+            [.put(.nodes, id, row)] + (kind == .canvas ? [deps.boards.createWrite(id, background)] : [])
+                + deps.outbox.queue([.nodeInsert(row: row)] + backgroundOps)
+        )
         return id
     }
 
@@ -193,19 +216,83 @@ public final class LibraryStore {
 
     /// Move a board, or a folder with everything inside it, to the trash.
     public func remove(_ id: String) {
+        removeMany([id])
+    }
+
+    /// Move several items — each with everything inside it — to the trash as
+    /// one change: one local write, queued together in the outbox (spec §17.2
+    /// "Selecting several"). Returns every id it marked deleted, for `undoRemove`.
+    @discardableResult
+    public func removeMany(_ ids: [String]) -> [String] {
         var writes: [Write] = []
+        var changed: [String] = []
         let now = isoString()
-        for doomedId in below(id).sorted() {
-            guard var row = rows[doomedId], !row.deleted else { continue }
-            row.deleted = true
-            row.deleted_at = now
-            row.updated_at = now
-            rows[doomedId] = row
-            writes.append(.put(.nodes, doomedId, row))
-            if row.kind == .canvas { writes.append(deps.boards.dropWrite(doomedId)) }
-            writes.append(contentsOf: deps.outbox.queue([.nodeUpdate(id: doomedId, patch: NodePatch(deleted: true))]))
+        for id in ids {
+            for doomedId in below(id).sorted() {
+                guard var row = rows[doomedId], !row.deleted else { continue }
+                row.deleted = true
+                row.deleted_at = now
+                row.updated_at = now
+                rows[doomedId] = row
+                changed.append(doomedId)
+                writes.append(.put(.nodes, doomedId, row))
+                if row.kind == .canvas { writes.append(deps.boards.dropWrite(doomedId)) }
+                writes.append(contentsOf: deps.outbox.queue([.nodeUpdate(id: doomedId, patch: NodePatch(deleted: true))]))
+            }
         }
         if !writes.isEmpty { commit(writes) }
+        return changed
+    }
+
+    /// Undo of `removeMany`: exactly the items it deleted come back (not what
+    /// was in the Trash before), as one change. An item whose folder is gone
+    /// comes back at the top level, as with Restore. The caller checks the
+    /// plan first (`canvasesAmong`): it is a restore.
+    public func undoRemove(_ ids: [String]) {
+        var writes: [Write] = []
+        let now = isoString()
+        let back = Set(ids)
+        for id in ids {
+            guard var row = rows[id], row.deleted else { continue }
+            let parent = row.parent_id.flatMap { rows[$0] }
+            let orphaned = row.parent_id != nil && (parent == nil || (parent?.deleted == true && !back.contains(parent!.id)))
+            var patch = NodePatch(deleted: false)
+            if orphaned { patch.parent_id = .some(nil) }
+            row = patch.applied(to: row)
+            row.deleted_at = nil
+            row.updated_at = now
+            rows[id] = row
+            writes.append(.put(.nodes, id, row))
+            writes.append(contentsOf: deps.outbox.queue([.nodeUpdate(id: id, patch: patch)]))
+        }
+        if !writes.isEmpty { commit(writes) }
+    }
+
+    /// How many of these ids are boards in the Trash (what undoing a delete would bring back).
+    public func canvasesAmong(_ ids: [String]) -> Int {
+        ids.filter { rows[$0]?.kind == .canvas && rows[$0]?.deleted == true }.count
+    }
+
+    /// Move several items into `target` (a folder, or nil for the top level)
+    /// as one change. Returns how many moved, or nil when the move is refused
+    /// (a folder into itself or below it): nothing changes then.
+    @discardableResult
+    public func moveMany(_ ids: [String], into target: String?) -> Int? {
+        guard let plan = movePlan(ids, target, itemsCache) else { return nil }
+        var writes: [Write] = []
+        let now = isoString()
+        for id in plan {
+            guard var row = rows[id], !row.deleted, row.parent_id != target else { continue }
+            var patch = NodePatch()
+            patch.parent_id = .some(target)
+            row = patch.applied(to: row)
+            row.updated_at = now
+            rows[id] = row
+            writes.append(.put(.nodes, id, row))
+            writes.append(contentsOf: deps.outbox.queue([.nodeUpdate(id: id, patch: patch)]))
+        }
+        if !writes.isEmpty { commit(writes) }
+        return plan.count
     }
 
     /// Take an item out of the Trash, with everything that was deleted inside
@@ -286,14 +373,24 @@ public final class LibraryStore {
         try await task.value
     }
 
+    /// Whether a row is this account's own (rows from before sharing carry no owner).
+    private func isOwnRow(_ row: NodeRow) -> Bool {
+        guard let userId = deps.userId, let owner = row.owner_id else { return true }
+        return owner == userId
+    }
+
     private func reload() async throws {
-        let server = try await deps.remote.listNodes()
+        let all = try await deps.remote.listNodes()
+        // Someone else's shared trees come back too (RLS): they are kept
+        // apart, in the Shared with me store (collaboration §2.14).
+        let server = all.filter(isOwnRow)
+        await deps.onForeignRows(all.filter { !isOwnRow($0) })
         var next: [String: NodeRow] = [:]
         for row in server { next[row.id] = row }
         // This device's unsent changes, put back on top of what the server has.
         for op in deps.outbox.pendingOps() {
             switch op {
-            case .nodeInsert(let row): if next[row.id] == nil { next[row.id] = row }
+            case .nodeInsert(let row): if next[row.id] == nil, isOwnRow(row) { next[row.id] = row }
             case .nodeUpdate(let id, let patch): if let row = next[id] { next[id] = patch.applied(to: row) }
             case .nodePurge(let id, _): next[id] = nil
             default: break

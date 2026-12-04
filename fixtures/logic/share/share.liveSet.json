@@ -1,0 +1,11 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"the owner, the board's own members, then each folder above, nearest first","fn":"share.liveSet","input":{"max":30,"members":[{"createdAt":"2026-12-01T09:00:00Z","nodeId":"course","userId":"dan"},{"createdAt":"2026-12-02T09:00:00Z","nodeId":"week","userId":"cid"},{"createdAt":"2026-12-03T09:00:00Z","nodeId":"b1","userId":"bob"},{"createdAt":"2026-12-01T09:00:00Z","nodeId":"week","userId":"eve"}],"owner":"ann","scope":["course","week","b1"]},"expected":["ann","bob","eve","cid","dan"]},
+    {"name":"the first max people only","fn":"share.liveSet","input":{"max":2,"members":[{"createdAt":"2026-12-01T09:00:00Z","nodeId":"course","userId":"dan"},{"createdAt":"2026-12-02T09:00:00Z","nodeId":"b1","userId":"cid"},{"createdAt":"2026-12-01T09:00:00Z","nodeId":"b1","userId":"bob"}],"owner":"ann","scope":["course","week","b1"]},"expected":["ann","bob","cid"]},
+    {"name":"a person on several levels counts at the nearest","fn":"share.liveSet","input":{"max":30,"members":[{"createdAt":"2026-11-01T09:00:00Z","nodeId":"course","userId":"bob"},{"createdAt":"2026-12-05T09:00:00Z","nodeId":"b1","userId":"bob"},{"createdAt":"2026-12-01T09:00:00Z","nodeId":"b1","userId":"cid"}],"owner":"ann","scope":["course","week","b1"]},"expected":["ann","cid","bob"]},
+    {"name":"ties by user id; rows outside the scope or on deleted nodes do not count","fn":"share.liveSet","input":{"deleted":["week"],"max":30,"members":[{"createdAt":"2026-12-01T09:00:00Z","nodeId":"b1","userId":"zed"},{"createdAt":"2026-12-01T09:00:00Z","nodeId":"b1","userId":"amy"},{"createdAt":"2026-12-01T09:00:00Z","nodeId":"week","userId":"cid"},{"createdAt":"2026-12-01T09:00:00Z","nodeId":"other","userId":"dan"}],"owner":"ann","scope":["course","week","b1"]},"expected":["ann","amy","zed"]},
+    {"name":"no limit","fn":"share.liveSet","input":{"max":null,"members":[{"createdAt":"2026-12-01T09:00:00Z","nodeId":"b1","userId":"bob"}],"owner":"ann","scope":["course","week","b1"]},"expected":["ann","bob"]}
+  ]
+}

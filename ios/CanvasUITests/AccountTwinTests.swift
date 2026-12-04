@@ -588,10 +588,16 @@ final class AccountTwinTests: AccountTestCase {
         XCTAssertTrue(element("library-empty").waitForExistence(timeout: 10), "account-048")
         XCTAssertEqual(appItems.count, 0, "account-048")
 
+        // With sharing on, an unreachable board may be someone else's: "You
+        // need access" (spec/collaboration.md §1.4); with it off, "Board not found".
+        let sharingOn = now { await bob.rows("/rest/v1/app_config?select=sharing_enabled&limit=1") }?.first?["sharing_enabled"] as? Bool == true
         account("open \(id)")
         XCTAssertTrue(element("notice-title").waitForExistence(timeout: 10), "account-049")
-        XCTAssertEqual(element("notice-title").label, "Board not found", "account-049")
-        XCTAssertEqual(element("notice-text").label, "It is not in your account. It may belong to another account.")
+        XCTAssertEqual(element("notice-title").label, sharingOn ? "You need access" : "Board not found", "account-049")
+        XCTAssertEqual(
+            element("notice-text").label,
+            sharingOn ? "Ask the owner to share this board with you." : "It is not in your account. It may belong to another account.", "account-049"
+        )
         XCTAssertFalse(canvas.exists, "account-049")
 
         let nodes = now { await bob.rows("/rest/v1/library_nodes?id=eq.\(id)&select=id") }!
@@ -624,10 +630,11 @@ final class AccountTwinTests: AccountTestCase {
         element("account-button").tap()
         XCTAssertTrue(element("account-panel").waitForExistence(timeout: 5))
         XCTAssertEqual(element("account-email").label, AccountTwinTests.email, "account-057")
-        XCTAssertEqual(element("save-state").label, "All changes saved to your account.")
+        // In Swedish: `lang sv` above, so the panel speaks it.
+        XCTAssertEqual(element("save-state").label, "Alla ändringar är sparade i ditt konto.")
         element("sign-out").tap()
         XCTAssertTrue(element("sign-out-warning").waitForExistence(timeout: 10))
-        XCTAssertEqual(element("sign-out-warning").label, "Signing out removes this device's copy of your boards.")
+        XCTAssertEqual(element("sign-out-warning").label, "När du loggar ut tas den här enhetens kopia av dina tavlor bort.")
         element("sign-out-confirm").tap()
         XCTAssertTrue(element("sign-in-page").waitForExistence(timeout: 15), "account-058")
 

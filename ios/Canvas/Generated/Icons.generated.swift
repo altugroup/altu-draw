@@ -4,21 +4,27 @@
 /// The lucide 1.80.0 icons the app uses (spec/icons). The raw value is the
 /// image name in Icons.xcassets.
 enum CanvasIcon: String, CaseIterable {
+    case check
+    case checkCheck = "check-check"
     case chevronDown = "chevron-down"
     case chevronRight = "chevron-right"
     case circle
     case circleUser = "circle-user"
     case ellipsis
+    case equal
     case eraser
     case folder
     case folderInput = "folder-input"
     case folderPlus = "folder-plus"
     case grid3x3 = "grid-3x3"
     case gripHorizontal = "grip-horizontal"
+    case highlighter
     case keyboard
     case layoutGrid = "layout-grid"
-    case lightbulb
+    case listChecks = "list-checks"
     case locateFixed = "locate-fixed"
+    case messageSquare = "message-square"
+    case messageSquarePlus = "message-square-plus"
     case minus
     case mousePointer2 = "mouse-pointer-2"
     case paintBucket = "paint-bucket"
@@ -30,15 +36,18 @@ enum CanvasIcon: String, CaseIterable {
     case redo
     case rotateCcw = "rotate-ccw"
     case sigma
+    case smile
     case square
     case sticker
     case trash2 = "trash-2"
     case triangle
     case `type`
     case undo
+    case wallpaper
     case wifi
     case wifiOff = "wifi-off"
     case x
+    case zap
 
     static let lucideVersion = "1.80.0"
 }

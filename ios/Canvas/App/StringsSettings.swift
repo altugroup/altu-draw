@@ -36,6 +36,31 @@ extension Strings {
 
     var confirm: String { p("Confirm", "Bekräfta") }
     var emailChanged: String { p("Your email address was changed.", "Din e-postadress har ändrats.") }
+    var signInMethods: String { p("Sign-in methods", "Inloggningssätt") }
+    var methodEmail: String { p("Email code", "Kod via e-post") }
+    var methodApple: String { "Apple" }
+    var methodGoogle: String { "Google" }
+    var relayNote: String {
+        p(
+            "This is a private relay address from Apple (Hide My Email). Email from us reaches you through it.",
+            "Det här är en privat vidarebefordringsadress från Apple (Dölj min e-postadress). E-post från oss når dig via den."
+        )
+    }
+
+    var changeEmailRelay: String {
+        p(
+            "Your account's address is a private relay address from Apple. If you change it to an address of your own, you can also sign in with a code emailed there. Sign in with Apple keeps working.",
+            "Kontots adress är en privat vidarebefordringsadress från Apple. Om du byter till en egen adress kan du också logga in med en kod som mejlas dit. Logga in med Apple fungerar som förut."
+        )
+    }
+
+    func changeEmailProvider(_ providers: String) -> String {
+        p(
+            "Sign in with \(providers) keeps working after the change. Codes and receipts go to the new address.",
+            "Logga in med \(providers) fungerar som förut efter bytet. Koder och kvitton skickas till den nya adressen."
+        )
+    }
+
     var deleteAccount: String { p("Delete account", "Radera konto") }
     var export: String { p("Export", "Exportera") }
     var exportText: String {
@@ -216,6 +241,32 @@ extension Strings {
         )
     }
 
+    // An account that uses Sign in with Apple confirms with Apple, which also lets the server end the sign-in at Apple.
+    var deleteAppleStep: String {
+        p(
+            "To confirm it's you, sign in with Apple once more. We then also ask Apple to end Sign in with Apple for Altu Draw on your Apple Account.",
+            "Bekräfta att det är du genom att logga in med Apple en gång till. Vi ber då också Apple att avsluta Logga in med Apple för Altu Draw på ditt Apple-konto."
+        )
+    }
+
+    var deleteAppleReady: String { p("Confirmed with Apple. Press Delete my account to finish.", "Bekräftat med Apple. Tryck på Radera mitt konto för att slutföra.") }
+    var deleteAppleManual: String {
+        p(
+            "This account uses Sign in with Apple. After deleting it, you can remove Altu Draw under Sign in with Apple in your Apple Account settings.",
+            "Det här kontot använder Logga in med Apple. När du har raderat det kan du ta bort Altu Draw under Logga in med Apple i inställningarna för ditt Apple-konto."
+        )
+    }
+
+    // Apple out of reach while deleting: try once more, then the person may delete anyway (the account never gets stuck).
+    var deleteAppleRetry: String {
+        p("Apple couldn't be reached, so nothing was deleted. Press Delete my account to try again.",
+          "Det gick inte att nå Apple, så ingenting har raderats. Tryck på Radera mitt konto för att försöka igen.")
+    }
+    var deleteAppleUnreachable: String {
+        p("Apple still can't be reached, so we can't end Sign in with Apple for Altu Draw right now. You can delete your account anyway: afterwards, remove Altu Draw under Sign in with Apple in your Apple Account settings.",
+          "Det går fortfarande inte att nå Apple, så vi kan inte avsluta Logga in med Apple för Altu Draw just nu. Du kan radera kontot ändå: ta sedan bort Altu Draw under Logga in med Apple i inställningarna för ditt Apple-konto.")
+    }
+    var deleteAnyway: String { p("Delete anyway", "Radera ändå") }
     var deleteConfirm: String { p("Delete my account", "Radera mitt konto") }
     var deleting: String { p("Deleting…", "Raderar…") }
     var wrongCode: String {
@@ -302,6 +353,41 @@ extension Strings {
             "Bara Apple Pencil ritar – ett finger panorerar tavlan, två fingrar zoomar"
         )
     }
+
+    /// The page layout for imports (spec §10.3); the web's Settings → Imports.
+    var pageLayout: String { p("Page layout", "Sidlayout") }
+    var pageLayoutHorizontal: String { p("Horizontal", "Horisontell") }
+    var pageLayoutVertical: String { p("Vertical", "Vertikal") }
+    var pageLayoutNote: String {
+        p(
+            "How the pages of an imported PDF are placed: side by side, up to 4 in a row, or in one column, top to bottom. Kept on this device.",
+            "Hur sidorna i en importerad PDF placeras: sida vid sida, upp till 4 i rad, eller i en kolumn uppifrån och ned. Sparas på den här enheten."
+        )
+    }
+
+    /// The account's colours (spec §9.3); the web's Settings → Colours and the palette.
+    var colours: String { p("Colours", "Färger") }
+    var coloursNote: String {
+        p(
+            "Your toolbar colours and My colours follow your account to every device.",
+            "Dina färger i verktygsfältet och Mina färger följer ditt konto till alla enheter."
+        )
+    }
+    var coloursReset: String { p("Reset colours to defaults", "Återställ färgerna") }
+    var coloursResetDone: String {
+        p("The toolbar has its six colours again, and My colours is empty.", "Verktygsfältet har sina sex färger igen, och Mina färger är tomt.")
+    }
+    var myColours: String { p("My colours", "Mina färger") }
+    var addColour: String { p("Add a colour", "Lägg till en färg") }
+    var paletteHint: String { p("Hold a colour and drag it onto the toolbar.", "Håll på en färg och dra den till verktygsfältet.") }
+    var editColour: String { p("Edit colour", "Ändra färg") }
+    var colourHex: String { p("Hex", "Hex") }
+    var colourAdd: String { p("Add", "Lägg till") }
+    var colourSave: String { p("Save", "Spara") }
+    var colourDelete: String { p("Delete", "Ta bort") }
+    var colourCancel: String { p("Cancel", "Avbryt") }
+    var removeQuickColour: String { p("Remove from toolbar", "Ta bort från verktygsfältet") }
+    var lastQuickColour: String { p("The toolbar keeps at least one colour.", "Verktygsfältet behåller minst en färg.") }
 
     var on: String { p("On", "På") }
     var off: String { p("Off", "Av") }

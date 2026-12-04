@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"trimmed","fn":"share.cleanDisplayName","input":{"name":"  Bob  "},"expected":"Bob"},
+    {"name":"empty","fn":"share.cleanDisplayName","input":{"name":"  "},"expected":null},
+    {"name":"40 characters","fn":"share.cleanDisplayName","input":{"name":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"expected":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},
+    {"name":"41 characters","fn":"share.cleanDisplayName","input":{"name":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"expected":null},
+    {"name":"a control character","fn":"share.cleanDisplayName","input":{"name":"Bob\u0007"},"expected":null},
+    {"name":"non-Latin letters","fn":"share.cleanDisplayName","input":{"name":"Åsa Ölund"},"expected":"Åsa Ölund"}
+  ]
+}

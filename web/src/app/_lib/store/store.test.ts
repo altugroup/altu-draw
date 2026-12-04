@@ -5,6 +5,7 @@ import { inflateRawSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
 import { fixturePath } from "../../../test/fixtures";
 import { FakeRemote, FakeServer } from "../../../test/store/fakeRemote";
+import { BACKGROUND_ID, DEFAULT_BACKGROUND } from "../board/background";
 import { emptyBoard, type Board, type BoardImage, type Stroke } from "../board/types";
 import { boardOfRecords, crc32, decodePatch, decodeSnapshot, encodePatch, encodeSnapshot, idFromLegacy, toHex } from "../codec";
 import { exportAccount } from "../export/exportAccount";
@@ -1049,6 +1050,9 @@ describe("legacy import", () => {
     expect(board.images).toHaveLength(1);
     expect(board.images[0].file.hash).toMatch(/^[0-9a-f]{64}$/);
     expect(board.strokes.every((item) => Number.isInteger(item.precision))).toBe(true); // inferred (§4.4)
+    // The old neon brush (removed before launch) comes in as pen.
+    expect(legacyBoard.snapshot.strokes.some((item) => (item as unknown as { brush: string }).brush === "neon")).toBe(true);
+    expect(board.strokes.every((item) => item.brush === "pen")).toBe(true);
     expect(server.boards.get(canvas.id)!.patches).toHaveLength(1);
     expect(server.files.size).toBe(1);
     expect(a.account.stickers.list().map((sticker) => sticker.number)).toEqual([3]);
@@ -1176,6 +1180,43 @@ describe("trash", () => {
     // The board was dropped from the device when deleted; it is fetched again.
     const again = await new Page(a, id).open();
     expect(again.board.strokes).toHaveLength(1);
+  });
+
+  it("several items move and go to the trash as one change, and Undo brings back exactly those", async () => {
+    const { a, b, id, server } = await twoDevices();
+    const folder = a.account.library.create("folder", "Maths", null);
+    const inner = a.account.library.create("folder", "Algebra", folder);
+    const other = a.account.library.create("canvas", "Other", null);
+    const before = a.account.library.create("canvas", "Already deleted", folder);
+    a.account.library.remove(before);
+    await a.settle();
+    // Moving a folder into its own subfolder is refused, and nothing changes.
+    expect(a.account.library.moveMany([id, folder], inner)).toBeNull();
+    expect(a.account.library.get(id)?.parentId).toBeNull();
+    // Two boards into the folder: both queued in one step, one entry each.
+    const queued = a.account.outbox.pendingOps().length;
+    expect(a.account.library.moveMany([id, other], folder)).toBe(2);
+    expect(a.account.outbox.pendingOps().length - queued).toBe(2);
+    await a.settle();
+    expect([server.nodes.get(id)!.parent_id, server.nodes.get(other)!.parent_id]).toEqual([folder, folder]);
+
+    // Delete the folder and a board inside it: the folder carries everything.
+    const changed = a.account.library.removeMany([folder, id]);
+    expect(changed.sort()).toEqual([folder, inner, id, other].sort());
+    expect(a.account.library.canvasesAmong(changed)).toBe(2);
+    await a.settle();
+    expect(a.account.library.getItems()).toEqual([]);
+    await b.account.library.refresh();
+    expect(b.account.library.getItems()).toEqual([]);
+
+    a.account.library.undoRemove(changed);
+    await a.settle();
+    expect(a.account.library.getItems().map((item) => item.name).sort()).toEqual(["Algebra", "Maths", "Other", "Shared"]);
+    // What was in the Trash before the delete stays there.
+    expect(a.account.library.isDeleted(before)).toBe(true);
+    expect(a.account.library.get(id)?.parentId).toBe(folder);
+    await b.account.library.refresh();
+    expect(b.account.library.getItems()).toHaveLength(4);
   });
 
   it("an item whose folder is gone comes back at the top level", async () => {
@@ -1626,5 +1667,66 @@ describe("account export", () => {
     const names = new PathNames();
     expect(names.take("boards/", "A", [".acb", ".json"])).toBe("boards/A");
     expect(names.take("boards/", "a", [".acb", ".json"])).toBe("boards/a (2)");
+  });
+});
+
+// ── Board background (spec §13, board-format §6.4) ──────────────────────
+
+describe("boards: background", () => {
+  const paper = { ...DEFAULT_BACKGROUND, color: "#ffffff", pattern: "dot" as const };
+  const records = async (server: FakeServer, id: string) =>
+    (await serverRecords(server, id)).flatMap((set) => (set.kind === "content" ? [] : set.records));
+
+  it("a new canvas starts with the device's background, sent as its first patch, and opens with it elsewhere", async () => {
+    const server = new FakeServer();
+    const a = new Device(server, DEVICE_A);
+    const b = new Device(server, DEVICE_B);
+    await a.load();
+    await b.load();
+    const id = a.account.library.create("canvas", "Paper", null, paper);
+    const local = await new Page(a, id).open();
+    expect(local.board.background).toEqual(paper);
+    local.close();
+    await a.settle();
+    expect((await records(server, id)).map((record) => [record.k, record.id])).toEqual([["background", BACKGROUND_ID]]);
+    await b.account.library.refresh();
+    const remote = await new Page(b, id).open();
+    expect(remote.board.background).toEqual(paper);
+  });
+
+  it("a canvas without one stores nothing for it: the board's bytes are as before", async () => {
+    const { a, id, server } = await twoDevices();
+    const page = await new Page(a, id).open();
+    page.edit((board) => withStrokes(board, stroke()));
+    await page.save();
+    expect((await records(server, id)).map((record) => record.k)).toEqual(["stroke"]);
+    expect(page.board.background).toBeUndefined();
+  });
+
+  it("a change is one record, reaches the other device, and survives clearing the board", async () => {
+    const { a, b, id, server } = await twoDevices();
+    const pageA = await new Page(a, id).open();
+    const pageB = await new Page(b, id).open();
+    pageA.edit((board) => ({ ...withStrokes(board, stroke()), background: paper }));
+    await pageA.save();
+    await pageB.check();
+    expect(pageB.board.background).toEqual(paper);
+
+    // B clears the board: the strokes go, the background stays.
+    pageB.edit((board) => ({ ...board, images: [], strokes: [], texts: [] }));
+    await pageB.save();
+    await pageA.check();
+    expect(pageA.board.strokes).toEqual([]);
+    expect(pageA.board.background).toEqual(paper);
+
+    // Changing it again rewrites the same record (same id, creation stamp kept).
+    const lined = { ...paper, pattern: "lined" as const, margin: true };
+    pageB.edit((board) => ({ ...board, background: lined }));
+    await pageB.save();
+    await pageA.check();
+    expect(pageA.board.background).toEqual(lined);
+    const written = (await records(server, id)).filter((record) => record.k === "background");
+    expect(written.map((record) => record.id)).toEqual([BACKGROUND_ID, BACKGROUND_ID]);
+    expect(new Set(written.map((record) => `${record.oc}/${record.op}`)).size).toBe(1);
   });
 });

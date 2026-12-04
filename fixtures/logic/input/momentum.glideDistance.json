@@ -1,0 +1,9 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "input",
+  "cases": [
+    {"name":"1 px/ms","fn":"momentum.glideDistance","input":{"velocity":{"x":1,"y":0}},"expected":499.4998331664548},
+    {"name":"the minimum release speed","fn":"momentum.glideDistance","input":{"velocity":{"x":0,"y":0.25}},"expected":124.8749582916137},
+    {"name":"the maximum release speed","fn":"momentum.glideDistance","input":{"velocity":{"x":4.8,"y":6.4}},"expected":3995.998665331638}
+  ]
+}

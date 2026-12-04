@@ -167,7 +167,7 @@ try {
   await ready(page);
   await openSettings(page);
   const offSections = await texts(page, "[data-testid=settings] h3");
-  check("billing off: Settings has Account, Export and About, and no Subscription", offSections.join("|") === "Account|Export|About", offSections.join("|"));
+  check("billing off: Settings has Account, Export, Imports, Colours and About, and no Subscription", offSections.join("|") === "Account|Export|Imports|Colours|About", offSections.join("|"));
   check("Settings → Account shows the address and Change email / Delete account", (await page.getByTestId("settings-email").innerText()) === ann.email && (await page.getByRole("button", { name: "Change email" }).count()) === 1 && (await page.getByRole("button", { name: "Delete account" }).count()) === 1);
   check("Settings → Export has “Export everything”", (await page.getByRole("button", { name: "Export everything" }).count()) === 1);
 
@@ -258,7 +258,7 @@ try {
   // Settings on the free plan, in English and in Swedish.
   await openSettings(bobPage);
   const onSections = await texts(bobPage, "[data-testid=settings] h3");
-  check("billing on: Settings has Account, Export, Subscription and About", onSections.join("|") === "Account|Export|Subscription|About", onSections.join("|"));
+  check("billing on: Settings has Account, Export, Imports, Colours, Subscription and About", onSections.join("|") === "Account|Export|Imports|Colours|Subscription|About", onSections.join("|"));
   check("Settings → Subscription on the free plan: the plan, the count, and a way to the paywall", (await bobPage.getByTestId("plan-name").innerText()) === "Free" && (await bobPage.getByTestId("settings").innerText()).includes("3 of 3 boards used on the free plan.") && (await bobPage.getByTestId("upgrade").count()) === 1);
   await bobPage.getByTestId("upgrade").click();
   await bobPage.getByTestId("paywall").waitFor();
@@ -270,7 +270,7 @@ try {
   await ready(bobPage);
   await openSettings(bobPage);
   const svSections = await texts(bobPage, "[data-testid=settings] h3");
-  check("in Swedish: Inställningar with Konto, Exportera, Prenumeration and Om", (await bobPage.getByRole("heading", { name: "Inställningar" }).count()) === 1 && svSections.join("|") === "Konto|Exportera|Prenumeration|Om", svSections.join("|"));
+  check("in Swedish: Inställningar with Konto, Exportera, Import, Färger, Prenumeration and Om", (await bobPage.getByRole("heading", { name: "Inställningar" }).count()) === 1 && svSections.join("|") === "Konto|Exportera|Import|Färger|Prenumeration|Om", svSections.join("|"));
   check("…Byt e-postadress, Radera konto, Exportera allt", (await bobPage.getByRole("button", { name: "Byt e-postadress" }).count()) === 1 && (await bobPage.getByRole("button", { name: "Radera konto" }).count()) === 1 && (await bobPage.getByRole("button", { name: "Exportera allt" }).count()) === 1);
   await bobPage.getByTestId("upgrade").click();
   const svPaywall = await bobPage.getByTestId("paywall").innerText();
@@ -613,8 +613,8 @@ try {
     await ready(erinPage);
     await erinPage.getByTestId("read-only-unsynced").waitFor();
     const unsyncedSv = await erinPage.getByTestId("read-only-unsynced").innerText();
-    await erinPage.getByRole("button", { name: "Account" }).click();
-    await erinPage.getByRole("button", { name: "Sign out…" }).click();
+    await erinPage.getByRole("button", { name: "Konto" }).click();
+    await erinPage.getByRole("button", { name: "Logga ut…" }).click();
     await erinPage.getByTestId("sign-out-unsaved").waitFor();
     const warningSv = [await erinPage.getByTestId("sign-out-unsaved").innerText(), await erinPage.getByTestId("sign-out-export").innerText(), await erinPage.getByTestId("sign-out-anyway").innerText()];
     check(
@@ -797,7 +797,7 @@ try {
   await syncNow(bobPage);
   await until(() => bobPage.evaluate(() => window.__altu.getState().billing?.billing_enabled === false));
   await openSettings(bobPage);
-  check("billing switched off again: Subscription is gone from Settings", (await texts(bobPage, "[data-testid=settings] h3")).join("|") === "Account|Export|About");
+  check("billing switched off again: Subscription is gone from Settings", (await texts(bobPage, "[data-testid=settings] h3")).join("|") === "Account|Export|Imports|Colours|About");
   await bobPage.getByRole("button", { name: "Close" }).click();
 
   // ── Change email ──────────────────────────────────────────────────────

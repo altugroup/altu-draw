@@ -101,8 +101,39 @@ const cases: Case[] = [
   },
   { name: "a shape tool tap stores nothing", input: { board: board(), ops: [key("c"), ...tap(1, "mouse", 300, 300)] } },
   {
-    name: "neon brush with colour, size and opacity",
-    input: { board: board(), ops: [key("n"), call("setColor", "#e4572e"), call("setSize", 14), call("setOpacity", 0.6), ...drag(1, "pen", path([100, 100], [200, 150], [300, 120]))] },
+    name: "highlighter brush (H) with colour, size and opacity",
+    input: { board: board(), ops: [key("h"), snap, call("setColor", "#e4572e"), call("setSize", 14), call("setOpacity", 0.6), ...drag(1, "pen", path([100, 100], [200, 150], [300, 120]))] },
+  },
+  {
+    name: "highlighter brush draws with its slot's defaults; pen ink after it stays in creation order on the board",
+    input: { board: board(), ops: [...drag(1, "mouse", path([100, 100], [300, 110])), key("h"), ...drag(1, "mouse", path([90, 105], [320, 108])), key("p"), ...drag(1, "mouse", path([100, 140], [300, 150]))] },
+  },
+
+  // ── Per-brush colour, size and opacity ──
+  {
+    name: "slots: pen → highlighter → pen restores each brush's values",
+    input: {
+      board: board(),
+      ops: [
+        call("setColor", "#2563eb"), call("setSize", 4), call("setOpacity", 0.8), snap,
+        key("h"), snap,
+        call("setColor", "#7ac943"), call("setSize", 30), call("setOpacity", 0.35), snap,
+        key("p"), snap,
+        key("h"), snap,
+      ],
+    },
+  },
+  {
+    name: "slots: highlighter → text tool loads the default slot; back to Draw loads the highlighter's",
+    input: { board: board(), ops: [key("h"), call("setSize", 24), snap, call("setTool", "text"), snap, call("setColor", "#e4572e"), call("setTool", "draw"), snap, key("p"), snap] },
+  },
+  {
+    name: "slots: eraser, fill and select use the default slot",
+    input: { board: board(), ops: [call("setSize", 3), key("h"), snap, key("x"), snap, key("h"), key("k"), snap, key("h"), key("v"), snap] },
+  },
+  {
+    name: "slots: a shape key with the highlighter chosen keeps the highlighter slot",
+    input: { board: board(), ops: [key("h"), call("setTool", "select"), snap, key("l"), snap, ...drag(1, "mouse", path([100, 100], [300, 200]))] },
   },
   {
     name: "size and opacity are clamped",
@@ -164,6 +195,55 @@ const cases: Case[] = [
     input: { board: board(), ops: [down(1, "pen", 200, 200), wait(16), move(1, "pen", 300, 240), wait(16), move(1, "pen", 400, 280), wait(450), up(1, "pen", 400, 280), wait(500)] },
   },
   {
+    name: "hold-to-snap: moving away, coming back near the start and holding is not a start hold",
+    input: { board: board(), ops: [down(1, "pen", 200, 200), wait(16), move(1, "pen", 260, 200), wait(16), move(1, "pen", 202, 200), wait(600), snap, move(1, "pen", 300, 300), up(1, "pen", 300, 300)] },
+  },
+
+  // ── Hold at stroke start → straight line ──
+  {
+    name: "start hold (pen): a line from the first point that follows the pen",
+    input: {
+      board: board(),
+      ops: [down(1, "pen", 200, 200), wait(8), move(1, "pen", 201, 201), wait(8), move(1, "pen", 203, 199), wait(499), snap, wait(1), snap, move(1, "pen", 300, 250), wait(16), move(1, "pen", 420, 300), snap, wait(600), up(1, "pen", 430, 305)],
+    },
+  },
+  {
+    name: "start hold (mouse): line, then the lift point is the end",
+    input: { board: board(), ops: [down(1, "mouse", 100, 100), wait(600), snap, move(1, "mouse", 140, 300), up(1, "mouse", 150, 320)] },
+  },
+  {
+    name: "start hold (finger, Pencil-only off): line",
+    input: { board: board(), ops: [down(1, "touch", 400, 300), wait(600), move(1, "touch", 600, 300), up(1, "touch", 600, 300)] },
+  },
+  {
+    name: "start hold, lift without moving away: the dot is kept",
+    input: { board: board(), ops: [down(1, "pen", 300, 300), wait(600), snap, up(1, "pen", 301, 300)] },
+  },
+  {
+    name: "start hold, move away and come back before lifting: shorter than 6 px stores the freehand points",
+    input: { board: board(), ops: [down(1, "pen", 300, 300), wait(8), move(1, "pen", 302, 301), wait(600), move(1, "pen", 360, 300), wait(16), move(1, "pen", 304, 302), up(1, "pen", 304, 302)] },
+  },
+  {
+    name: "start hold, then pointercancel: the line to the last position",
+    input: { board: board(), ops: [down(1, "pen", 300, 300), wait(600), move(1, "pen", 360, 340), { id: 1, kind: "pen", op: "cancel", x: 600, y: 600 }] },
+  },
+  {
+    name: "start hold, then pointercancel at the start: the dot",
+    input: { board: board(), ops: [down(1, "pen", 300, 300), wait(600), { id: 1, kind: "pen", op: "cancel", x: 600, y: 600 }] },
+  },
+  {
+    name: "start hold when zoomed in: 6 screen px, not 6 board units",
+    input: { board: board(), ops: [call("setCamera", { x: 0, y: 0, zoom: 4 }), down(1, "pen", 200, 200), wait(8), move(1, "pen", 205, 200), wait(600), snap, move(1, "pen", 400, 200), up(1, "pen", 400, 200)] },
+  },
+  {
+    name: "start hold with the highlighter: a highlighter line",
+    input: { board: board(), ops: [key("h"), down(1, "pen", 200, 200), wait(600), move(1, "pen", 500, 210), up(1, "pen", 500, 210)] },
+  },
+  {
+    name: "start hold: the snap does not re-arm",
+    input: { board: board(), ops: [down(1, "pen", 200, 200), wait(600), move(1, "pen", 400, 200), wait(16), move(1, "pen", 400, 400), wait(600), snap, move(1, "pen", 200, 400), up(1, "pen", 200, 400)] },
+  },
+  {
     name: "hold-to-snap does not apply to shape tools",
     input: { board: board(), ops: [key("s"), down(1, "mouse", 200, 200), move(1, "mouse", 300, 260), wait(2000), snap, up(1, "mouse", 300, 260)] },
   },
@@ -186,6 +266,20 @@ const cases: Case[] = [
   {
     name: "eraser: the pass ends on pointercancel and is kept",
     input: { board: three, ops: [key("x"), down(1, "pen", 200, 60), move(1, "pen", 200, 110), { id: 1, kind: "pen", op: "cancel", x: 200, y: 110 }] },
+  },
+
+  {
+    name: "eraser: a sweep removes a stroke and a text box, never an image; one undo step",
+    input: { board: mixed, ops: [key("x"), down(1, "mouse", 200, 60), move(1, "mouse", 200, 330), snap, move(1, "mouse", 720, 420), up(1, "mouse", 720, 420), snap, key("z", CMD), snap, key("z", { ...CMD, shiftKey: true })] },
+  },
+  { name: "eraser: a tap on a text box removes the whole box", input: { board: mixed, ops: [key("x"), ...tap(1, "pen", 290, 350), snap, key("z", CMD)] } },
+  {
+    name: "eraser: erasing the text box being edited ends the editing",
+    input: { board: mixed, ops: [key("x"), call("setEditingText", "t"), snap, ...tap(1, "mouse", 150, 330), snap, key("z", CMD)] },
+  },
+  {
+    name: "eraser: a palm's sweep puts the text box back",
+    input: { board: mixed, ops: [key("x"), down(5, "touch", 150, 280), move(5, "touch", 150, 330), snap, down(1, "pen", 900, 100), up(1, "pen", 900, 100), up(5, "touch", 150, 330)] },
   },
 
   // ── Fingers, palm, Pencil ──
@@ -432,8 +526,34 @@ const cases: Case[] = [
     input: { board: three, ops: [key("v"), call("select", ["a", "b"]), { op: "remote", remove: ["a"], strokes: [stroke("b", line(100, 220, 300, 220), { width: 4 })] }, snap, key("Backspace"), key("z", CMD)] },
   },
   {
-    name: "remote item only for the current step (your own item echoed back)",
+    // Was "remote item only for the current step (your own item echoed back)": the
+    // engine now folds with current = true into every step (collaboration §5.3), so
+    // onlyCurrent makes no difference and undo keeps the remote text box.
+    name: "a remote item marked onlyCurrent is folded into every step: undo keeps it",
     input: { board: board(), ops: [...drag(1, "mouse", path([100, 100], [200, 100])), { onlyCurrent: true, op: "remote", texts: [textBox("rt", 400, 400, 100, 40, "remote")] }, snap, key("z", CMD), snap, key("z", { ...CMD, shiftKey: true })] },
+  },
+  // Item-scoped undo (collaboration §5.5) through the engine.
+  {
+    name: "item-scoped undo, example 1: a remote edit of my stroke leaves nothing to undo",
+    input: { board: board(), ops: [...drag(1, "mouse", path([100, 100], [200, 100])), snap, { op: "remote", strokes: [stroke("new-1", line(100, 300, 200, 300), { width: 6 })] }, snap, key("z", CMD), snap] },
+  },
+  {
+    name: "item-scoped undo, example 2: a remote delete of my stroke removes its step",
+    input: {
+      board: board(),
+      ops: [...drag(1, "mouse", path([100, 100], [200, 100])), ...drag(1, "mouse", path([100, 200], [200, 200])), { op: "remote", remove: ["new-1"] }, snap, key("z", CMD), snap, key("z", CMD), key("z", { ...CMD, shiftKey: true }), snap],
+    },
+  },
+  {
+    name: "item-scoped undo, example 5: a remote edit between two typing sessions is kept",
+    input: {
+      board: board(),
+      ops: [
+        call("setTool", "text"), ...tap(1, "mouse", 300, 200), { fn: "setText", id: "new-1", op: "content", text: "one" }, wait(1100), snap,
+        { op: "remote", texts: [textBox("new-1", 300, 200, 200, 40, "one two")] }, snap,
+        { fn: "setText", id: "new-1", op: "content", text: "one two three" }, wait(1100), snap, key("z", CMD), snap, key("z", CMD),
+      ],
+    },
   },
   {
     name: "remote change during an eraser pass",

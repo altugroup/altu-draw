@@ -12,10 +12,12 @@ public enum Tokens {
         public static let brandYellow = RGBA(0xffde59)
         public static let brandPink = RGBA(0xf7b5a6)
         public static let brandTeal = RGBA(0x94dede)
+        public static let brandNavyRaised = RGBA(0x454e7d)
+        public static let brandYellowHover = RGBA(0xf5d145)
         public static let libraryBackground = RGBA(0xf5f6fa)
         public static let libraryInkSoft = RGBA(0x6b7194)
         public static let libraryLine = RGBA(0x333b61, alpha: 0.12)
-        public static let libraryFolderPreview = RGBA(0xeef0f8)
+        public static let libraryFolderPreview = RGBA(0xe2f5f5)
         public static let libraryDanger = RGBA(0xc23b3b)
         public static let panelBackground = RGBA(0x0e1020)
         public static let panelRaised = RGBA(0x1a1f3a)
@@ -50,6 +52,21 @@ public enum Tokens {
         public static let palette: [String] = ["#ffffff", "#333B61", "#FFDE59", "#F7B5A6", "#00a6a6", "#66bfbf", "#e4572e", "#ff8a4c", "#f5c542", "#2e7d32", "#7ac943", "#7b2cbf", "#d946ef", "#2563eb", "#64748b"]
         public static let size = TokenRange(defaultValue: 1.5, min: 1.0, max: 600.0, step: 0.5)
         public static let opacity = TokenRange(defaultValue: 1.0, min: 0.05, max: 1.0, step: 0.05)
+
+        /// The highlighter slot's starting colour, size and opacity (spec §9.4).
+        public enum Highlighter {
+            public static let colour = "#f5c542"
+            public static let size: Double = 16.0
+            public static let opacity: Double = 0.5
+        }
+    }
+
+    /// The board's background (spec §13).
+    public enum BoardBackground {
+        public static let defaultColour = "#000000"
+        public static let presets: [String] = ["#000000", "#333b61", "#ffffff", "#f6f0e1"]
+        public static let lightInk = "#1a1a1a"
+        public static let margin = "rgba(224, 82, 82, 0.6)"
     }
 
     public enum Radius {

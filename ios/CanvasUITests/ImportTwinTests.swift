@@ -192,12 +192,129 @@ final class ImportTwinTests: BoardTestCase {
         settle()
         XCTAssertEqual(int("strokes"), 0, "dbl-004: and draws nothing")
 
+        // Two quick taps of the tip are writing (spec §8.2): nothing is activated.
         run("pentaps")
-        waitFor("dbl-005: a Pencil double-tap activates it") { self.active }
         settle(0.7)
-        XCTAssertEqual(int("strokes"), 0, "dbl-006: its two dots are cleaned up")
+        XCTAssertFalse(active, "dbl-005: a Pencil double-tap does not activate it")
+        XCTAssertEqual(int("strokes"), 2, "dbl-006: its two dots stay")
+        settle(0.9)
+        run("dblclick 450 330")
+        waitFor("active again") { self.active }
         escape()
         waitFor("dbl-007: Escape deactivates it") { !self.active }
+    }
+
+    /// Issue #9: a tall page picked from Photos or Files in landscape. The
+    /// camera shows it from its top edge, 104 px below the top of the view
+    /// (spec §10.3), so its grip is clear of the status bar and the toolbar,
+    /// where the Pencil can press it. Import → move → resize, each one undo
+    /// step; the resize handle, below the view, is reached by zooming out.
+    func test_issue9_importMoveResizeWithThePencil() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        launch(files: ["TALL": Self.file("tall.pdf", "application/pdf", Self.pdf([(300, 400)]))])
+        touchesArePencil(true)
+        // The Pencil has been on the board: Pencil-only is on, as on a real iPad.
+        drag((300, 700), (400, 720))
+        waitFor("a stroke") { self.int("strokes") == 1 && self.field("pencilOnly") == "1" }
+
+        run("import paste TALL")
+        waitFor("the page is active", timeout: 20) { self.idle && self.field("activeImage") != "none" }
+        let id = field("activeImage")
+        let start = image(id)
+        // The outline is 3.5 px outside the page.
+        XCTAssertEqual(frame("image-outline").minY + 3.5, 104, accuracy: 1, "the page's top edge is in view, below the toolbar")
+        XCTAssertGreaterThan(frame("image-outline").maxY, canvas.frame.height, "taller than the view")
+        let grip = frame("image-grip")
+        XCTAssertEqual(grip.minY, 104 - 28, accuracy: 1, "the grip is 28 px above the page")
+        XCTAssertGreaterThanOrEqual(grip.minY, frame("toolbar-undo").maxY, "the grip is not under the toolbar")
+        XCTAssertTrue(element("image-grip").isHittable)
+        let history = field("history")
+
+        letThePalmGuardPass()
+        drag((grip.midX, grip.midY), (grip.midX + 60, grip.midY + 80))
+        waitFor("the grip moves it") { abs(self.num(self.image(id), "x") - self.num(start, "x") - 60) < 1.5 }
+        XCTAssertEqual(num(image(id), "y") - num(start, "y"), 80, accuracy: 1.5)
+        XCTAssertEqual(num(image(id), "width"), num(start, "width"), "moved, not resized")
+        XCTAssertEqual(field("activeImage"), id, "still active")
+        XCTAssertEqual(int("strokes"), 1, "the Pencil on the grip draws nothing")
+        let moved = field("history")
+        XCTAssertNotEqual(moved, history)
+
+        // The resize handle is below the view: zoom out to reach it.
+        run("zoom 40 600 400")
+        waitFor("zoomed out") { self.field("zoom") == "40%" }
+        let handle = frame("image-resize")
+        XCTAssertTrue(element("image-resize").isHittable)
+        drag((handle.midX, handle.midY), (handle.midX - 100, handle.midY + 40))
+        waitFor("the handle resizes it") { abs(self.num(self.image(id), "width") - (self.num(start, "width") - 250)) < 2 }
+        let resized = image(id)
+        XCTAssertEqual(num(resized, "x"), num(start, "x") + 60, accuracy: 1.5, "top-left kept")
+        XCTAssertEqual(num(resized, "height") / num(resized, "width"), num(start, "height") / num(start, "width"), accuracy: 0.01)
+
+        let index = { (h: String) in Int(h.split(separator: "/").first ?? "") ?? -1 }
+        XCTAssertEqual(index(moved), index(history) + 1, "the move is one step")
+        XCTAssertEqual(index(field("history")), index(moved) + 1, "the resize is one step")
+        key("z", .command)
+        waitFor("one undo: the size") { self.num(self.image(id), "width") == self.num(start, "width") }
+        XCTAssertEqual(num(image(id), "x"), num(start, "x") + 60, accuracy: 1.5, "still moved")
+        key("z", .command)
+        waitFor("a second undo: the place") { self.num(self.image(id), "x") == self.num(start, "x") }
+        XCTAssertEqual(int("images"), 1, "the import is a step of its own")
+    }
+
+    func test_stage2_085_stage2_087_thePageLayoutIsAskedOnceAndKept() {
+        // Nothing chosen yet on this device (the bridge otherwise stores horizontal).
+        launch(files: Self.files, arguments: ["-uiTestImportLayout", "ask"])
+        run("import paste TWO")
+        XCTAssertTrue(element("import-layout-prompt").waitForExistence(timeout: 20), "stage2-085: the question")
+        XCTAssertEqual(element("import-layout-title").label, "How should pages be laid out?", "stage2-085")
+        XCTAssertEqual(int("images"), 0, "stage2-085: the import waits for the answer")
+        element("import-layout-horizontal").tap()
+        waitFor("two pages", timeout: 20) { self.int("images") == 2 && self.idle }
+        XCTAssertFalse(exists("import-layout-prompt"))
+        run("import paste TWO")
+        waitFor("stage2-087: two more pages, without asking", timeout: 20) { self.int("images") == 4 && self.idle }
+        XCTAssertFalse(exists("import-layout-prompt"), "stage2-087: not asked again")
+        let later = Array(images.suffix(2))
+        XCTAssertEqual(num(later[1], "y"), num(later[0], "y"), "stage2-087: side by side")
+        XCTAssertEqual(num(later[1], "x"), num(later[0], "x") + num(later[0], "width") * 1.06, accuracy: 0.01, "stage2-087")
+    }
+
+    func test_stage2_088_verticalPutsThePagesInOneColumn() {
+        // Vertical as Settings → This iPad stores it (the same UserDefaults entry).
+        launch(files: Self.files, arguments: ["-uiTestImportLayout", "vertical"])
+        run("import paste TWO")
+        waitFor("two pages", timeout: 20) { self.int("images") == 2 && self.idle }
+        XCTAssertFalse(exists("import-layout-prompt"))
+        let pages = images
+        XCTAssertEqual(num(pages[1], "x"), num(pages[0], "x"), "stage2-088: one column")
+        XCTAssertEqual(
+            num(pages[1], "y"), num(pages[0], "y") + num(pages[0], "height") + 0.06 * num(pages[0], "width"), accuracy: 0.01, "stage2-088: a 6% gap"
+        )
+    }
+
+    /// Issue #9: a page short enough to fit is centred (spec §10.3), and both
+    /// its handles are on screen straight after the import.
+    func test_issue9_aShortPageIsCentredWithItsHandlesInView() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        launch(files: ["WIDE": Self.file("wide.pdf", "application/pdf", Self.pdf([(400, 200)]))])
+        touchesArePencil(true)
+        run("import paste WIDE")
+        waitFor("the page is active", timeout: 20) { self.idle && self.field("activeImage") != "none" }
+        let id = field("activeImage")
+        let start = image(id)
+        let outline = frame("image-outline")
+        XCTAssertEqual(outline.midY, canvas.frame.height / 2, accuracy: 1, "centred")
+        XCTAssertEqual(outline.midX, canvas.frame.width / 2, accuracy: 1)
+        XCTAssertTrue(element("image-grip").isHittable)
+        XCTAssertTrue(element("image-resize").isHittable)
+        let handle = frame("image-resize")
+        drag((handle.midX, handle.midY), (handle.midX - 200, handle.midY))
+        waitFor("the handle resizes it") { abs(self.num(self.image(id), "width") - (self.num(start, "width") - 200)) < 2 }
+        key("z", .command)
+        waitFor("one undo") { self.num(self.image(id), "width") == self.num(start, "width") }
     }
 
     func test_dbl_010_dbl_011_backspaceDeletesTheActiveImage() {

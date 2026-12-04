@@ -10,6 +10,10 @@
 public typealias CodecStroke = Stroke
 public typealias CodecText = TextBox
 public typealias CodecImage = BoardImage
+/// The board's background (§6.4): one per board, always with `BACKGROUND_ID`.
+public typealias CodecBackground = BoardBackground
+/// A comment (§6.5): never in the engine's lists (collaboration §7.6.1).
+public typealias CodecComment = BoardComment
 
 /// One item, tagged with its kind. `extra` is bytes a newer version of the
 /// format appended to the item; keep it when the item changes. An `unknown`
@@ -18,6 +22,8 @@ public enum CodecItem: Equatable, Sendable {
     case stroke(CodecStroke, extra: [UInt8]? = nil)
     case text(CodecText, extra: [UInt8]? = nil)
     case image(CodecImage, extra: [UInt8]? = nil)
+    case background(CodecBackground, extra: [UInt8]? = nil)
+    case comment(CodecComment, extra: [UInt8]? = nil)
     case unknown(id: String, kind: Int, raw: [UInt8])
 
     public var id: String {
@@ -25,23 +31,27 @@ public enum CodecItem: Equatable, Sendable {
         case .stroke(let d, _): return d.id
         case .text(let d, _): return d.id
         case .image(let d, _): return d.id
+        case .background: return BACKGROUND_ID
+        case .comment(let d, _): return d.id
         case .unknown(let id, _, _): return id
         }
     }
 
     public var extra: [UInt8]? {
         switch self {
-        case .stroke(_, let extra), .text(_, let extra), .image(_, let extra): return extra
+        case .stroke(_, let extra), .text(_, let extra), .image(_, let extra), .background(_, let extra), .comment(_, let extra): return extra
         case .unknown: return nil
         }
     }
 
-    /// "stroke", "text", "image" or "unknown" (`k` in the TypeScript model).
+    /// "stroke", "text", "image", "background", "comment" or "unknown" (`k` in the TypeScript model).
     public var k: String {
         switch self {
         case .stroke: return "stroke"
         case .text: return "text"
         case .image: return "image"
+        case .background: return "background"
+        case .comment: return "comment"
         case .unknown: return "unknown"
         }
     }

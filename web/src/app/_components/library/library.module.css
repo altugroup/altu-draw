@@ -1,14 +1,15 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
-/* The library: folders and canvases. Light page, with the canvas toolbar's
-   navy for the header so the account button sits on what it was drawn for. */
+/* The library: folders and canvases. Light page under a brand-navy header
+   with the Altu Draw mark; brand yellow for "New board", teal and pink as
+   accents (spec §17.2 "Look"). */
 
 .page {
   --ink: var(--t-color-brand-navy);
   --ink-soft: var(--t-color-library-ink-soft);
   --line: var(--t-color-library-line);
-  --navy: var(--t-color-panel-background);
-  --navy-raised: var(--t-color-panel-raised);
+  --navy: var(--t-color-brand-navy);
+  --navy-raised: var(--t-color-brand-navy-raised);
   --accent: var(--t-color-accent-base);
   --danger: var(--t-color-library-danger);
 
@@ -29,6 +30,33 @@
     calc(20px + var(--safe-left));
   background: var(--navy);
   color: var(--t-color-panel-text-strong);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.brand {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding-right: 14px;
+  border-right: 1px solid var(--navy-raised);
+  color: var(--t-color-white);
+  font-size: 1.2rem;
+  font-weight: var(--t-font-weight-extrabold);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.brandMark,
+.emptyMark {
+  display: block;
+  flex: none;
 }
 
 .breadcrumb {
@@ -96,12 +124,12 @@
 }
 
 .primary {
-  background: var(--accent);
-  color: var(--t-color-white);
+  background: var(--t-color-brand-yellow);
+  color: var(--t-color-brand-navy);
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--t-color-accent-hover-library);
+  background: var(--t-color-brand-yellow-hover);
 }
 
 .secondary {
@@ -157,12 +185,21 @@
   background: var(--t-color-white);
   box-shadow: var(--t-shadow-card);
   transition:
+    border-color var(--t-duration-fast) ease,
     box-shadow var(--t-duration-fast) ease,
     transform var(--t-duration-fast) ease;
 }
 
 .card:hover {
+  border-color: var(--t-color-brand-teal);
   box-shadow: var(--t-shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover {
+    transform: none;
+  }
 }
 
 .card[data-drop] {
@@ -192,7 +229,7 @@
 }
 
 .folderIcon {
-  color: var(--accent);
+  color: var(--ink);
 }
 
 .thumbnail {
@@ -280,8 +317,15 @@
   justify-items: center;
   gap: 14px;
   margin-top: 12vh;
-  color: var(--ink-soft);
-  font-weight: 600;
+  color: var(--ink);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.emptyMark {
+  margin-bottom: 4px;
+  border-radius: 16px;
+  box-shadow: 0 0 0 8px var(--t-color-brand-pink);
 }
 
 .dialog {
@@ -381,7 +425,8 @@
   }
 
   .actions .primary span,
-  .actions .secondary span {
+  .actions .secondary span,
+  .wordmark {
     display: none;
   }
 
@@ -417,7 +462,8 @@
   min-width: 20px;
   padding: 0 6px;
   border-radius: 10px;
-  background: var(--navy-raised);
+  background: var(--t-color-brand-pink);
+  color: var(--t-color-brand-navy);
   font-size: 0.75rem;
   line-height: 20px;
   text-align: center;
@@ -514,4 +560,295 @@
 .notice p {
   flex: 1 1 320px;
   margin: 0;
+}
+
+/* ── Selecting several, bulk actions, dragging many (spec §17.2) ── */
+
+.card {
+  transition:
+    border-color var(--t-duration-fast) ease,
+    box-shadow var(--t-duration-fast) ease,
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity var(--t-duration-fast) ease;
+}
+
+/* A selected card: a navy edge, lifted, its preview tinted teal. */
+.card[data-selected] {
+  border-color: var(--t-color-brand-navy);
+  box-shadow:
+    0 0 0 2px var(--t-color-brand-navy),
+    var(--t-shadow-card-hover);
+  transform: translateY(-3px);
+}
+
+.card[data-selected] .preview::after {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--t-color-brand-teal) 30%, transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.main[data-selecting] .cardLink {
+  cursor: default;
+}
+
+/* The round check at the corner of every card while selecting. */
+.check {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--t-color-white) 88%, transparent);
+  box-shadow: inset 0 0 0 2px var(--t-color-brand-navy);
+  color: var(--t-color-brand-navy);
+}
+
+.card[data-selected] .check {
+  background: var(--t-color-brand-yellow);
+  animation: checkPop 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes checkPop {
+  0% {
+    transform: scale(0.6);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* How many items are in a folder. */
+.folderCount {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  min-width: 24px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--t-color-white);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+}
+
+/* Cards on their way while dragged. */
+.card[data-dragging] {
+  opacity: 0.4;
+  transform: scale(0.96);
+}
+
+/* A folder that refuses the dragged items (a folder into itself). */
+.card[data-drop-invalid],
+.crumb[data-drop-invalid] {
+  outline-color: var(--danger);
+}
+
+.trashLink[data-drop] {
+  background: var(--navy-raised);
+  box-shadow: inset 0 0 0 2px var(--t-color-brand-pink);
+  opacity: 1;
+}
+
+/* A refused drop: a gentle shake. */
+.shake {
+  animation: shake 360ms ease-in-out;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20% {
+    translate: -6px;
+  }
+  40% {
+    translate: 6px;
+  }
+  60% {
+    translate: -4px;
+  }
+  80% {
+    translate: 3px;
+  }
+}
+
+/* The selection bar under the header (web: at the top). */
+.selectionBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px calc(20px + var(--safe-right)) 10px calc(20px + var(--safe-left));
+  border-bottom: 1px solid var(--line);
+  background: var(--t-color-white);
+  box-shadow: var(--t-shadow-card);
+  color: var(--ink);
+  animation: barIn 200ms ease-out;
+}
+
+@keyframes barIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.selectionCount {
+  margin-right: 6px;
+  font-weight: 800;
+}
+
+.selectionSpacer {
+  flex: 1;
+}
+
+/* Rubber-band selection. */
+.marquee {
+  position: fixed;
+  z-index: 30;
+  border: 1px solid var(--t-color-accent-base);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--t-color-accent-base) 10%, transparent);
+  pointer-events: none;
+}
+
+/* The drag picture for several items: a pile with the count (kept off screen). */
+.dragPile {
+  position: fixed;
+  top: -400px;
+  left: -400px;
+  width: 92px;
+  height: 80px;
+  pointer-events: none;
+}
+
+.pileSheet {
+  position: absolute;
+  inset: 14px 16px 6px 6px;
+  border: 2px solid var(--t-color-brand-navy);
+  border-radius: 10px;
+  background: var(--t-color-library-folder-preview);
+}
+
+.pileSheet:nth-child(1) {
+  rotate: -8deg;
+}
+
+.pileSheet:nth-child(2) {
+  rotate: 5deg;
+}
+
+.pileSheet:nth-child(3) {
+  background: var(--t-color-white);
+}
+
+.pileBadge,
+.flyPile {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 14px;
+  background: var(--t-color-brand-pink);
+  color: var(--t-color-brand-navy);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.pileBadge {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.flyPile {
+  position: fixed;
+  z-index: 50;
+  box-shadow:
+    0 0 0 2px var(--t-color-brand-navy),
+    var(--t-shadow-card-hover);
+  pointer-events: none;
+}
+
+/* What was just deleted, with Undo. */
+.toast {
+  position: fixed;
+  bottom: calc(24px + var(--safe-bottom));
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 16px;
+  border-radius: 12px;
+  background: var(--t-color-brand-navy);
+  box-shadow: var(--t-shadow-dialog);
+  color: var(--t-color-white);
+  font-weight: 600;
+  translate: -50% 0;
+  animation: toastIn 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.toast button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--t-radius-control);
+  background: transparent;
+  color: var(--t-color-brand-yellow);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.toast button:hover {
+  background: var(--navy-raised);
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card[data-selected],
+  .card[data-dragging] {
+    transform: none;
+    transition: none;
+  }
+
+  .card[data-selected] .check,
+  .selectionBar,
+  .toast {
+    animation: none;
+  }
+
+  /* No movement: the refused folder's edge flashes red instead. */
+  .shake {
+    animation: refused 360ms step-end;
+  }
+
+  @keyframes refused {
+    0% {
+      outline: 2px solid var(--danger);
+      outline-offset: 2px;
+    }
+    100% {
+      outline: none;
+    }
+  }
 }

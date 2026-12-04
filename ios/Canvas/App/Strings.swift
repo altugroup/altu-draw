@@ -49,6 +49,78 @@ struct Strings {
             ]
     }
 
+    // ── Sign in with Apple / Google (shown only when configured) ─────────
+    // The two titles are the providers' own wordings (their branding rules).
+    // Apple's button draws its own title, in the device's language.
+    var signInApple: String { pick("Sign in with Apple", "Logga in med Apple") }
+    var signInGoogle: String { pick("Sign in with Google", "Logga in med Google") }
+    var continueApple: String { pick("Continue with Apple", "Fortsätt med Apple") }
+    var signInOr: String { pick("or", "eller") }
+    /// One line under the buttons: a relay address is another account.
+    var signInRelayNote: String {
+        pick(
+            "If you choose Hide My Email with Apple, you get a separate account from the one with your own email address.",
+            "Väljer du Dölj min e-postadress hos Apple får du ett annat konto än det med din egen e-postadress."
+        )
+    }
+
+    func signInFailed(_ provider: String) -> String {
+        pick(
+            "Signing in with \(provider) didn't work. Try again, or use an emailed code.",
+            "Det gick inte att logga in med \(provider). Försök igen eller använd en kod via e-post."
+        )
+    }
+
+    var signInOtherAccount: String {
+        pick(
+            "That was a different account from the one signed in here. Nothing was changed.",
+            "Det var ett annat konto än det som är inloggat här. Ingenting har ändrats."
+        )
+    }
+
+    // ── The sign-in page (spec §17.1) ────────────────────────────────────
+    var signInHeadline: String {
+        pick("Your infinite notebook for lectures and problem sets", "Din oändliga anteckningsbok för föreläsningar och övningsuppgifter")
+    }
+    var signInBenefits: [String] {
+        lang == .sv
+            ? ["Skriv för hand på föreläsningsbilder och PDF:er", "Fungerar även offline", "Samma tavlor på din iPad och i webbläsaren"]
+            : ["Write by hand on lecture slides and PDFs", "Keeps working offline", "The same boards on your iPad and in the browser"]
+    }
+    var signInTitle: String { pick("Sign in", "Logga in") }
+    var signInLead: String { pick("New here? Signing in creates your free account.", "Ny här? Ditt konto skapas gratis när du loggar in.") }
+    /// The words of spec §17.1: keep them as they are.
+    var signInSessionEnded: String {
+        pick(
+            "You were signed out. Sign in again to carry on — what you drew on this device is still here.",
+            "Du har loggats ut. Logga in igen för att fortsätta – det du har ritat på den här enheten finns kvar."
+        )
+    }
+    var signInEmail: String { pick("Email", "E-post") }
+    var signInEmailPlaceholder: String { pick("you@example.com", "du@exempel.se") }
+    var signInSendCode: String { pick("Email me a code", "Mejla mig en kod") }
+    var signInSending: String { pick("Sending…", "Skickar…") }
+    var signInCodeTitle: String { pick("Enter the code", "Ange koden") }
+    var signInCode: String { pick("Code", "Kod") }
+    /// Before and after the address, which is set in bold.
+    var signInCodeSent: (String, String) {
+        lang == .sv
+            ? ("Vi har skickat en sexsiffrig kod till ", ". Den gäller i 15 minuter.")
+            : ("We sent a 6-digit code to ", ". It works for 15 minutes.")
+    }
+    var signInSpamHint: String { pick("Can't find it? Check your spam folder.", "Hittar du den inte? Titta i skräpposten.") }
+    var signInSubmit: String { pick("Sign in", "Logga in") }
+    var signInSubmitting: String { pick("Signing in…", "Loggar in…") }
+    var signInResend: String { pick("Send a new code", "Skicka en ny kod") }
+    func signInResendIn(_ seconds: Int) -> String { pick("Send a new code in \(seconds) s", "Skicka en ny kod om \(seconds) s") }
+    var signInResent: String { pick("We sent a new code.", "Vi har skickat en ny kod.") }
+    var signInOtherEmail: String { pick("Use another email", "Använd en annan e-postadress") }
+    var signInTrustFree: String { pick("Free to start", "Gratis att börja") }
+    var signInTrustChalmers: String { pick("Made at Chalmers in Gothenburg", "Gjord på Chalmers i Göteborg") }
+    var signInTrustEu: String { pick("Stored in the EU. No ads, no tracking.", "Lagras i EU. Ingen reklam, ingen spårning.") }
+    var signInOpenSource: String { pick("Altu Draw is open source.", "Altu Draw har öppen källkod.") }
+    var signInSourceCode: String { pick("Source code", "Källkod") }
+
     var settings: String { pick("Settings", "Inställningar") }
     var close: String { pick("Close", "Stäng") }
     var cancel: String { pick("Cancel", "Avbryt") }

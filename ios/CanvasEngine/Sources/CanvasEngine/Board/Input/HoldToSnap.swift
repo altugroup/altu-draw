@@ -42,3 +42,12 @@ public final class HoldTimer {
 
 /// The minimum shape size: 24 screen px, in board units.
 public func snapMinSize(_ zoom: Double) -> Double { 24 / zoom }
+
+/// Hold at stroke start (spec §7): when the hold timer fires, a freehand
+/// stroke whose every point is within 6 screen px (at `zoom`) of its first
+/// point becomes a straight line from that point. `points` are board units.
+public func isStartHold(_ points: [Point], _ zoom: Double) -> Bool {
+    guard let first = points.first else { return false }
+    let reach = SHAPE_SNAP_HOLD_TOLERANCE_PX / zoom
+    return points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) <= reach }
+}

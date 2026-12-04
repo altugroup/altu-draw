@@ -5,9 +5,10 @@ import { importImage } from "../board/imports/images";
 import { deflateMessage } from "../codec/compress";
 import { decodeSnapshot, encodePatch, encodeSnapshot } from "../codec/message";
 import { boardOfRecords } from "../codec/records";
+import { setColourBackend } from "../colours";
 import { clearBoardClipboard, lowestFreeNumber, setStickerBackend } from "../stickers";
 import { openPaywall } from "../ui/dialogs";
-import { Auth, type SessionUser } from "./auth";
+import { Auth, type SessionUser, type SignInProblem } from "./auth";
 import { BillingStore } from "./billing";
 import { BoardStore } from "./boards";
 import { sha256Hex, uuidFromName } from "./bytes";
@@ -15,9 +16,16 @@ import { acquireDeviceId, forgetOldDeviceIds } from "./device";
 import { AccountFiles } from "./files";
 import { LEGACY_DB, legacyBoardRecords, legacyNodes, legacySticker, readLegacyDb, type ImageConverter, type LegacyData } from "./legacy";
 import { LibraryStore } from "./library";
+import { LiveBoard } from "./liveBoard";
 import { DB_PREFIX, openLocalDb, type LocalDb } from "./local";
 import { Outbox, type OutboxOp } from "./outbox";
 import { PLAN_LIMIT_CODE, READ_ONLY_CODE, RemoteError, SupabaseRemote, type BillingState, type Remote } from "./remote";
+import { PreferencesStore } from "./preferences";
+import { CommentsStore } from "./comments";
+import { noShareRemote, SupabaseShareRemote, type ShareRemote } from "./shareRemote";
+import { SET_ASIDE_MESSAGES, SharingStore } from "./sharing";
+import { SupabaseRealtimeTransport } from "../sync/realtimeSupabase";
+import type { RealtimeTransport } from "../sync/realtime";
 import { StickerStore, rowOfSticker } from "./stickers";
 import { AUTH_STORAGE_KEY, supabase } from "./supabase";
 
@@ -44,7 +52,7 @@ export const LEGACY_PENDING = "altu-draw.legacy-pending";
  * the account and nothing that identifies the device. Everything else there
  * is removed (web/README.md "What is kept on the device").
  */
-export const KEPT_LOCAL_KEYS = ["canvas.pencilOnly", LEGACY_FLAG, "altu-draw.lang"];
+export const KEPT_LOCAL_KEYS = ["canvas.pencilOnly", "canvas.importLayout", "canvas.lastBackground", LEGACY_FLAG, "altu-draw.lang"];
 
 export class Account {
   readonly outbox: Outbox;
@@ -52,7 +60,15 @@ export class Account {
   readonly boards: BoardStore;
   readonly library: LibraryStore;
   readonly stickers: StickerStore;
+  /** The account's quick colours and "My colours" (spec §9.3). */
+  readonly preferences: PreferencesStore;
   readonly billing: BillingStore;
+  /** Shared boards and folders (spec/collaboration.md); hidden while the service has sharing off. */
+  readonly sharing: SharingStore;
+  /** The open board's access and live channel. */
+  readonly live: LiveBoard;
+  /** Comment pins of the open board (collaboration §7.6). */
+  readonly comments: CommentsStore;
   /** Pages showing the library: it is reloaded on the 30 s timer for them. */
   libraryWatchers = 0;
   private disposed = false;
@@ -62,7 +78,8 @@ export class Account {
     readonly db: LocalDb,
     readonly remote: Remote,
     readonly device: string,
-    private readonly onChange: () => void
+    private readonly onChange: () => void,
+    options: { shareRemote?: ShareRemote; transport?: RealtimeTransport | null } = {}
   ) {
     this.outbox = new Outbox(db, (op) => this.send(op), onChange, (op, code) => this.refused(op, code));
     this.billing = new BillingStore(db, remote, (previous, next) => {
@@ -92,10 +109,14 @@ export class Account {
       db,
       device,
       files: this.files,
-      isDeleted: (id) => this.library.isDeleted(id),
-      isReadOnly: (id) => this.billing.isReadOnly(id),
+      gapWaitMs: () => this.sharing.tuning.GAP_WAIT_MS,
+      isDeleted: (id) => this.library.isDeleted(id) || this.sharing.isDeleted(id),
+      isReadOnly: (id) => this.billing.isReadOnly(id) || this.sharedReadOnly(id),
       outbox: this.outbox,
+      ownsBoard: (id) => !this.sharing.isShared(id),
       remote,
+      onMerged: (id, ids) => this.live.merged(id, ids),
+      uploadDelay: () => this.live.uploadDelay(),
     });
     this.library = new LibraryStore({
       boards: this.boards,
@@ -103,15 +124,90 @@ export class Account {
       files: this.files,
       isReadOnly: (id) => this.billing.isReadOnly(id),
       onChange,
+      onForeignRows: (rows) => this.sharing.takeRows(rows),
       outbox: this.outbox,
+      ownerId: user.id,
       remote,
     });
+    this.sharing = new SharingStore({
+      boards: this.boards,
+      db,
+      onChange,
+      outbox: this.outbox,
+      remote: options.shareRemote ?? noShareRemote,
+      userId: user.id,
+    });
+    this.live = new LiveBoard({
+      boards: this.boards,
+      device,
+      isForeign: (id) => this.sharing.isShared(id),
+      isShared: (id) => this.sharing.isShared(id) || this.ownShared(id),
+      sharing: this.sharing,
+      transport: options.transport ?? null,
+      userId: user.id,
+    });
+    const shareRemote = options.shareRemote ?? null;
+    this.comments = new CommentsStore({
+      boards: this.boards,
+      isOwner: (id) => !this.sharing.isShared(id),
+      isShared: (id) => this.sharing.isShared(id) || this.ownShared(id),
+      remote: () => shareRemote,
+      selfName: () => this.sharing.profile?.displayName ?? null,
+      userId: user.id,
+    });
+    // Pictures of a shared board live in its owner's folder (§2.12).
+    this.files.boardOwner = (id) => this.sharing.ownerOf(id) ?? user.id;
+    this.files.otherFolders = () => {
+      const open = this.boards.activeId;
+      const owner = open ? this.sharing.ownerOf(open) : null;
+      return owner && owner !== user.id ? [owner] : [];
+    };
     this.stickers = new StickerStore(db, remote, this.outbox);
+    this.preferences = new PreferencesStore(db, remote, this.outbox);
   }
 
   async load() {
     await this.outbox.load();
-    await Promise.all([this.library.load(), this.stickers.load(), this.billing.load()]);
+    await Promise.all([this.library.load(), this.stickers.load(), this.preferences.load(), this.billing.load(), this.sharing.load()]);
+  }
+
+  /**
+   * Open a canvas — the account's own or one shared with it — for as long
+   * as the page shows it: the board store's copy, and the board's access
+   * and live channel.
+   */
+  openBoard(id: string): { board: ReturnType<BoardStore["open"]>["board"]; release: () => void } {
+    const opened = this.boards.open(id);
+    this.live.open(id);
+    this.comments.open(id);
+    return {
+      board: opened.board,
+      release: () => {
+        opened.release();
+        if (this.live.boardId === id) this.live.close();
+        if (this.comments.boardId === id) this.comments.close();
+      },
+    };
+  }
+
+  /** A board shared with this account that it may not change now: a viewer's, or paused (§1.1, §3.2). */
+  sharedReadOnly(id: string): boolean {
+    if (!this.sharing.isShared(id)) return false;
+    const access = this.sharing.getAccess(id);
+    if (access) return access.role === "viewer" || access.state !== "ok";
+    const root = this.sharing.rootOf(id);
+    return root !== null && (root.role === "viewer" || root.state === "paused");
+  }
+
+  /** One of the account's own boards that has people on it, directly or through a folder above. */
+  ownShared(id: string): boolean {
+    if (!this.sharing.enabled) return false;
+    const seen = new Set<string>();
+    for (let at: string | null = id; at && !seen.has(at); at = this.library.get(at)?.parentId ?? null) {
+      seen.add(at);
+      if (this.sharing.peopleOn(at) > 0) return true;
+    }
+    return false;
   }
 
   /**
@@ -120,6 +216,27 @@ export class Account {
    * restore from the Trash is undone.
    */
   private refused(op: OutboxOp, code: string | undefined) {
+    const message = this.outbox.failedEntries().find((entry) => entry.op === op)?.failed ?? "";
+    // A shared board or folder (spec/collaboration.md §8.2): a save refused
+    // because sharing is paused or this account may only view is kept and
+    // sent again when access allows; one refused because access is gone
+    // makes the device ask the server, then drop or keep the board.
+    if (code === READ_ONLY_CODE && SET_ASIDE_MESSAGES.includes(message)) {
+      if (op.t === "patch" && op.boardId === this.live.boardId) void this.live.refresh().catch(() => {});
+      void this.sharing.refresh().catch(() => {});
+      return;
+    }
+    if (code === READ_ONLY_CODE && message === "owner_only") {
+      // Only the owner may do that: the change is taken back (§3.4).
+      void this.outbox.discard((entry) => entry.op === op).then(() => this.library.refresh().catch(() => {}));
+      this.sharing.ownerOnlyRefused();
+      return;
+    }
+    if (code === "P0002" && op.t === "patch" && this.sharing.isShared(op.boardId)) {
+      if (op.boardId === this.live.boardId) void this.live.refresh().catch(() => {});
+      else void this.sharing.refresh().catch(() => {});
+      return;
+    }
     if (code === READ_ONLY_CODE) {
       // The canvas is read-only on the free plan and this device did not
       // know (the change was made offline, or just before the plan ended).
@@ -200,10 +317,16 @@ export class Account {
         return this.files.ensureRemote(op.boardId, op.hash, op.ext);
       case "sticker":
         return this.remote.upsertSticker(op.row);
+      case "preferences":
+        return this.remote.upsertPreferences(op.row);
       case "patch": {
         const packed = await deflateMessage(op.body);
         const seq = await this.remote.appendPatch(op.boardId, op.patchId, packed);
-        void this.boards.patchSent(op.boardId, seq, packed.length);
+        // Others on the board hear of it at once (§4.3); a retry answered
+        // with an older seq is not broadcast.
+        void this.boards.patchSent(op.boardId, seq, packed.length).then((fresh) => {
+          if (fresh) this.live.stored(op.boardId, seq, packed);
+        });
         return;
       }
     }
@@ -220,13 +343,27 @@ export class Account {
     const ignore = (error: unknown) => {
       if (!(error instanceof RemoteError)) console.error("[sync]", error);
     };
+    if (reason === "front") this.live.wake();
     await this.outbox.flush().catch(ignore);
     const work: Promise<unknown>[] = [];
-    if (this.boards.activeId && reason !== "start") work.push(this.boards.checkActive());
+    if (this.boards.activeId && reason !== "start") work.push(this.live.check(reason));
     if (reason !== "timer" || this.libraryWatchers > 0) {
-      work.push(this.library.refresh().catch(ignore), this.stickers.refresh().catch(ignore), this.billing.refresh().catch(ignore));
+      work.push(this.library.refresh().catch(ignore), this.stickers.refresh().catch(ignore), this.preferences.refresh().catch(ignore), this.billing.refresh().catch(ignore));
+      work.push(this.syncSharing(reason).catch(ignore));
     }
     await Promise.all(work);
+  }
+
+  /**
+   * The sharing side of a catch-up: the service switch and both share
+   * lists; after sign-in, on start and on coming to the front, invites
+   * waiting for this address are redeemed (§1.3).
+   */
+  private async syncSharing(reason: "start" | "front" | "timer") {
+    await this.sharing.refresh();
+    if (!this.sharing.enabled || reason === "timer") return;
+    const redeemed = await this.sharing.redeemInvites();
+    if (redeemed > 0) await Promise.all([this.sharing.refresh(), this.library.refresh()]);
   }
 
   /**
@@ -273,6 +410,7 @@ export class Account {
 
   dispose() {
     this.disposed = true;
+    this.live.close();
     this.outbox.stop();
     this.files.dispose();
   }
@@ -331,6 +469,8 @@ export type AppState = {
   ready: boolean;
   /** The server ended the session; signing in again resumes it. */
   sessionEnded: boolean;
+  /** A sign-in with Apple or Google that did not work. */
+  signInProblem: SignInProblem | null;
   user: SessionUser | null;
 };
 
@@ -343,6 +483,7 @@ const INITIAL: AppState = {
   pending: 0,
   ready: false,
   sessionEnded: false,
+  signInProblem: null,
   user: null,
 };
 
@@ -367,6 +508,7 @@ export class App {
       // Hidden may be the last thing a mobile browser tells the page.
       if (document.visibilityState === "hidden") this.account?.boards.saveNow();
       else front();
+      this.account?.live.visibility(document.visibilityState === "visible");
     });
     window.addEventListener("pagehide", () => this.account?.boards.saveNow());
     window.addEventListener("focus", front);
@@ -397,6 +539,7 @@ export class App {
       pending: outbox?.state.pending ?? 0,
       ready: auth.ready,
       sessionEnded: auth.ended,
+      signInProblem: auth.problem,
       user: auth.user,
     };
     const same = (Object.keys(next) as (keyof AppState)[]).every((key) => next[key] === this.state[key]);
@@ -418,7 +561,11 @@ export class App {
     this.opening = user.id;
     const db = await openLocalDb(user.id);
     const device = await acquireDeviceId(db);
-    const account = new Account(user, db, this.remote, device, this.publish);
+    const client = supabase();
+    const account: Account = new Account(user, db, this.remote, device, this.publish, {
+      shareRemote: new SupabaseShareRemote(client, () => this.auth.getState().user?.id ?? null),
+      transport: new SupabaseRealtimeTransport(client),
+    });
     await account.load();
     if (this.opening !== user.id) {
       account.dispose();
@@ -428,6 +575,7 @@ export class App {
     this.account = account;
     setFileStore(account.files);
     setStickerBackend(account.stickers);
+    setColourBackend(account.preferences);
     this.publish();
     void account
       .importLegacy()
@@ -442,6 +590,7 @@ export class App {
     this.account = null;
     setFileStore(null);
     setStickerBackend(null);
+    setColourBackend(null);
   }
 
   /**
@@ -497,9 +646,10 @@ export class App {
 }
 
 /**
- * Remove everything the app keeps in this browser except three settings
- * (`KEPT_LOCAL_KEYS`: the Pencil-only setting, the note that old local data
- * was imported, the language):
+ * Remove everything the app keeps in this browser except five settings
+ * (`KEPT_LOCAL_KEYS`: the Pencil-only setting, the page layout for imports,
+ * the last board background chosen,
+ * the note that old local data was imported, the language):
  * - every account database (`altu-draw:<user id>` in IndexedDB: library,
  *   boards, stickers, **cached picture bytes**, outbox, the device ids), also
  *   those of accounts whose session had only ended;

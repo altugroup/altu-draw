@@ -1,0 +1,10 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"restricted removes the link members and rotates","fn":"share.generalAccessChange","input":{"members":[{"role":"editor","source":"email","userId":"bob"},{"role":"editor","source":"link","userId":"cid"},{"role":"viewer","source":"link","userId":"dan"}],"mode":"restricted","role":"editor"},"expected":{"members":[{"role":"editor","source":"email","userId":"bob"}],"rotate":true}},
+    {"name":"a lower link role downgrades and rotates","fn":"share.generalAccessChange","input":{"members":[{"role":"editor","source":"email","userId":"bob"},{"role":"editor","source":"link","userId":"cid"},{"role":"viewer","source":"link","userId":"dan"}],"mode":"link","role":"viewer"},"expected":{"members":[{"role":"editor","source":"email","userId":"bob"},{"role":"viewer","source":"link","userId":"cid"},{"role":"viewer","source":"link","userId":"dan"}],"rotate":true}},
+    {"name":"a higher link role upgrades without rotating","fn":"share.generalAccessChange","input":{"members":[{"role":"editor","source":"email","userId":"bob"},{"role":"editor","source":"link","userId":"cid"},{"role":"viewer","source":"link","userId":"dan"}],"mode":"link","role":"editor"},"expected":{"members":[{"role":"editor","source":"email","userId":"bob"},{"role":"editor","source":"link","userId":"cid"},{"role":"editor","source":"link","userId":"dan"}],"rotate":false}},
+    {"name":"restricted with no link members rotates nothing","fn":"share.generalAccessChange","input":{"members":[{"role":"viewer","source":"email","userId":"bob"}],"mode":"restricted","role":"viewer"},"expected":{"members":[{"role":"viewer","source":"email","userId":"bob"}],"rotate":false}}
+  ]
+}

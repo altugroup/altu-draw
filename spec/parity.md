@@ -23,7 +23,7 @@ follows.
 
 Language-neutral JSON: `{name, fn, input, expected, tolerance?}` per case,
 one file per function, an `index.json` naming the TypeScript file and symbol
-of each. 146 function ids, 1,292 cases. The format, the number tolerance
+of each. 151 function ids, 1,380 cases. The format, the number tolerance
 (1e-9 by default) and the list of what is not vectored are in
 [fixtures/logic/README.md](../fixtures/logic/README.md).
 
@@ -116,16 +116,22 @@ counted towards the total.
 
 | Suite | Checks | Shared | Shared (pointer device) | Web only |
 |---|---:|---:|---:|---:|
-| `run.mjs` | 47 | 44 | 1 | 2 |
+| `run.mjs` | 51 | 48 | 1 | 2 |
 | `run2.mjs` | 11 | 4 | 4 | 3 |
 | `dbl.mjs` | 12 | 8 | 3 | 1 |
-| `stage2.mjs` | 85 | 82 | 1 | 2 |
+| `stage2.mjs` | 119 | 115 | 1 | 3 |
 | `stage2b.mjs` | 17 | 16 | 0 | 1 |
 | `stage3.mjs` | 130 | 118 | 3 | 9 |
 | `account.mjs` | 62 | 53 | 0 | 9 |
 | `plan.mjs` | 124 | 110 | 0 | 14 |
 | `hosted.mjs` | 9 | 0 | 0 | 9 |
-| **Total** | **497** | **435** | **12** | **50** |
+| `social.mjs` | 44 | 27 | 0 | 17 |
+| `library.mjs` | 34 | 30 | 0 | 4 |
+| `signin.mjs` | 21 | 19 | 0 | 2 |
+| `math.mjs` | 7 | 5 | 0 | 2 |
+| `autocomplete.mjs` | 16 | 14 | 0 | 2 |
+| `teaching.mjs` | 23 | 22 | 0 | 1 |
+| **Total** | **680** | **589** | **12** | **79** |
 
 | Id | Check | Applies to | Why not shared |
 |---|---|---|---|
@@ -148,7 +154,7 @@ counted towards the total.
 | `run-017` | G makes a triangle | Shared |  |
 | `run-018` | hold-to-snap turns a held circle into a circle | Shared |  |
 | `run-019` | held line snaps and keeps following the pointer | Shared |  |
-| `run-020` | N draws neon | Shared |  |
+| `run-020` | H draws with the highlighter in its own colour, size and opacity | Shared |  |
 | `run-021` | quick colour applies to new strokes | Shared |  |
 | `run-022` | stroke eraser removes touched strokes | Shared |  |
 | `run-023` | one undo restores the whole sweep | Shared |  |
@@ -175,7 +181,11 @@ counted towards the total.
 | `run-044` | after reload nothing to undo yet | Shared |  |
 | `run-045` | draw after reload | Shared |  |
 | `run-046` | first change after reload can be undone back to the loaded board | Shared |  |
-| `run-047` | no console errors | Web only | browser console |
+| `run-047` | holding at the stroke start draws a straight line from the press point to the lift | Shared |  |
+| `run-048` | a start hold that never moves away stays a dot | Shared |  |
+| `run-049` | pen and highlighter keep their own colour | Shared |  |
+| `run-050` | a highlighter stroke drawn after a pen stroke is painted beneath it | Shared |  |
+| `run-051` | no console errors | Web only | browser console |
 | `run2-001` | hover shows the brush preview | Shared (pointer device) | hover and cursor |
 | `run2-002` | leaving the canvas hides the preview | Shared (pointer device) | hover and cursor |
 | `run2-003` | Alt + wheel down grows the brush by size steps | Shared (pointer device) | wheel |
@@ -191,8 +201,8 @@ counted towards the total.
 | `dbl-002` | the double-click's click specks are removed | Shared (pointer device) | mouse buttons |
 | `dbl-003` | one press deactivates the image | Shared |  |
 | `dbl-004` | …and draws nothing | Shared |  |
-| `dbl-005` | Pencil double-tap on an image activates it | Shared |  |
-| `dbl-006` | …and its two dots are cleaned up | Shared |  |
+| `dbl-005` | Pencil double-tap on an image does not activate it | Shared |  |
+| `dbl-006` | …and its two dots stay | Shared |  |
 | `dbl-007` | Escape deactivates it | Shared |  |
 | `dbl-008` | two quick pen taps on empty board stay as two dots | Shared |  |
 | `dbl-009` | double-click on a text box switches to the Text tool | Shared (pointer device) | mouse buttons |
@@ -283,7 +293,41 @@ counted towards the total.
 | `stage2-082` | the error card dismisses | Shared |  |
 | `stage2-083` | the image grip moves the active image | Shared |  |
 | `stage2-084` | toolbar Delete removes the active image | Shared |  |
-| `stage2-085` | no console errors | Web only | browser console |
+| `stage2-085` | the first PDF of several pages asks “How should pages be laid out?” | Shared |  |
+| `stage2-086` | …choosing Horizontal keeps it in localStorage | Web only | browser tabs and storage |
+| `stage2-087` | a later PDF does not ask and uses the kept layout (side by side) | Shared |  |
+| `stage2-088` | with Vertical chosen in Settings, a PDF's pages go in one column with a 6% gap | Shared |  |
+| `stage2-089` | while a sticker is dragged out it follows the pointer and the drawer fades | Shared |  |
+| `stage2-090` | dropping it on the board places it centred on the drop point | Shared |  |
+| `stage2-091` | …the drawer closes, and Select is on with the dropped sticker selected | Shared |  |
+| `stage2-092` | dropping it back on the drawer places nothing and the drawer stays open | Shared |  |
+| `stage2-093` | an eraser sweep removes the strokes and text boxes it touches (a LaTeX box too), never an image | Shared |  |
+| `stage2-094` | one undo brings back the sweep's strokes and text boxes together | Shared |  |
+| `stage2-095` | a box just typed in is erased with no editor left, and one undo brings it back with its typing | Shared |  |
+| `stage2-096` | while a palette colour is dragged over the toolbar, the quick colours make room where it would land | Shared |  |
+| `stage2-097` | dropping it between two quick colours adds it there | Shared |  |
+| `stage2-098` | the quick colours are saved to the account | Shared |  |
+| `stage2-099` | the palette stays open and the active colour is unchanged | Shared |  |
+| `stage2-100` | a quick colour dragged along the toolbar moves there | Shared |  |
+| `stage2-101` | a quick colour dropped on the trash under the toolbar is removed | Shared |  |
+| `stage2-102` | the trash target goes when the drag ends | Shared |  |
+| `stage2-103` | a quick colour dropped back on the palette is removed | Shared |  |
+| `stage2-104` | with eight quick colours, a palette colour dropped on one replaces it | Shared |  |
+| `stage2-105` | “+” under My colours adds a typed colour, and it becomes the active colour | Shared |  |
+| `stage2-106` | a custom colour drags onto the toolbar like a built-in one | Shared |  |
+| `stage2-107` | holding a custom colour opens its editor, and Delete removes it from My colours | Shared |  |
+| `stage2-108` | the last quick colour cannot be removed | Shared |  |
+| `stage2-109` | Settings → Reset colours to defaults brings back the six quick colours and empties My colours, on the account too | Shared |  |
+| `stage2-110` | ⋯ → Background opens the panel with the six papers, Square grid chosen | Shared |  |
+| `stage2-111` | choosing Lined, Cream, Large, Strong and the margin line stores them with the board | Shared |  |
+| `stage2-112` | the board is painted in the chosen colour | Shared |  |
+| `stage2-113` | default white ink is stored as #ffffff but shown near-black on light paper, swatch too | Shared |  |
+| `stage2-114` | undo takes back the stroke but not the background | Shared |  |
+| `stage2-115` | the background is kept after a reload | Shared |  |
+| `stage2-116` | the Grid tile switches the paper to Blank and back, saved with the board | Shared |  |
+| `stage2-117` | a typed hex colour becomes the background | Shared |  |
+| `stage2-118` | a new board gets the last background chosen on this device | Shared |  |
+| `stage2-119` | no console errors | Web only | browser console |
 | `stage2b-001` | dragging a text corner resizes the box, top-left fixed | Shared |  |
 | `stage2b-002` | …font size unchanged | Shared |  |
 | `stage2b-003` | a box never gets smaller than 130 × 44, opposite corner fixed | Shared |  |
@@ -409,7 +453,7 @@ counted towards the total.
 | `stage3-106` | key k → Fill | Shared |  |
 | `stage3-107` | key d → Pen | Shared |  |
 | `stage3-108` | key x → Stroke eraser | Shared |  |
-| `stage3-109` | key N → Neon | Shared |  |
+| `stage3-109` | key H → Highlighter | Shared |  |
 | `stage3-110` | key p → Pen | Shared |  |
 | `stage3-111` | key l → Line and Draw | Shared |  |
 | `stage3-112` | key s → Square and Draw | Shared |  |
@@ -479,7 +523,7 @@ counted towards the total.
 | `account-046` | on the server it is in the trash, not gone | Shared |  |
 | `account-047` | …and its picture is kept while it is there | Shared |  |
 | `account-048` | another account's library is empty | Shared |  |
-| `account-049` | opening the first account's canvas link shows 'Board not found' | Shared |  |
+| `account-049` | opening the first account's canvas link shows 'Board not found' (sharing off) or 'You need access' (sharing on) | Shared |  |
 | `account-050` | the server gives it nothing of the first account's: rows, board changes or files | Shared |  |
 | `account-051` | old local canvases and folders are imported into the account on first sign-in | Web only | data from before accounts |
 | `account-052` | the old board comes over whole: strokes, text and its picture as a file | Web only | data from before accounts |
@@ -497,7 +541,7 @@ counted towards the total.
 | `plan-002` | …and the sign-in page shows no terms line (there are no terms of this operator's to link) | Shared |  |
 | `plan-003` | billing off: a fourth canvas is accepted by the server | Shared |  |
 | `plan-004` | billing off: a fifth canvas is made in the app, no paywall | Shared |  |
-| `plan-005` | billing off: Settings has Account, Export and About, and no Subscription | Shared |  |
+| `plan-005` | billing off: Settings has Account, Export, Imports, Colours and About, and no Subscription | Shared |  |
 | `plan-006` | Settings → Account shows the address and Change email / Delete account | Shared |  |
 | `plan-007` | Settings → Export has “Export everything” | Shared |  |
 | `plan-008` | the export is a zip named altu-draw-export-<date>.zip | Shared |  |
@@ -521,10 +565,10 @@ counted towards the total.
 | `plan-026` | selling directly: the start-at-once request is a box that is not ticked, and the order button waits for it | Web only | buying on the web |
 | `plan-027` | the monthly order button states the price | Shared |  |
 | `plan-028` | the paywall can be dismissed, and the library is as it was | Shared |  |
-| `plan-029` | billing on: Settings has Account, Export, Subscription and About | Shared |  |
+| `plan-029` | billing on: Settings has Account, Export, Imports, Colours, Subscription and About | Shared |  |
 | `plan-030` | Settings → Subscription on the free plan: the plan, the count, and a way to the paywall | Shared |  |
 | `plan-031` | the paywall opens from Settings too | Shared |  |
-| `plan-032` | in Swedish: Inställningar with Konto, Exportera, Prenumeration and Om | Shared |  |
+| `plan-032` | in Swedish: Inställningar with Konto, Exportera, Import, Färger, Prenumeration and Om | Shared |  |
 | `plan-033` | …Byt e-postadress, Radera konto, Exportera allt | Shared |  |
 | `plan-034` | the Swedish paywall carries the required wording | Shared |  |
 | `plan-035` | the Swedish delete dialog carries the required wording | Shared |  |
@@ -626,5 +670,176 @@ counted towards the total.
 | `hosted-007` | in Swedish the same line, linking to the Swedish pages | Web only | the hosted web site |
 | `hosted-008` | the old preview address is gone | Web only | the hosted web site |
 | `hosted-009` | no page errors | Web only | the hosted web site |
+| `social-001` | without NEXT_PUBLIC_AUTH_PROVIDERS the sign-in page has no provider buttons | Shared |  |
+| `social-002` | …and the email form as before | Shared |  |
+| `social-003` | …and no request leaves this machine | Web only | web redirect sign-in |
+| `social-004` | with apple,google: Sign in with Apple, then Sign in with Google | Shared |  |
+| `social-005` | …with the providers' own titles | Shared |  |
+| `social-006` | …the same size (Apple at least as prominent as Google) | Shared |  |
+| `social-007` | …Apple white on black, Google #1F1F1F on white with a #747775 border | Web only | DOM and CSS (the iPad uses the system's Apple button) |
+| `social-008` | one line under the buttons says that Hide My Email makes a separate account | Shared |  |
+| `social-009` | the emailed code is still there, below | Shared |  |
+| `social-010` | nothing of Apple's or Google's is loaded, and no request leaves this machine, before a button is pressed | Web only | web redirect sign-in |
+| `social-011` | in Swedish: Logga in med Apple / Google, and the line in Swedish | Shared |  |
+| `social-012` | pressing Google sends the browser to the Auth server's /authorize for google | Shared |  |
+| `social-013` | …coming back to the page it left | Web only | web redirect sign-in |
+| `social-014` | …with an S256 PKCE challenge of a verifier this tab keeps (43–128 URL-safe characters) | Web only | browser navigation |
+| `social-015` | …asking for no scopes of its own | Shared |  |
+| `social-016` | the Auth server sends it on to Google, with its own callback as the redirect URI | Web only | Auth server behaviour |
+| `social-017` | cancelling at the provider comes back to the sign-in page without an error | Shared |  |
+| `social-018` | …and the verifier is gone from the tab | Web only | web redirect sign-in |
+| `social-019` | a failure at the provider is said on the sign-in page | Shared |  |
+| `social-020` | …and the address is cleaned | Web only | web redirect sign-in |
+| `social-021` | a code in the address that this tab did not ask for is not exchanged | Web only | web redirect sign-in |
+| `social-022` | back with a code, the page exchanges it with the verifier at the Auth server, which accepts it | Shared |  |
+| `social-023` | …and the app opens on the account | Shared |  |
+| `social-024` | …the address no longer carries the code | Web only | web redirect sign-in |
+| `social-025` | Settings shows the account's address | Shared |  |
+| `social-026` | the code works once | Web only | Auth server behaviour |
+| `social-027` | signing out after a provider sign-in wipes the device as always | Shared |  |
+| `social-028` | what the provider says beyond the id and the address is not kept (the name Apple sent is gone) | Web only | database rule (pgTAP identity_data.test.sql) |
+| `social-029` | pressing Apple sends the browser to /authorize for apple, on to appleid.apple.com | Web only | web redirect sign-in (the iPad uses the system's Apple sheet) |
+| `social-030` | Settings lists the sign-in method with the address Apple gave | Shared |  |
+| `social-031` | …says that it is a relay address | Shared |  |
+| `social-032` | …and what changing the address does | Shared |  |
+| `social-033` | deleting an Apple account asks to confirm with Apple instead of an emailed code | Shared |  |
+| `social-034` | …which goes to /authorize for apple, back to the same page | Web only | web redirect sign-in (the iPad uses the system's Apple sheet) |
+| `social-035` | another account confirming at Apple: refused, still signed in as before, nothing deleted | Shared |  |
+| `social-036` | back from Apple, the dialog is open again and ready to delete | Web only | web redirect sign-in |
+| `social-037` | Apple's token is held in memory only: not in localStorage or sessionStorage | Web only | browser tabs and storage |
+| `social-038` | Apple out of reach: nothing deleted, and the same press tries again | Shared |  |
+| `social-039` | the deletion hands Apple's token of that sign-in to the server | Shared |  |
+| `social-040` | still out of reach the second time: Delete anyway is offered, with how to remove Altu Draw at Apple | Shared |  |
+| `social-041` | Delete anyway asks the server to skip the revoke | Shared |  |
+| `social-042` | …which deletes the account without asking Apple | Shared |  |
+| `social-043` | …and the account is gone | Shared |  |
+| `social-044` | no page errors | Web only | browser console |
+| `library-001` | Select shows the selection bar with a count, and a check on every card | Shared |  |
+| `library-002` | tapping cards selects them, and the count follows | Shared |  |
+| `library-003` | while selecting, tapping a board does not open it | Shared |  |
+| `library-004` | tapping a selected card deselects it | Shared |  |
+| `library-005` | Select all selects everything on the page, and the button becomes Deselect all | Shared |  |
+| `library-006` | Deselect all clears the selection and stays in selection mode | Shared |  |
+| `library-007` | Done ends selecting: no bar, no checks | Shared |  |
+| `library-008` | ⌘/Ctrl-click selects a card without opening it | Web only | mouse selection (the iPad selects by tapping in selection mode, or a long press) |
+| `library-009` | Shift-click selects the range from the last card clicked | Web only | mouse selection (the iPad selects by tapping in selection mode, or a long press) |
+| `library-010` | Escape ends selecting | Shared |  |
+| `library-011` | ⌘/Ctrl-A selects everything on the page | Shared |  |
+| `library-012` | a rubber band dragged on empty space selects the cards it touches | Web only | mouse selection (on the iPad a drag on empty space scrolls) |
+| `library-013` | Move to… names how many items move | Shared |  |
+| `library-014` | the folder picker offers the top level (here already: disabled), every folder, and New folder… | Shared |  |
+| `library-015` | the selected boards move into the folder together | Shared |  |
+| `library-016` | …selecting ends, and the folder's count shows what is in it now | Shared |  |
+| `library-017` | …and the move reaches the server | Shared |  |
+| `library-018` | a folder is never offered as a place for itself or a folder inside it | Shared |  |
+| `library-019` | New folder… makes a folder here, moves the items into it and names it | Shared |  |
+| `library-020` | Delete asks once for the whole selection | Shared |  |
+| `library-021` | …and they move to Recently deleted together | Shared |  |
+| `library-022` | an Undo toast says what was deleted | Shared |  |
+| `library-023` | the delete reaches the server | Shared |  |
+| `library-024` | Undo brings back exactly what was deleted | Shared |  |
+| `library-025` | …on the server too | Shared |  |
+| `library-026` | dragging one selected card carries the whole selection into the folder | Shared |  |
+| `library-027` | …and selecting ends | Shared |  |
+| `library-028` | a folder dropped on itself is refused with a gentle shake, and nothing moves | Shared |  |
+| `library-029` | dropping on a breadcrumb moves there | Shared |  |
+| `library-030` | a dragged card held over a folder opens it, to drop into a folder inside | Shared |  |
+| `library-031` | dropping on Recently deleted deletes, with Undo | Shared |  |
+| `library-032` | …and Undo brings the folder back with what was in it | Shared |  |
+| `library-033` | in Swedish: Välj, the count, Avmarkera alla, Flytta till…, Radera, Klar, Ny mapp, and Logga ut… / Avbryt in the account panel | Shared |  |
+| `library-034` | no console errors | Web only | browser console |
+| `signin-001` | the sign-in page says what the app is: a headline and three benefits | Shared |  |
+| `signin-002` | below the form: free to start, and open source with the Source code link | Shared |  |
+| `signin-003` | a new account is said to be free | Shared |  |
+| `signin-004` | wide and landscape: the product on the left, the form on the right | Shared |  |
+| `signin-005` | portrait: the product above the form | Shared |  |
+| `signin-006` | in dark mode the form stands on the panels' near-black | Web only | the iPad app is light only (Info.plist UIUserInterfaceStyle = Light), so the system's setting cannot be read |
+| `signin-007` | the code is six boxes, the first one ready | Shared |  |
+| `signin-008` | each digit fills a box and moves on to the next | Shared |  |
+| `signin-009` | Backspace takes the last digit back | Shared |  |
+| `signin-010` | a letter is not taken | Shared |  |
+| `signin-011` | a pasted code keeps its six digits, spaces and words dropped, and replaces a half-typed one | Shared |  |
+| `signin-012` | …and Sign in can be pressed | Shared |  |
+| `signin-013` | the code step says where else to look | Shared |  |
+| `signin-014` | a new code can be asked for only after 60 s, counting down | Shared |  |
+| `signin-015` | …the count goes down | Shared |  |
+| `signin-016` | after the wait the button says Send a new code | Shared |  |
+| `signin-017` | Send a new code emails another code | Shared |  |
+| `signin-018` | …clears the boxes and starts the wait again | Shared |  |
+| `signin-019` | the newest code, typed into the boxes, signs in | Shared |  |
+| `signin-020` | in Swedish the page says the same | Shared |  |
+| `signin-021` | no page errors | Web only | browser console |
+| `math-001` | six strokes drawn | Shared |  |
+| `math-002` | Convert to math shows for a selection of ink | Shared |  |
+| `math-003` | the handwriting becomes one $$…$$ box | Shared |  |
+| `math-004` | it renders with KaTeX | Shared |  |
+| `math-005` | one undo brings the handwriting back | Shared |  |
+| `math-006` | nothing was fetched from another origin | Web only | browser network requests (the iPad bundles the model and reads on the device) |
+| `math-007` | no page errors | Web only | browser console |
+| `autocomplete-001` | plain text: no Autocomplete pill | Shared |  |
+| `autocomplete-002` | a formula box shows the Autocomplete pill | Shared |  |
+| `autocomplete-003` | the results are offered | Shared |  |
+| `autocomplete-004` | one result: Calculate = 87 | Shared |  |
+| `autocomplete-005` | the result is shown with KaTeX | Shared |  |
+| `autocomplete-006` | choosing it adds $$=87$$ | Shared |  |
+| `autocomplete-007` | …under the formula, in its style | Shared |  |
+| `autocomplete-008` | the menu closes | Shared |  |
+| `autocomplete-009` | the formula is left as it was | Shared |  |
+| `autocomplete-010` | one undo removes the result | Shared |  |
+| `autocomplete-011` | an equation offers Solve for x | Shared |  |
+| `autocomplete-012` | Escape closes the results | Shared |  |
+| `autocomplete-013` | solving adds x=2, x=3 | Shared |  |
+| `autocomplete-014` | nothing to calculate: a notice, no menu | Shared |  |
+| `autocomplete-015` | nothing was fetched from another origin | Web only | browser network requests (the iPad works the results out on the device) |
+| `autocomplete-016` | no page errors | Web only | browser console |
+| `teaching-001` | both join the board's channel | Shared |  |
+| `teaching-002` | both join the audience topic (§7.5), the viewer too | Shared |  |
+| `teaching-003` | Vic sees “Following Ann Lind · Stop” | Shared |  |
+| `teaching-004` | Ann sees “1 following you” | Shared |  |
+| `teaching-005` | Vic's camera moves to Ann's view (centre within 2 units) | Shared |  |
+| `teaching-006` | scrolling stops following; Ann's chip goes | Shared |  |
+| `teaching-007` | Ann sees “Everyone is following you” | Shared |  |
+| `teaching-008` | Vic follows Ann with the summon toast | Shared |  |
+| `teaching-009` | Vic's view moves to Ann's summoned view | Shared |  |
+| `teaching-010` | Ann's laser trail reaches Vic and ends with “commit” | Shared |  |
+| `teaching-011` | the laser stores nothing on the board | Shared |  |
+| `teaching-012` | a press held still sends a ping that reaches Vic | Shared |  |
+| `teaching-013` | Ann sees 👍 on Vic's avatar | Shared |  |
+| `teaching-014` | Vic sees his own reaction on the button | Shared |  |
+| `teaching-015` | the bubble goes after REACTION_MS | Shared |  |
+| `teaching-016` | Ann posts a pin | Shared |  |
+| `teaching-017` | Vic sees the pin, named “Comment by Ann Lind” | Shared |  |
+| `teaching-018` | the thread shows the text and author | Shared |  |
+| `teaching-019` | a viewer cannot reply, resolve, edit or delete | Shared |  |
+| `teaching-020` | the pin is no board stroke or text | Shared |  |
+| `teaching-021` | resolved, the pin is hidden for Vic | Shared |  |
+| `teaching-022` | Show resolved comments shows it, marked resolved; off again hides it | Shared |  |
+| `teaching-023` | no page errors | Web only | browser console |
 
 <!-- parity:checks:end -->
+
+## Planned: shared boards (issue #11)
+
+Hand-written, outside the generated table: checks that the browser suite
+`web/e2e/share.mjs` will add in phase 1, each with an XCUITest twin
+([collaboration.md](collaboration.md) §1.9, §11). When the suite exists,
+`pnpm parity` lists them in the table above and this section is removed.
+The iPad twins run against a second account through the server, like the
+`account.mjs` checks that need two clients.
+
+| Planned check | Applies to |
+|---|---|
+| the library header shows Shared with me beside Recently deleted, with a pill counting shares never opened | Shared |
+| Shared with me lists boards and folders shared by email, accepted invite and link, flat, with owner avatar and name, role badge and New / Paused / Not saved marks | Shared |
+| Last opened / Date shared sort the page as specified, and the choice is remembered | Shared |
+| the card menu offers Open, Duplicate to my boards and Leave; Leave asks first and removes the card | Shared |
+| a shared folder opens with breadcrumbs starting at the shared folder; a board inside it has no card of its own | Shared |
+| an editor creates, renames, moves and deletes inside a shared folder; the deleted item is in the owner's Recently deleted, not the editor's | Shared |
+| a viewer of a shared folder can open and duplicate but not change anything | Shared |
+| shared items are not counted toward the free plan's 3 boards | Shared |
+| the empty page says "Boards and folders people share with you appear here." (and in Swedish) | Shared |
+| the owner's card of a shared board or folder shows the people icon with the count | Shared |
+| no multi-select on the Shared with me page | Shared |
+| the share dialog invites by email and shows "Invited" whether or not the address has an account | Shared |
+| Anyone with the link lets a signed-in second account in as a link member; Restricted removes them | Shared |
+| Reset link stops an old link admitting new people; link members keep access | Shared |

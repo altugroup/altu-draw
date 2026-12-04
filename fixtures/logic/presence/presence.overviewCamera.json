@@ -1,0 +1,9 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "presence",
+  "cases": [
+    {"name":"content and two views","fn":"presence.overviewCamera","input":{"content":{"maxX":900,"maxY":500,"minX":100,"minY":100},"views":[{"h":800,"w":1200,"x":-200,"y":0},{"h":300,"w":400,"x":2000,"y":1500}]},"expected":{"x":20.43076923076923,"y":11.261538461538457,"zoom":0.05415384615384616}},
+    {"name":"only views","fn":"presence.overviewCamera","input":{"content":null,"views":[{"h":1024,"w":1366,"x":0,"y":0}]},"expected":{"x":9.599999999999994,"y":7.225768667642747,"zoom":0.10307467057101026}},
+    {"name":"nothing to show","fn":"presence.overviewCamera","input":{"content":null,"views":[]},"expected":null}
+  ]
+}

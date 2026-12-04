@@ -36,6 +36,10 @@
   cursor: text;
 }
 
+.surface[data-tool="comment"] {
+  cursor: copy;
+}
+
 /* Fields inside the board opt back in to text selection. */
 .surface textarea,
 .surface input {
@@ -126,6 +130,56 @@
 .cardTitle {
   display: block;
   font-weight: 650;
+}
+
+/* The page layout question (spec §10.3). */
+.layoutChoices {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0 4px;
+}
+
+.layoutChoice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 96px;
+  padding: 8px 10px;
+  border: 1px solid rgba(51, 59, 97, 0.2);
+  border-radius: var(--t-radius-panel);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.layoutChoice:hover,
+.layoutChoice:focus-visible {
+  border-color: var(--t-color-brand-navy);
+}
+
+.layoutPreview {
+  display: flex;
+  gap: 3px;
+}
+
+.layoutPreview[data-layout="vertical"] {
+  flex-direction: column;
+}
+
+.layoutPreview > span {
+  width: 14px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.7;
+}
+
+.layoutNote {
+  display: block;
+  opacity: 0.75;
 }
 
 .cardList {

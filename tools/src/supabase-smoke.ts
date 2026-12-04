@@ -412,6 +412,28 @@ async function main(): Promise<void> {
     const gone = await call(`/storage/v1/object/authenticated/files/${path}`, { token: ann.token });
     check("Ann deletes her own file through the Storage API", remove.status === 200 && gone.status >= 400, `delete ${remove.status}, then get ${gone.status}`);
 
+    // --- Colour preferences (user_preferences), as the apps write them ----------
+    const prefsHeaders = { Prefer: "resolution=merge-duplicates,return=minimal" };
+    const prefs1 = await call("/rest/v1/user_preferences?on_conflict=user_id", {
+      token: ann.token, headers: prefsHeaders, body: { custom_colours: ["#123456"], quick_colours: ["#ffffff", "#e4572e"] },
+    });
+    const prefs2 = await call("/rest/v1/user_preferences?on_conflict=user_id", {
+      token: ann.token, headers: prefsHeaders, body: { custom_colours: [], quick_colours: ["#e4572e"] },
+    });
+    const prefsRead = await call("/rest/v1/user_preferences?select=user_id,quick_colours,custom_colours,updated_at", { token: ann.token });
+    check(
+      "Ann upserts her colour preferences twice; the last write wins, one row",
+      prefs1.status === 201 && (prefs2.status === 200 || prefs2.status === 201) && prefsRead.json?.length === 1 && prefsRead.json[0].user_id === ann.id &&
+        prefsRead.json[0].quick_colours.join() === "#e4572e" && prefsRead.json[0].custom_colours.length === 0,
+      `status ${prefs1.status}/${prefs2.status} ${JSON.stringify(prefsRead.json)}`
+    );
+    const bobPrefs = await call("/rest/v1/user_preferences?select=user_id", { token: bob.token });
+    check("Bob does not see Ann's colour preferences", bobPrefs.status === 200 && bobPrefs.json.length === 0, JSON.stringify(bobPrefs.json));
+    const badPrefs = await call("/rest/v1/user_preferences?on_conflict=user_id", {
+      token: ann.token, headers: prefsHeaders, body: { custom_colours: [], quick_colours: [] },
+    });
+    check("an empty quick-colour list is refused", badPrefs.status === 400 && badPrefs.json?.code === "23514", `status ${badPrefs.status}`);
+
     // --- Billing -------------------------------------------------------------
     await billingChecks(cat);
     // --- Consent records outlive the account, without it -----------------------

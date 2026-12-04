@@ -1,0 +1,12 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "share",
+  "cases": [
+    {"name":"well formed","fn":"share.parseBoardTopic","input":{"topic":"board:0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b:3"},"expected":{"boardId":"0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b","epoch":3}},
+    {"name":"epoch zero","fn":"share.parseBoardTopic","input":{"topic":"board:0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b:0"},"expected":{"boardId":"0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b","epoch":0}},
+    {"name":"a leading zero","fn":"share.parseBoardTopic","input":{"topic":"board:0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b:03"},"expected":null},
+    {"name":"upper case","fn":"share.parseBoardTopic","input":{"topic":"board:0E6A3C1D-4B2F-4C8E-9A1B-2C3D4E5F6A7B:3"},"expected":null},
+    {"name":"no epoch","fn":"share.parseBoardTopic","input":{"topic":"board:0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b"},"expected":null},
+    {"name":"another prefix","fn":"share.parseBoardTopic","input":{"topic":"cursor:0e6a3c1d-4b2f-4c8e-9a1b-2c3d4e5f6a7b:1"},"expected":null}
+  ]
+}

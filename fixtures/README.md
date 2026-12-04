@@ -24,7 +24,8 @@ numbers; `pnpm fixtures` rewrites them and `pnpm test` fails when one is
 stale. Do not edit them by hand.
 
 `boards/*.json` are boards in the engine's JSON model (`Board` in
-`web/src/app/_lib/board/types.ts`: `version`, `strokes`, `texts`, `images`),
+`web/src/app/_lib/board/types.ts`: `version`, `strokes`, `texts`, `images`,
+and an optional `background`),
 one item per line, with three additions the binary format needs:
 
 - every stroke has `precision` (an integer: its coordinates are stored on a
@@ -43,7 +44,7 @@ Item ids are 8 random bytes as 16 hex characters.
 |---|---|
 | `empty` | Nothing. |
 | `pen-basics` | Pen strokes in all 15 palette colours and eight widths, opacity 5–100% in 5% steps, one-point dots, a two-point dash, a 60-wide stroke, a filled freehand loop. |
-| `neon` | Neon strokes of several widths and opacities, crossing glows, a neon dot, neon circle and filled square, a pen stroke on top. |
+| `highlighter` | Handwriting with highlighter strokes over it (stored after the handwriting, painted beneath it) in several colours, widths and opacities; a highlighted page picture with pen notes on it; crossing highlighter strokes and one that crosses itself; a highlighter dot, circle and filled square; a pen stroke drawn after all of them, still on top. |
 | `shapes` | Line, square, circle, triangle and right triangle, each dragged in all four directions at a 125% camera, half of them filled; hold-to-snap results (line, circle, triangle and tilted rectangle as closed polygons); nested fills. |
 | `text-latex` | Text boxes: plain, multi-line, `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, an escaped `\$`, several scripts, emoji, an empty box, very large and very small font sizes. |
 | `images-layers` | Two PDF pages (JPEG) side by side, pictures behind and in front of the ink with fractional, negative and tied orders, a PNG with transparency, ink between the layers. |
@@ -51,6 +52,8 @@ Item ids are 8 random bytes as 16 hex characters.
 | `extremes` | Strokes drawn at 1024× and 0.001× zoom, at odd zooms, 10^9–10^12 units from the origin, values exactly between grid steps, odd widths, text and pictures at extreme sizes. |
 | `eraser-undo` | Has a `sync` block: two devices, erased strokes (tombstones), an erase that was undone, items edited by the other device, tied creation clocks. |
 | `stickers-placed` | The two stickers in `stickers/` placed five times with fresh ids. |
+| `paper-lined` | Has a `background`: cream lined paper, large spacing, strong lines, the margin line. Default white ink and white text shown near-black on it (spec §13), a white fill, coloured ink unchanged. |
+| `paper-isometric` | Has a `background`: white isometric paper. Ink in several colours over it. |
 | `mixed-notes` | A lecture note: heading, handwriting at 100% and 160% zoom, a small figure, a formula, a page and a picture (15,000 points). |
 | `handwriting-page` | A screenful of handwriting at 100% zoom: 1,311 strokes, 51,051 points, 2.5 MB as JSON. The size figures of docs/PLAN.md §4 are measured on it. |
 
@@ -76,17 +79,17 @@ Conventions in the JSON files:
 - a double whose exact bits matter is `{ "bits": "<binary64, big-endian
   hex>", "value": <the number, or "NaN" / "Infinity" / "-Infinity"> }`;
 - a model is the codec's: a record is `{ id, k, d, c, p, oc, op }` (`k`:
-  `stroke` / `text` / `image`, `d`: the item) or, for a kind this version
+  `stroke` / `text` / `image` / `background`, `d`: the item) or, for a kind this version
   does not know, `{ id, k: "unknown", kind, raw, c, p, oc, op }`; a
   tombstone is `{ id, c, p, x: 1 }`; an item in content has no stamps.
 
 | File | Holds |
 |---|---|
 | `primitives.json` | `varint`, `varintInvalid`, `zigzag`, `quantize` (value, precision → quantum, and the grid value back), `precisionForZoom`, `opacity`, `width`, `colour`, `colourInvalid`, `crc32`, `idFromLegacy`, `inferPrecision`, `strokePrecision`. |
-| `items.json` | 24 items: `item` → `hex` (the item's `kind, length, payload`) → `decoded`. |
+| `items.json` | 29 items (backgrounds included): `item` → `hex` (the item's `kind, length, payload`) → `decoded`. |
 | `messages.json` | `messages`: `input` → `canonical` → `decoded` for snapshots, patches and content. `compressed`: messages in DEFLATE form with the canonical bytes they inflate to. |
 | `merge.json` | `snapshot` (or null) + `patches` → `merged` (canonical snapshot) and the ids on the board in paint order. |
-| `malformed.json` | 102 messages with exactly one defect each, and the error decoding must give. |
+| `malformed.json` | 111 messages with exactly one defect each, and the error decoding must give. |
 | `boards/<name>.acb` | The sample board as a snapshot in canonical form. Its records are the board's items with the stamps described above (`sync`, or the default device). |
 | `boards/<name>.deflate.acb` | The same in DEFLATE form. Its bytes depend on the compressor that wrote it; it must inflate to `<name>.acb`. |
 | `boards/<name>.decoded.json` | What decoding `<name>.acb` gives (boards up to 6,000 points). |

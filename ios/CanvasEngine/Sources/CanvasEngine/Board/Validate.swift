@@ -195,6 +195,18 @@ public func isItemOfKind(_ kind: ItemKind, _ value: JSONValue) -> Bool {
 /// The result is the typed model, so a field the model does not have is not
 /// carried over (the web keeps the stored object as it is), and an image
 /// whose file's pixel size does not fit an `Int` is dropped.
+/// A background from stored JSON, or nil when it is not one (web: `parseBackground`).
+public func parseBackground(_ value: JSONValue?) -> BoardBackground? {
+    guard let value, isObj(value),
+          let color = str(value["color"]), backgroundRgb(color) != nil,
+          let pattern = str(value["pattern"]).flatMap(BackgroundPattern.init(rawValue:)),
+          let spacing = str(value["spacing"]).flatMap(BackgroundSpacing.init(rawValue:)),
+          case .bool(let grid)? = value["grid"], case .bool(let major)? = value["major"], case .bool(let margin)? = value["margin"],
+          let opacity = num(value["lineOpacity"]), opacity >= 0, opacity <= 1
+    else { return nil }
+    return BoardBackground(color: color, grid: grid, lineOpacity: opacity, major: major, margin: margin, pattern: pattern, spacing: spacing)
+}
+
 public func normalizeBoard(_ raw: JSONValue) -> Board {
     func list<Item>(_ value: JSONValue?, _ item: (JSONValue?) -> Item?) -> [Item] {
         guard case .array(let items)? = value else { return [] }
@@ -204,6 +216,7 @@ public func normalizeBoard(_ raw: JSONValue) -> Board {
         images: list(raw["images"], boardImageOf),
         strokes: list(raw["strokes"], strokeOf),
         texts: list(raw["texts"], textBoxOf),
-        version: BOARD_VERSION
+        version: BOARD_VERSION,
+        background: parseBackground(raw["background"])
     )
 }

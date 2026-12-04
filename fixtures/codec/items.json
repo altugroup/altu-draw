@@ -126,10 +126,10 @@
    }
   },
   {
-   "name": "neon, filled, custom colours, half opacity",
+   "name": "highlighter, filled, custom colours, half opacity",
    "item": {
     "d": {
-     "brush": "neon",
+     "brush": "highlighter",
      "color": "#ff0066",
      "opacity": 0.5,
      "width": 12,
@@ -164,7 +164,7 @@
    "hex": "011818ffff0066ffff123456786480060a044040400000403f39",
    "decoded": {
     "d": {
-     "brush": "neon",
+     "brush": "highlighter",
      "color": "#ff0066",
      "fill": "#12345678",
      "geometry": {
@@ -1083,14 +1083,14 @@
    "item": {
     "id": "3333333333333333",
     "k": "unknown",
-    "kind": 4,
+    "kind": 6,
     "raw": "0102030405"
    },
-   "hex": "04050102030405",
+   "hex": "06050102030405",
    "decoded": {
     "id": "3333333333333333",
     "k": "unknown",
-    "kind": 4,
+    "kind": 6,
     "raw": "0102030405"
    }
   },
@@ -1108,6 +1108,300 @@
     "k": "unknown",
     "kind": 300,
     "raw": ""
+   }
+  },
+  {
+   "name": "background: the default, written out",
+   "item": {
+    "d": {
+     "color": "#000000",
+     "grid": true,
+     "lineOpacity": 0.08,
+     "major": true,
+     "margin": false,
+     "pattern": "square",
+     "spacing": "medium"
+    },
+    "id": "6261636b67726f75",
+    "k": "background"
+   },
+   "hex": "04090300ff000000ff0110",
+   "decoded": {
+    "d": {
+     "color": "#000000",
+     "grid": true,
+     "lineOpacity": 0.08,
+     "major": true,
+     "margin": false,
+     "pattern": "square",
+     "spacing": "medium"
+    },
+    "id": "6261636b67726f75",
+    "k": "background"
+   }
+  },
+  {
+   "name": "background: white lined paper with a margin, faint lines",
+   "item": {
+    "d": {
+     "color": "#ffffff",
+     "grid": true,
+     "lineOpacity": 0.04,
+     "major": false,
+     "margin": true,
+     "pattern": "lined",
+     "spacing": "large"
+    },
+    "id": "6261636b67726f75",
+    "k": "background"
+   },
+   "hex": "04050502000208",
+   "decoded": {
+    "d": {
+     "color": "#ffffff",
+     "grid": true,
+     "lineOpacity": 0.04,
+     "major": false,
+     "margin": true,
+     "pattern": "lined",
+     "spacing": "large"
+    },
+    "id": "6261636b67726f75",
+    "k": "background"
+   }
+  },
+  {
+   "name": "background: blank cream (isometric kept for the Grid tile), colour in upper case",
+   "item": {
+    "d": {
+     "color": "#F6F0E1",
+     "grid": false,
+     "lineOpacity": 0.16,
+     "major": true,
+     "margin": false,
+     "pattern": "isometric",
+     "spacing": "small"
+    },
+    "id": "6261636b67726f75",
+    "k": "background"
+   },
+   "hex": "04090204fff6f0e1ff0020",
+   "decoded": {
+    "d": {
+     "color": "#f6f0e1",
+     "grid": false,
+     "lineOpacity": 0.16,
+     "major": true,
+     "margin": false,
+     "pattern": "isometric",
+     "spacing": "small"
+    },
+    "id": "6261636b67726f75",
+    "k": "background"
+   }
+  },
+  {
+   "name": "background: navy dots, a palette colour",
+   "item": {
+    "d": {
+     "color": "#333b61",
+     "grid": true,
+     "lineOpacity": 1,
+     "major": true,
+     "margin": false,
+     "pattern": "dot",
+     "spacing": "medium"
+    },
+    "id": "6261636b67726f75",
+    "k": "background"
+   },
+   "hex": "040503010101c8",
+   "decoded": {
+    "d": {
+     "color": "#333B61",
+     "grid": true,
+     "lineOpacity": 1,
+     "major": true,
+     "margin": false,
+     "pattern": "dot",
+     "spacing": "medium"
+    },
+    "id": "6261636b67726f75",
+    "k": "background"
+   }
+  },
+  {
+   "name": "background with bytes appended by a newer version",
+   "item": {
+    "d": {
+     "color": "#0a0b0c",
+     "grid": true,
+     "lineOpacity": 0,
+     "major": false,
+     "margin": false,
+     "pattern": "graph",
+     "spacing": "small"
+    },
+    "id": "6261636b67726f75",
+    "k": "background",
+    "extra": "77"
+   },
+   "hex": "040a0103ff0a0b0cff000077",
+   "decoded": {
+    "d": {
+     "color": "#0a0b0c",
+     "grid": true,
+     "lineOpacity": 0,
+     "major": false,
+     "margin": false,
+     "pattern": "graph",
+     "spacing": "small"
+    },
+    "id": "6261636b67726f75",
+    "k": "background",
+    "extra": "77"
+   }
+  },
+  {
+   "name": "comment: a root pinned at (10, -2.5), the spec's example",
+   "item": {
+    "d": {
+     "anchor": {
+      "x": 10,
+      "y": -2.5
+     },
+     "at": 1733312000123,
+     "author": "0b7c4f8e-0000-4000-8000-000000000001",
+     "edited": false,
+     "resolved": false,
+     "root": null,
+     "text": "hé",
+     "id": "1111111111111111"
+    },
+    "id": "1111111111111111",
+    "k": "comment"
+   },
+   "hex": "052b010b7c4f8e000040008000000000000001fbe0c88bb932000000000000244000000000000004c00368c3a9",
+   "decoded": {
+    "d": {
+     "anchor": {
+      "x": 10,
+      "y": -2.5
+     },
+     "at": 1733312000123,
+     "author": "0b7c4f8e-0000-4000-8000-000000000001",
+     "edited": false,
+     "id": "1111111111111111",
+     "resolved": false,
+     "root": null,
+     "text": "hé"
+    },
+    "id": "1111111111111111",
+    "k": "comment"
+   }
+  },
+  {
+   "name": "comment: a resolved, edited root with no author, two lines and an emoji",
+   "item": {
+    "d": {
+     "anchor": {
+      "x": -1234.5625,
+      "y": 1000000
+     },
+     "at": 0,
+     "author": "",
+     "edited": true,
+     "id": "2222222222222222",
+     "resolved": true,
+     "root": null,
+     "text": "Löst ✅\nrad två"
+    },
+    "id": "2222222222222222",
+    "k": "comment"
+   },
+   "hex": "053507000000000000000000000000000000000000000000404a93c00000000080842e41124cc3b6737420e29c850a726164207476c3a5",
+   "decoded": {
+    "d": {
+     "anchor": {
+      "x": -1234.5625,
+      "y": 1000000
+     },
+     "at": 0,
+     "author": "",
+     "edited": true,
+     "id": "2222222222222222",
+     "resolved": true,
+     "root": null,
+     "text": "Löst ✅\nrad två"
+    },
+    "id": "2222222222222222",
+    "k": "comment"
+   }
+  },
+  {
+   "name": "comment: a reply naming its root",
+   "item": {
+    "d": {
+     "anchor": null,
+     "at": 1733312060000,
+     "author": "f00dcafe-1234-4abc-9def-0123456789ab",
+     "edited": false,
+     "id": "3333333333333333",
+     "resolved": false,
+     "root": "1111111111111111",
+     "text": "a reply"
+    },
+    "id": "3333333333333333",
+    "k": "comment"
+   },
+   "hex": "052700f00dcafe12344abc9def0123456789abe0b4cc8bb93211111111111111110761207265706c79",
+   "decoded": {
+    "d": {
+     "anchor": null,
+     "at": 1733312060000,
+     "author": "f00dcafe-1234-4abc-9def-0123456789ab",
+     "edited": false,
+     "id": "3333333333333333",
+     "resolved": false,
+     "root": "1111111111111111",
+     "text": "a reply"
+    },
+    "id": "3333333333333333",
+    "k": "comment"
+   }
+  },
+  {
+   "name": "comment: an edited reply at the largest time, empty text, bytes appended by a newer version",
+   "item": {
+    "d": {
+     "anchor": null,
+     "at": 9007199254740991,
+     "author": "f00dcafe-1234-4abc-9def-0123456789ab",
+     "edited": true,
+     "id": "3333333333333333",
+     "resolved": false,
+     "root": "1111111111111111",
+     "text": ""
+    },
+    "id": "3333333333333333",
+    "k": "comment",
+    "extra": "0102"
+   },
+   "hex": "052404f00dcafe12344abc9def0123456789abffffffffffffff0f1111111111111111000102",
+   "decoded": {
+    "d": {
+     "anchor": null,
+     "at": 9007199254740991,
+     "author": "f00dcafe-1234-4abc-9def-0123456789ab",
+     "edited": true,
+     "id": "3333333333333333",
+     "resolved": false,
+     "root": "1111111111111111",
+     "text": ""
+    },
+    "id": "3333333333333333",
+    "k": "comment",
+    "extra": "0102"
    }
   }
  ]

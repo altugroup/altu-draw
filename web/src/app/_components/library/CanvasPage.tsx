@@ -8,7 +8,10 @@ import type { Board } from "../../_lib/board/types";
 import { getApp } from "../../_lib/store/account";
 import { BoardUnavailable } from "../../_lib/store/boards";
 import { useAppState, useIsClient, useLibraryItems } from "../../_lib/store/useStore";
+import { pendingKey } from "../../_lib/share/pendingLink";
+import { useSharing } from "../../_lib/store/useShare";
 import { CanvasBoard } from "../board/CanvasBoard";
+import { ShareButton, SharedCanvas } from "../share/SharedCanvas";
 import { folderHref } from "./Library";
 import styles from "./library.module.css";
 
@@ -24,6 +27,12 @@ export function CanvasPage({ id }: { id: string }) {
   const unsynced = failed > 0 && (getApp().account?.unsyncedReadOnly(id) ?? false);
   const item = items.find((entry) => entry.id === id && entry.kind === "canvas");
   const exists = Boolean(item);
+  // Someone else's board (spec/collaboration.md §1.4): shared with this
+  // account, or a link with a key. Only while the service has sharing on.
+  const sharing = useSharing();
+  // An own board in the Trash keeps its "deleted" page.
+  const ownDeleted = !item && (getApp().account?.library.isDeleted(id) ?? false);
+  const shared = !item && ready && !ownDeleted && (sharing?.enabled === true || pendingKey(id) !== null || sharing?.isShared(id) === true);
   const [loaded, setLoaded] = useState<{
     board: Board;
     id: string;
@@ -33,9 +42,9 @@ export function CanvasPage({ id }: { id: string }) {
   // Open the board for as long as it's on screen: the device's copy first,
   // then other devices' changes as the store finds them.
   useEffect(() => {
-    const boards = getApp().account?.boards;
-    if (!exists || !boards) return;
-    const opened = boards.open(id);
+    const account = getApp().account;
+    if (!exists || !account) return;
+    const opened = account.openBoard(id);
     let live = true;
     opened.board.then(
       (board) => live && setLoaded({ board, id }),
@@ -83,6 +92,8 @@ export function CanvasPage({ id }: { id: string }) {
 
   if (!isClient || !ready) return null;
 
+  if (!item && shared) return <SharedCanvas id={id.toLowerCase()} key={id} />;
+
   if (!item) {
     const library = getApp().account?.library;
     const deleted = library?.isDeleted(id) ?? false;
@@ -123,6 +134,11 @@ export function CanvasPage({ id }: { id: string }) {
       key={id}
       libraryHref={folderHref(item.parentId)}
       readOnly={readOnly}
+      share={
+        sharing?.enabled
+          ? { extra: <ShareButton target={{ id, kind: "canvas", name: item.name }} />, people: { id, kind: "canvas", name: item.name } }
+          : undefined
+      }
       unsynced={unsynced}
     />
   );

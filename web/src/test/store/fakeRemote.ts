@@ -8,6 +8,7 @@ import {
   type Change,
   type NodePatch,
   type NodeRow,
+  type PreferencesRow,
   type Remote,
   type StickerRow,
   type UnusedFile,
@@ -40,6 +41,8 @@ export class FakeServer {
   /** Storage: path → bytes. */
   readonly files = new Map<string, Uint8Array>();
   readonly stickers = new Map<string, StickerRow>();
+  /** The account's `user_preferences` row; null until one is written. */
+  preferences: PreferencesRow | null = null;
   /** The account's plan as `get_billing_state` answers it; null = billing off. */
   plan: { entitled: boolean; maxCanvases: number | null } | null = null;
   /** Canvases that are read-only on the free plan (the server's frozen set). */
@@ -248,6 +251,21 @@ export class FakeRemote implements Remote {
   async upsertSticker(row: StickerRow) {
     await this.enter("upsertSticker");
     this.server.stickers.set(row.id, { ...row, body: row.body.slice(), updated_at: this.server.iso() });
+  }
+
+  async getPreferences() {
+    await this.enter("getPreferences");
+    const row = this.server.preferences;
+    return row ? { ...row, custom_colours: [...row.custom_colours], quick_colours: [...row.quick_colours] } : null;
+  }
+
+  async upsertPreferences(row: PreferencesRow) {
+    await this.enter("upsertPreferences");
+    // The table's checks (migration user_preferences).
+    if (row.quick_colours.length < 1 || row.quick_colours.length > 8 || row.custom_colours.length > 16) {
+      throw new RemoteError("rejected", "user_preferences check", "23514");
+    }
+    this.server.preferences = { custom_colours: [...row.custom_colours], quick_colours: [...row.quick_colours], updated_at: this.server.iso() };
   }
 
   async fileExists(path: string) {

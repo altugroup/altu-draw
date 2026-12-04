@@ -138,7 +138,14 @@ final class GoldenRenderTests: XCTestCase {
             let name = try shot.str("board")
             if let only, only != name { continue }
             let file = try shot.str("file")
-            let board = try Board(Fixtures.json("boards", "\(name).json"))
+            var board = try Board(Fixtures.json("boards", "\(name).json"))
+            // On light paper, default white text is shown near-black (spec §13).
+            let light = isLightColor(backgroundOf(board).color)
+            board.texts = board.texts.map { box in
+                var shown = box
+                shown.color = shownInk(box.color, light)
+                return shown
+            }
             // Pictures come from fixtures/files by content hash, as the app
             // will get them from its file cache.
             let images = ImageStore()

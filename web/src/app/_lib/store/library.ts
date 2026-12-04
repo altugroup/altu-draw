@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { BoardBackground } from "../board/background";
 import { createId } from "../createId";
+import { movePlan } from "./librarySelection";
 import type { BoardStore } from "./boards";
 import type { AccountFiles } from "./files";
 import type { LocalDb, Write } from "./local";
@@ -70,7 +72,15 @@ export type LibraryDeps = {
   /** Whether the canvas is read-only on the free plan (it cannot be renamed). */
   isReadOnly?: (id: string) => boolean;
   onChange: () => void;
+  /**
+   * Told the rows of other owners that the server returned with the
+   * account's own (folders and boards shared with it, spec/collaboration.md
+   * §2.14): they never join this library.
+   */
+  onForeignRows?: (rows: NodeRow[]) => void;
   outbox: Outbox;
+  /** The account's id: its rows are its library; new rows carry it as `owner_id`. */
+  ownerId?: string;
   remote: Remote;
 };
 
@@ -169,7 +179,7 @@ export class LibraryStore {
    * Create a folder or canvas and return its id. **The single place a
    * canvas is created** — a plan limit or paywall check belongs here.
    */
-  create(kind: LibraryKind, name: string, parentId: string | null): string {
+  create(kind: LibraryKind, name: string, parentId: string | null, background?: BoardBackground | null): string {
     const id = createId();
     const now = new Date().toISOString();
     const last = this.itemsCache.reduce((max, item) => Math.max(max, item.sortOrder), 0);
@@ -179,6 +189,7 @@ export class LibraryStore {
       id,
       kind,
       name,
+      ...(this.deps.ownerId ? { owner_id: this.deps.ownerId } : {}),
       parent_id: parentId,
       sort_order: last + 1,
       updated_at: now,
@@ -186,8 +197,11 @@ export class LibraryStore {
     this.rows.set(id, row);
     this.commit([
       { key: id, store: "nodes", value: row },
-      ...(kind === "canvas" ? [this.deps.boards.createWrite(id)] : []),
-      ...this.deps.outbox.queue([{ row, t: "node-insert" }]),
+      ...(kind === "canvas" ? [this.deps.boards.createWrite(id, background)] : []),
+      ...this.deps.outbox.queue([
+        { row, t: "node-insert" },
+        ...(kind === "canvas" && background ? [this.deps.boards.backgroundPatch(id, background)] : []),
+      ]),
     ]);
     return id;
   }
@@ -219,19 +233,91 @@ export class LibraryStore {
 
   /** Move a canvas, or a folder with everything inside it, to the trash. */
   remove(id: string) {
-    const doomed = this.below(id);
+    this.removeMany([id]);
+  }
+
+  /**
+   * Move several items — each with everything inside it — to the trash as
+   * one change: one local write, queued together in the outbox (spec §17.2
+   * "Selecting several"). Returns every id it marked deleted, for
+   * {@link undoRemove}.
+   */
+  removeMany(ids: readonly string[]): string[] {
     const writes: Write[] = [];
+    const changed: string[] = [];
     const now = new Date().toISOString();
-    for (const doomedId of doomed) {
-      const row = this.rows.get(doomedId);
-      if (!row || row.deleted) continue;
-      const next = { ...row, deleted: true, deleted_at: now, updated_at: now };
-      this.rows.set(doomedId, next);
-      writes.push({ key: doomedId, store: "nodes", value: next });
-      if (row.kind === "canvas") writes.push(this.deps.boards.dropWrite(doomedId));
-      writes.push(...this.deps.outbox.queue([{ id: doomedId, patch: { deleted: true }, t: "node-update" }]));
+    for (const id of ids) {
+      for (const doomedId of this.below(id)) {
+        const row = this.rows.get(doomedId);
+        if (!row || row.deleted) continue;
+        const next = { ...row, deleted: true, deleted_at: now, updated_at: now };
+        this.rows.set(doomedId, next);
+        changed.push(doomedId);
+        writes.push({ key: doomedId, store: "nodes", value: next });
+        if (row.kind === "canvas") writes.push(this.deps.boards.dropWrite(doomedId));
+        writes.push(...this.deps.outbox.queue([{ id: doomedId, patch: { deleted: true }, t: "node-update" }]));
+      }
     }
     if (writes.length > 0) this.commit(writes);
+    return changed;
+  }
+
+  /**
+   * Undo of {@link removeMany}: exactly the items it deleted come back (not
+   * what was already in the Trash before), as one change. An item whose
+   * folder is gone comes back at the top level, as with Restore. The caller
+   * checks the plan first ({@link canvasesAmong}): it is a restore.
+   */
+  undoRemove(ids: readonly string[]) {
+    const writes: Write[] = [];
+    const now = new Date().toISOString();
+    const back = new Set(ids);
+    for (const id of ids) {
+      const row = this.rows.get(id);
+      if (!row || !row.deleted) continue;
+      const parent = row.parent_id ? this.rows.get(row.parent_id) : undefined;
+      const orphaned = row.parent_id !== null && (!parent || (parent.deleted && !back.has(parent.id)));
+      const patch: NodePatch = { deleted: false };
+      if (orphaned) patch.parent_id = null;
+      const next = { ...row, ...patch, deleted_at: null, updated_at: now };
+      this.rows.set(id, next);
+      writes.push({ key: id, store: "nodes", value: next });
+      writes.push(...this.deps.outbox.queue([{ id, patch, t: "node-update" }]));
+    }
+    if (writes.length > 0) this.commit(writes);
+  }
+
+  /** How many of these ids are canvases in the Trash (what undoing a delete would bring back). */
+  canvasesAmong(ids: readonly string[]): number {
+    let count = 0;
+    for (const id of ids) {
+      const row = this.rows.get(id);
+      if (row?.kind === "canvas" && row.deleted) count += 1;
+    }
+    return count;
+  }
+
+  /**
+   * Move several items into `target` (a folder, or null for the top level)
+   * as one change. Returns how many moved, or null when the move is refused
+   * (a folder into itself or below it): nothing changes then.
+   */
+  moveMany(ids: readonly string[], target: string | null): number | null {
+    const plan = movePlan(ids, target, this.itemsCache);
+    if (plan === null) return null;
+    const writes: Write[] = [];
+    const now = new Date().toISOString();
+    for (const id of plan) {
+      const row = this.rows.get(id);
+      if (!row || row.deleted || row.parent_id === target) continue;
+      const patch: NodePatch = { parent_id: target };
+      const next = { ...row, ...patch, updated_at: now };
+      this.rows.set(id, next);
+      writes.push({ key: id, store: "nodes", value: next });
+      writes.push(...this.deps.outbox.queue([{ id, patch, t: "node-update" }]));
+    }
+    if (writes.length > 0) this.commit(writes);
+    return plan.length;
   }
 
   /**
@@ -311,11 +397,18 @@ export class LibraryStore {
   }
 
   private async reload() {
-    const server = await this.deps.remote.listNodes();
+    const all = await this.deps.remote.listNodes();
+    // Shared rows of other owners come back too (with their tombstones):
+    // only the account's own rows are its library.
+    const owner = this.deps.ownerId;
+    const server = owner ? all.filter((row) => !row.owner_id || row.owner_id === owner) : all;
+    if (owner) this.deps.onForeignRows?.(all.filter((row) => row.owner_id && row.owner_id !== owner));
     const next = new Map<string, NodeRow>(server.map((row) => [row.id, row]));
     // This device's unsent changes, put back on top of what the server has.
     for (const op of this.deps.outbox.pendingOps()) {
-      if (op.t === "node-insert" && !next.has(op.row.id)) next.set(op.row.id, op.row);
+      if (op.t === "node-insert" && !next.has(op.row.id) && (!owner || !op.row.owner_id || op.row.owner_id === owner)) {
+        next.set(op.row.id, op.row);
+      }
       if (op.t === "node-update") {
         const row = next.get(op.id);
         if (row) next.set(op.id, { ...row, ...op.patch });

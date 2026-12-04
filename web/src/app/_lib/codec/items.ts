@@ -2,7 +2,7 @@
 
 import type { Point, StrokeGeometry } from "../board/types";
 import { fromHex, Reader, toHex, Writer } from "./bytes";
-import { readColor, writeColor } from "./colors";
+import { parseColor, readColor, writeColor } from "./colors";
 import { fail } from "./errors";
 import {
   clampPrecision,
@@ -15,7 +15,8 @@ import {
   MIN_PRECISION,
   quantize,
 } from "./quantize";
-import type { CodecImage, CodecItem, CodecStroke, CodecText } from "./types";
+import { BACKGROUND_ID, BACKGROUND_PATTERNS, BACKGROUND_SPACINGS } from "../board/background";
+import type { CodecBackground, CodecComment, CodecImage, CodecItem, CodecStroke, CodecText } from "./types";
 
 /**
  * Item payloads (spec/board-format.md §6): what is inside a record's
@@ -25,9 +26,12 @@ import type { CodecImage, CodecItem, CodecStroke, CodecText } from "./types";
 export const KIND_STROKE = 1;
 export const KIND_TEXT = 2;
 export const KIND_IMAGE = 3;
+export const KIND_BACKGROUND = 4;
+export const KIND_COMMENT = 5;
 
 const GEOMETRY_KINDS = ["freehand", "line", "square", "circle", "triangle", "rightTriangle", "polygon"] as const;
-const BRUSH_NEON = 0x08;
+/** Flag bit 3: 0 pen, 1 highlighter. Before launch it meant neon (board-format §6.1). */
+const BRUSH_HIGHLIGHTER = 0x08;
 const HAS_FILL = 0x10;
 const OPACITY_STEPS = 200;
 const WIDTH_SCALE = 64;
@@ -123,12 +127,12 @@ function writeStroke(writer: Writer, stroke: CodecStroke) {
   const geometry = stroke.geometry;
   const kind = GEOMETRY_KINDS.indexOf(geometry?.kind);
   if (kind < 0) fail("model", `unknown geometry: ${String(geometry?.kind)}`);
-  if (stroke.brush !== "pen" && stroke.brush !== "neon") fail("model", `unknown brush: ${String(stroke.brush)}`);
+  if (stroke.brush !== "pen" && stroke.brush !== "highlighter") fail("model", `unknown brush: ${String(stroke.brush)}`);
   const precision = strokePrecision(stroke);
   const q = (value: number) => quantize(value, precision);
   const size = (value: number) => Math.max(1, q(value));
 
-  writer.u8(kind | (stroke.brush === "neon" ? BRUSH_NEON : 0) | (stroke.fill !== undefined ? HAS_FILL : 0));
+  writer.u8(kind | (stroke.brush === "highlighter" ? BRUSH_HIGHLIGHTER : 0) | (stroke.fill !== undefined ? HAS_FILL : 0));
   writeColor(writer, stroke.color);
   if (stroke.fill !== undefined) writeColor(writer, stroke.fill);
   writer.u8(quantizeOpacity(stroke.opacity));
@@ -241,7 +245,7 @@ function readStroke(reader: Reader, id: string): CodecStroke {
   }
 
   return {
-    brush: flags & BRUSH_NEON ? "neon" : "pen",
+    brush: flags & BRUSH_HIGHLIGHTER ? "highlighter" : "pen",
     color,
     ...(fill === undefined ? {} : { fill }),
     geometry,
@@ -341,25 +345,145 @@ function readImage(reader: Reader, id: string): CodecImage {
   return { file: { format, hash, height: pixelHeight, width: pixelWidth }, height, id, layer, order, width, x, y };
 }
 
+// ── Background ──────────────────────────────────────────────────────────
+
+const BG_GRID = 0x01;
+const BG_MAJOR = 0x02;
+const BG_MARGIN = 0x04;
+
+function writeBackground(writer: Writer, background: CodecBackground) {
+  const pattern = BACKGROUND_PATTERNS.indexOf(background.pattern);
+  const spacing = BACKGROUND_SPACINGS.indexOf(background.spacing);
+  if (pattern < 0) fail("model", `unknown background pattern: ${String(background.pattern)}`);
+  if (spacing < 0) fail("model", `unknown background spacing: ${String(background.spacing)}`);
+  const rgba = parseColor(background.color);
+  if (!rgba || rgba[3] !== 255) fail("model", `a background colour must be an opaque hex colour: ${String(background.color)}`);
+  for (const flag of [background.grid, background.major, background.margin]) {
+    if (typeof flag !== "boolean") fail("model", "background flags must be booleans");
+  }
+  writer.u8((background.grid ? BG_GRID : 0) | (background.major ? BG_MAJOR : 0) | (background.margin ? BG_MARGIN : 0));
+  writer.u8(pattern);
+  writeColor(writer, background.color);
+  writer.u8(spacing);
+  writer.u8(quantizeOpacity(background.lineOpacity));
+}
+
+function readBackground(reader: Reader): CodecBackground {
+  const flags = reader.u8();
+  if (flags & ~(BG_GRID | BG_MAJOR | BG_MARGIN)) fail("value", "reserved background flag bits set");
+  const pattern = BACKGROUND_PATTERNS[reader.u8()];
+  if (!pattern) fail("value", "unknown background pattern");
+  const color = readColor(reader);
+  if (color.length === 9) fail("value", "a background colour must be opaque");
+  const spacing = BACKGROUND_SPACINGS[reader.u8()];
+  if (!spacing) fail("value", "unknown background spacing");
+  const opacity = reader.u8();
+  if (opacity > OPACITY_STEPS) fail("value", "opacity over 200");
+  return {
+    color,
+    grid: (flags & BG_GRID) !== 0,
+    lineOpacity: opacity / OPACITY_STEPS,
+    major: (flags & BG_MAJOR) !== 0,
+    margin: (flags & BG_MARGIN) !== 0,
+    pattern: pattern!,
+    spacing: spacing!,
+  };
+}
+
+// ── Comments (§6.5) ─────────────────────────────────────────────────────
+
+const CM_ROOT = 0x01;
+const CM_RESOLVED = 0x02;
+const CM_EDITED = 0x04;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const NO_AUTHOR = new Uint8Array(16);
+
+function writeComment(writer: Writer, comment: CodecComment, id: string) {
+  const root = comment.root === null;
+  if (typeof comment.text !== "string") fail("model", "comment text must be a string");
+  for (const flag of [comment.resolved, comment.edited]) if (typeof flag !== "boolean") fail("model", "comment flags must be booleans");
+  if (root) {
+    if (!comment.anchor || !Number.isFinite(comment.anchor.x) || !Number.isFinite(comment.anchor.y)) fail("model", "a root comment needs a finite anchor");
+  } else {
+    if (comment.anchor !== null) fail("model", "a reply has no anchor");
+    if (comment.resolved) fail("model", "a reply cannot be resolved");
+    if (typeof comment.root !== "string" || !fromHex(comment.root) || comment.root.length !== 16) fail("model", "a reply's root must be an id");
+    if (comment.root === id) fail("model", "a reply cannot be its own root");
+  }
+  if (!Number.isSafeInteger(comment.at) || comment.at < 0) fail("model", `bad comment time: ${comment.at}`);
+  let author: Uint8Array = NO_AUTHOR;
+  if (comment.author !== "") {
+    if (typeof comment.author !== "string" || !UUID.test(comment.author)) fail("model", `bad comment author: ${String(comment.author)}`);
+    author = fromHex(comment.author.replace(/-/g, ""))!;
+  }
+  writer.u8((root ? CM_ROOT : 0) | (comment.resolved ? CM_RESOLVED : 0) | (comment.edited ? CM_EDITED : 0));
+  writer.bytes(author);
+  writer.varint(comment.at);
+  if (root) {
+    writer.f64(comment.anchor!.x);
+    writer.f64(comment.anchor!.y);
+  } else {
+    writer.bytes(fromHex(comment.root!)!);
+  }
+  const bytes = utf8Encoder.encode(comment.text);
+  writer.varint(bytes.length);
+  writer.bytes(bytes);
+}
+
+function readComment(reader: Reader, id: string): CodecComment {
+  const flags = reader.u8();
+  if (flags & ~(CM_ROOT | CM_RESOLVED | CM_EDITED)) fail("value", "reserved comment flag bits set");
+  const root = (flags & CM_ROOT) !== 0;
+  if (!root && flags & CM_RESOLVED) fail("value", "a reply cannot be resolved");
+  const raw = toHex(reader.bytes(16));
+  const author = /^0+$/.test(raw) ? "" : `${raw.slice(0, 8)}-${raw.slice(8, 12)}-${raw.slice(12, 16)}-${raw.slice(16, 20)}-${raw.slice(20)}`;
+  const at = reader.varint();
+  let anchor: { x: number; y: number } | null = null;
+  let rootId: string | null = null;
+  if (root) {
+    const x = reader.f64();
+    const y = reader.f64();
+    anchor = { x, y };
+  } else {
+    rootId = toHex(reader.bytes(8));
+    if (rootId === id) fail("value", "a reply cannot be its own root");
+  }
+  const length = reader.varint();
+  if (length > reader.remaining) fail("truncated", "text runs past the item");
+  let text: string;
+  try {
+    text = utf8Decoder.decode(reader.bytes(length));
+  } catch {
+    return fail("utf8", "text is not well-formed UTF-8");
+  }
+  return { anchor, at, author, edited: (flags & CM_EDITED) !== 0, id, resolved: (flags & CM_RESOLVED) !== 0, root: rootId, text };
+}
+
 // ── Kind + length + payload ─────────────────────────────────────────────
 
 /** Write `kind, length, payload` for an item. */
 export function writeItem(writer: Writer, item: CodecItem) {
   if (item.k === "unknown") {
-    if (!Number.isInteger(item.kind) || item.kind <= KIND_IMAGE || item.kind > 0xffffffff) fail("model", `bad unknown kind: ${item.kind}`);
+    if (!Number.isInteger(item.kind) || item.kind <= KIND_COMMENT || item.kind > 0xffffffff) fail("model", `bad unknown kind: ${item.kind}`);
     writer.varint(item.kind);
     writer.varint(item.raw.length);
     writer.bytes(item.raw);
     return;
   }
-  if (item.d?.id !== item.id) fail("model", `item id ${String(item.d?.id)} does not match its record ${item.id}`);
+  if (item.k === "background") {
+    if (item.id !== BACKGROUND_ID) fail("model", `a background must have the id ${BACKGROUND_ID}`);
+  } else if (item.d?.id !== item.id) fail("model", `item id ${String(item.d?.id)} does not match its record ${item.id}`);
   const payload = new Writer();
-  if (item.k === "stroke") writeStroke(payload, item.d);
+  if (item.k === "background") writeBackground(payload, item.d);
+  else if (item.k === "stroke") writeStroke(payload, item.d);
   else if (item.k === "text") writeText(payload, item.d);
   else if (item.k === "image") writeImage(payload, item.d);
+  else if (item.k === "comment") writeComment(payload, item.d, item.id);
   else fail("model", `unknown item kind: ${String((item as { k: unknown }).k)}`);
   if (item.extra) payload.bytes(item.extra);
-  writer.varint(item.k === "stroke" ? KIND_STROKE : item.k === "text" ? KIND_TEXT : KIND_IMAGE);
+  writer.varint(
+    item.k === "stroke" ? KIND_STROKE : item.k === "text" ? KIND_TEXT : item.k === "image" ? KIND_IMAGE : item.k === "comment" ? KIND_COMMENT : KIND_BACKGROUND
+  );
   writer.varint(payload.length);
   writer.bytes(payload.finish());
 }
@@ -371,12 +495,15 @@ export function readItem(reader: Reader, id: string): CodecItem {
   const length = reader.varint();
   if (length > reader.remaining) fail("truncated", "item runs past the body");
   const payload = reader.sub(length);
-  if (kind > KIND_IMAGE) return { id, k: "unknown", kind, raw: payload.bytes(length) };
+  if (kind > KIND_COMMENT) return { id, k: "unknown", kind, raw: payload.bytes(length) };
+  if (kind === KIND_BACKGROUND && id !== BACKGROUND_ID) fail("value", `a background must have the id ${BACKGROUND_ID}`);
   const rest = (item: CodecItem): CodecItem => {
     if (payload.remaining > 0 && item.k !== "unknown") item.extra = payload.bytes(payload.remaining);
     return item;
   };
   if (kind === KIND_STROKE) return rest({ d: readStroke(payload, id), id, k: "stroke" });
   if (kind === KIND_TEXT) return rest({ d: readText(payload, id), id, k: "text" });
+  if (kind === KIND_BACKGROUND) return rest({ d: readBackground(payload), id, k: "background" });
+  if (kind === KIND_COMMENT) return rest({ d: readComment(payload, id), id, k: "comment" });
   return rest({ d: readImage(payload, id), id, k: "image" });
 }

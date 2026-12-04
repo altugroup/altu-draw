@@ -1,0 +1,13 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "imports",
+  "cases": [
+    {"name":"entry 1: null","fn":"importLayout.parsePageLayout","input":{"raw":null},"expected":null},
+    {"name":"entry 2: \"\"","fn":"importLayout.parsePageLayout","input":{"raw":""},"expected":null},
+    {"name":"entry 3: \"horizontal\"","fn":"importLayout.parsePageLayout","input":{"raw":"horizontal"},"expected":"horizontal"},
+    {"name":"entry 4: \"vertical\"","fn":"importLayout.parsePageLayout","input":{"raw":"vertical"},"expected":"vertical"},
+    {"name":"entry 5: \"Vertical\"","fn":"importLayout.parsePageLayout","input":{"raw":"Vertical"},"expected":null},
+    {"name":"entry 6: \"\\\"vertical\\\"\"","fn":"importLayout.parsePageLayout","input":{"raw":"\"vertical\""},"expected":null},
+    {"name":"entry 7: \"grid\"","fn":"importLayout.parsePageLayout","input":{"raw":"grid"},"expected":null}
+  ]
+}

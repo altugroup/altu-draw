@@ -30,6 +30,31 @@ public func sweepTouchesStroke(_ stroke: Stroke, _ a: Point, _ b: Point, _ radiu
     segmentToStrokeDistance(stroke, a, b) <= radius + stroke.width / 2
 }
 
+/// Shortest distance from segment a–b to a text box's rectangle, the inside
+/// included: 0 when the segment touches or enters the box (spec §6.7).
+public func segmentToBoxDistance(x: Double, y: Double, width: Double, height: Double, _ a: Point, _ b: Point) -> Double {
+    if pointInRect(a, x: x, y: y, width: width, height: height) || pointInRect(b, x: x, y: y, width: width, height: height) {
+        return 0
+    }
+    let corners = [
+        Point(x: x, y: y),
+        Point(x: x + width, y: y),
+        Point(x: x + width, y: y + height),
+        Point(x: x, y: y + height),
+    ]
+    var best = Double.infinity
+    for index in 0..<4 {
+        best = jsMin(best, segmentDistance(a, b, corners[index], corners[(index + 1) % 4]))
+        if best == 0 { break }
+    }
+    return best
+}
+
+/// Whether a sweep segment with `radius` reach touches the text box.
+public func sweepTouchesTextBox(_ box: TextBox, _ a: Point, _ b: Point, _ radius: Double) -> Bool {
+    segmentToBoxDistance(x: box.x, y: box.y, width: box.width, height: box.height, a, b) <= radius
+}
+
 /// A click artifact (spec §6.5): a stroke whose points span at most 8 × 8
 /// screen px at the zoom it was drawn at.
 public func isClickArtifact(_ stroke: Stroke, _ zoomWhenDrawn: Double) -> Bool {

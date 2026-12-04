@@ -1,0 +1,18 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "tools",
+  "cases": [
+    {"name":"draw, pen","fn":"uiState.styleSlotFor","input":{"brush":"pen","tool":"draw"},"expected":"default"},
+    {"name":"draw, highlighter","fn":"uiState.styleSlotFor","input":{"brush":"highlighter","tool":"draw"},"expected":"highlighter"},
+    {"name":"draw, eraser","fn":"uiState.styleSlotFor","input":{"brush":"eraser","tool":"draw"},"expected":"default"},
+    {"name":"select, pen","fn":"uiState.styleSlotFor","input":{"brush":"pen","tool":"select"},"expected":"default"},
+    {"name":"select, highlighter","fn":"uiState.styleSlotFor","input":{"brush":"highlighter","tool":"select"},"expected":"default"},
+    {"name":"select, eraser","fn":"uiState.styleSlotFor","input":{"brush":"eraser","tool":"select"},"expected":"default"},
+    {"name":"fill, pen","fn":"uiState.styleSlotFor","input":{"brush":"pen","tool":"fill"},"expected":"default"},
+    {"name":"fill, highlighter","fn":"uiState.styleSlotFor","input":{"brush":"highlighter","tool":"fill"},"expected":"default"},
+    {"name":"fill, eraser","fn":"uiState.styleSlotFor","input":{"brush":"eraser","tool":"fill"},"expected":"default"},
+    {"name":"text, pen","fn":"uiState.styleSlotFor","input":{"brush":"pen","tool":"text"},"expected":"default"},
+    {"name":"text, highlighter","fn":"uiState.styleSlotFor","input":{"brush":"highlighter","tool":"text"},"expected":"default"},
+    {"name":"text, eraser","fn":"uiState.styleSlotFor","input":{"brush":"eraser","tool":"text"},"expected":"default"}
+  ]
+}

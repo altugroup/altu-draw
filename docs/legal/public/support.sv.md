@@ -2,23 +2,15 @@
 title: Support och kontakt
 product: Altu Draw
 language: sv
-version: "1.2"
-last_updated: 2026-12-03
+version: "1.4"
+last_updated: 2026-12-04
 path: /support
 translation: support.en.md
 ---
 
-<!--
-EDITOR NOTES (not shown; remove before publishing)
-- This page is the App Store "Support URL". Apple guideline 1.5 requires
-  easy-to-find contact information.
-- Section "Withdraw from a purchase" assumes Stripe Managed Payments on the
-  web. If Altu becomes the seller, add the Altu withdrawal route.
--->
-
 # Support och kontakt
 
-**Altu Draw** · Senast uppdaterad 2 december 2026
+**Altu Draw** · Senast uppdaterad 4 december 2026
 
 ## Kontakta oss
 
@@ -38,18 +30,21 @@ offentliga.
 ## Ditt konto
 
 - **Inloggning.** Altu Draw har inga lösenord. Ange din e-postadress så
-  skickar vi en engångskod. Fick du ingen kod? Titta i skräpposten och
+  skickar vi en engångskod, eller använd Logga in med Apple eller Logga in
+  med Google. Om du dolde din e-post hos Apple blir det ett separat konto,
+  skilt från kontot med din egen adress. Fick du ingen kod? Titta i skräpposten och
   kontrollera att du skrev rätt adress.
-- **Byta e-postadress:** Inställningar → Konto. <!-- engineering to
-  confirm the feature exists; otherwise "email us" -->
+- **Byta e-postadress:** Inställningar → Konto.
 - **Exportera alla dina anteckningar:** Inställningar → Exportera. Du får
   en fil med alla dina tavlor, ditt bibliotek och dina bilder i ett öppet
   format. Det fungerar med alla planer, även efter att en prenumeration
   har upphört.
 - **Radera ditt konto:** Inställningar → Konto → Radera konto. Då raderas
   ditt konto och alla dina anteckningar från vår server direkt
-  (säkerhetskopior löper ut inom 30 dagar). Det går inte att ångra, så
-  exportera först om du vill behålla något.
+  (säkerhetskopior löper ut inom 30 dagar). Tavlor och mappar som du äger
+  raderas för alla du har delat dem med, så säg till dem först om de vill
+  spara en kopia. Det går inte att ångra, så exportera först om du vill
+  behålla något.
 
 ## Prenumerationer
 
@@ -66,7 +61,10 @@ Ingenting raderas, och du kan alltid öppna, exportera och radera dina
 anteckningar. Om du har fler tavlor än gratisplanen tillåter förblir dina
 senast redigerade tavlor (upp till gratisgränsen) redigerbara, och
 resten blir skrivskyddade tills du prenumererar igen eller raderar
-tavlor. Mer information: användarvillkoren, avsnitt 3.
+tavlor. Delningen pausas också: de du har delat tavlor med kan fortfarande
+öppna, exportera och kopiera dem, men inte redigera dem, och ingen ny kan
+gå med förrän du prenumererar igen. Mer information: användarvillkoren,
+avsnitt 3 (https://draw.altu.se/terms).
 
 ## Begäranden om personuppgifter
 
@@ -86,19 +84,22 @@ Läs mer i vår integritetspolicy (https://draw.altu.se/privacy).
 ## Anmäla olagligt innehåll
 
 Om du anser att innehåll som lagras i Altu Draw är olagligt, mejla
-gustav.brochmann@altu.se med ämnesraden "Anmälan om olagligt innehåll" och
+gustav.brochmann@altu.se med ämnesraden "Anmälan av olagligt innehåll" och
 ange:
 
 1. varför du anser att innehållet är olagligt;
-2. var det finns, så exakt du kan (till exempel kontot eller tavlan, om du
-   vet det);
+2. var det finns, så exakt du kan (för en delad tavla eller mapp: dess
+   namn, länken om du har den, och ägarens visningsnamn);
 3. ditt namn och din e-postadress (du får utelämna dem om du anmäler
    material med sexuella övergrepp mot barn);
 4. en försäkran om att du i god tro anser att anmälan är korrekt och
    fullständig.
 
-Vi bekräftar mottagandet och meddelar dig vad vi beslutat. Altu Draw är
-privat lagring utan delning, så sådana anmälningar bör vara sällsynta.
+Du kan på samma sätt anmäla innehåll på en delad tavla som bryter mot
+våra villkor utan att vara olagligt, till exempel mobbning eller
+trakasserier. Vi bekräftar mottagandet, hanterar anmälan snabbt, omsorgsfullt
+och objektivt, och meddelar dig vad vi beslutat och hur du kan överklaga
+beslutet (användarvillkoren, avsnitt 8).
 
 ## För myndigheter
 
@@ -111,7 +112,6 @@ gustav.brochmann@altu.se. Språk: svenska och engelska.
 
 Om du har hittat en säkerhetsbrist, mejla gustav.brochmann@altu.se med
 ämnesraden "Säkerhet" i stället för att skapa ett offentligt ärende.
-<!-- or the address in SECURITY.md if one is added -->
 
 ## Juridiskt
 

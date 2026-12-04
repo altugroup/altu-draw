@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { BoardBackground } from "../board/background";
+import type { BoardComment } from "../board/comments";
 import type { BoardImage, FileRef, Stroke, TextBox } from "../board/types";
 
 /**
@@ -18,6 +20,9 @@ export type { FileRef };
 
 export type CodecImage = BoardImage;
 
+/** The board's background (§6.4): one per board, always with `BACKGROUND_ID`. */
+export type CodecBackground = BoardBackground;
+
 /**
  * One item, tagged with its kind. `extra` is bytes a newer version of the
  * format appended to the item; keep it when the item changes. An `unknown`
@@ -27,7 +32,12 @@ export type CodecItem =
   | { d: CodecStroke; extra?: Uint8Array; id: string; k: "stroke" }
   | { d: CodecText; extra?: Uint8Array; id: string; k: "text" }
   | { d: CodecImage; extra?: Uint8Array; id: string; k: "image" }
+  | { d: CodecBackground; extra?: Uint8Array; id: string; k: "background" }
+  | { d: CodecComment; extra?: Uint8Array; id: string; k: "comment" }
   | { id: string; k: "unknown"; kind: number; raw: Uint8Array };
+
+/** A comment (§6.5): a pin's root or a reply. */
+export type CodecComment = BoardComment;
 
 /** Last-writer-wins stamps (`../sync/lww`): Lamport clock + device id. */
 export type RecordStamps = {

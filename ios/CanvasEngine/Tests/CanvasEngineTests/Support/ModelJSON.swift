@@ -132,19 +132,62 @@ extension BoardContent {
     }
 }
 
-extension Board {
+extension BoardBackground {
     init(_ json: JSON) throws {
+        guard let pattern = BackgroundPattern(rawValue: try json.str("pattern")),
+            let spacing = BackgroundSpacing(rawValue: try json.str("spacing"))
+        else { throw JSON.AccessError(description: "unknown background pattern or spacing") }
         self.init(
-            images: try json.list("images").map(BoardImage.init), strokes: try json.list("strokes").map(Stroke.init),
-            texts: try json.list("texts").map(TextBox.init), version: try json["version"]?.int() ?? BOARD_VERSION
+            color: try json.str("color"), grid: try json.get("grid").bool(), lineOpacity: try json.num("lineOpacity"),
+            major: try json.get("major").bool(), margin: try json.get("margin").bool(), pattern: pattern, spacing: spacing
         )
     }
 
     var json: JSON {
         [
+            "color": .string(color), "grid": .bool(grid), "lineOpacity": .out(lineOpacity), "major": .bool(major), "margin": .bool(margin),
+            "pattern": .string(pattern.rawValue), "spacing": .string(spacing.rawValue),
+        ]
+    }
+}
+
+extension BoardComment {
+    init(_ json: JSON) throws {
+        var anchor: Point?
+        if let raw = json["anchor"], !raw.isNull { anchor = Point(x: try raw.num("x"), y: try raw.num("y")) }
+        var root: String?
+        if let raw = json["root"], !raw.isNull { root = try raw.string() }
+        let at = try json.num("at")
+        guard at.rounded() == at, abs(at) <= 9_007_199_254_740_991 else { throw ModelError(description: "bad comment time") }
+        self.init(anchor: anchor, at: Int(at), author: try json.str("author"), edited: try json.flag("edited"), id: try json.str("id"),
+                  resolved: try json.flag("resolved"), root: root, text: try json.str("text"))
+    }
+
+    var json: JSON {
+        [
+            "anchor": anchor.map { ["x": .out($0.x), "y": .out($0.y)] } ?? .null, "at": .out(at), "author": .string(author),
+            "edited": .bool(edited), "id": .string(id), "resolved": .bool(resolved), "root": root.map(JSON.string) ?? .null,
+            "text": .string(text),
+        ]
+    }
+}
+
+extension Board {
+    init(_ json: JSON) throws {
+        self.init(
+            images: try json.list("images").map(BoardImage.init), strokes: try json.list("strokes").map(Stroke.init),
+            texts: try json.list("texts").map(TextBox.init), version: try json["version"]?.int() ?? BOARD_VERSION,
+            background: try json["background"].map(BoardBackground.init)
+        )
+    }
+
+    var json: JSON {
+        var object: [String: JSON] = [
             "images": .array(images.map(\.json)), "strokes": .array(strokes.map(\.json)), "texts": .array(texts.map(\.json)),
             "version": .out(version),
         ]
+        if let background { object["background"] = background.json }
+        return .object(object)
     }
 }
 
@@ -169,6 +212,8 @@ func itemFromJson(_ json: JSON) throws -> CodecItem {
     case "stroke": item = .stroke(try Stroke(d), extra: extra)
     case "text": item = .text(try TextBox(d), extra: extra)
     case "image": item = .image(try BoardImage(d), extra: extra)
+    case "background": item = .background(try BoardBackground(d), extra: extra)
+    case "comment": item = .comment(try BoardComment(d), extra: extra)
     default: throw ModelError(description: "unknown item kind \(k)")
     }
     // The TypeScript encoder refuses a record whose id differs from its
@@ -184,6 +229,8 @@ func itemToJson(_ item: CodecItem) -> JSON {
     case .stroke(let d, let extra): return itemJson(d.json, d.id, "stroke", extra)
     case .text(let d, let extra): return itemJson(d.json, d.id, "text", extra)
     case .image(let d, let extra): return itemJson(d.json, d.id, "image", extra)
+    case .background(let d, let extra): return itemJson(d.json, BACKGROUND_ID, "background", extra)
+    case .comment(let d, let extra): return itemJson(d.json, d.id, "comment", extra)
     }
 }
 
@@ -241,7 +288,12 @@ let FIXTURE_DEVICE = "00000000000000a1"
 /// `src` of an image is dropped.
 func fixtureRecords(_ boardJson: JSON) throws -> RecordSet {
     let board = try Board(boardJson)
-    let records = stampContent(board.content, FIXTURE_DEVICE)
+    var records = stampContent(board.content, FIXTURE_DEVICE)
+    if let background = board.background {
+        // Then its background, with the next clock (web/src/test/fixtures/toRecords.ts).
+        let clock = records.count + 1
+        records.append(LiveRecord(.background(background), c: clock, oc: clock, op: FIXTURE_DEVICE, p: FIXTURE_DEVICE))
+    }
     guard let sync = boardJson["sync"] else { return RecordSet(records: records, tombstones: []) }
     var stamps: [String: JSON] = [:]
     for stamp in try sync.list("records") { stamps[try stamp.str("id")] = stamp }

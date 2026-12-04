@@ -1,0 +1,14 @@
+{
+  "schema": "altu-canvas/logic-vectors@1",
+  "area": "input",
+  "cases": [
+    {"name":"one 120 Hz frame","fn":"momentum.momentumStep","input":{"dtMs":8.333333333333334,"velocity":{"x":2,"y":-1}},"expected":{"dx":16.52840864044969,"dy":-8.264204320224845,"velocity":{"x":1.9669100817598437,"y":-0.9834550408799219}}},
+    {"name":"one 60 Hz frame","fn":"momentum.momentumStep","input":{"dtMs":16.666666666666668,"velocity":{"x":2,"y":-1}},"expected":{"dx":32.78335543562319,"dy":-16.391677717811596,"velocity":{"x":1.9343676348642576,"y":-0.9671838174321288}}},
+    {"name":"two 60 Hz frames at once","fn":"momentum.momentumStep","input":{"dtMs":33.333333333333336,"velocity":{"x":2,"y":-1}},"expected":{"dx":64.49088629408355,"dy":-32.245443147041776,"velocity":{"x":1.8708890734051709,"y":-0.9354445367025854}}},
+    {"name":"a long stall ends the glide","fn":"momentum.momentumStep","input":{"dtMs":5000,"velocity":{"x":8,"y":0}},"expected":{"dx":3995.8190548111675,"dy":0,"velocity":null}},
+    {"name":"zero time moves nothing","fn":"momentum.momentumStep","input":{"dtMs":0,"velocity":{"x":1,"y":1}},"expected":{"dx":0,"dy":0,"velocity":{"x":1,"y":1}}},
+    {"name":"negative time moves nothing","fn":"momentum.momentumStep","input":{"dtMs":-5,"velocity":{"x":1,"y":1}},"expected":{"dx":0,"dy":0,"velocity":{"x":1,"y":1}}},
+    {"name":"falls below the stop speed","fn":"momentum.momentumStep","input":{"dtMs":16,"velocity":{"x":0.02,"y":0}},"expected":{"dx":0.3149291604957382,"dy":0,"velocity":null}},
+    {"name":"slow but above the stop speed","fn":"momentum.momentumStep","input":{"dtMs":1,"velocity":{"x":0,"y":0.03}},"expected":{"dx":0,"dy":0.029969989989987313,"velocity":{"x":0,"y":0.029939999999999998}}}
+  ]
+}

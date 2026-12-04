@@ -39,7 +39,7 @@ final class ShellLookTwinTests: LookTestCase {
         // stage3-019: icons, sizes and stroke widths.
         let icons: [(String, String, Double)] = [
             ("toolbar-all-canvases", "layout-grid", 18), ("toolbar-undo", "undo", 18), ("toolbar-redo", "redo", 18),
-            ("tool-select", "mouse-pointer-2", 14), ("tool-pen", "pen", 14), ("tool-neon", "lightbulb", 14), ("tool-eraser", "eraser", 14),
+            ("tool-select", "mouse-pointer-2", 14), ("tool-pen", "pen", 14), ("tool-highlighter", "highlighter", 14), ("tool-eraser", "eraser", 14),
             ("tool-fill", "paint-bucket", 14), ("tool-text", "type", 14), ("toolbar-palette", "palette", 18),
             ("toolbar-stickers", "sticker", 18), ("toolbar-account", "circle-user", 18), ("toolbar-more", "ellipsis", 18),
         ]
@@ -174,9 +174,9 @@ final class ShellLookTwinTests: LookTestCase {
         XCTAssertEqual(int("hints"), 1)
         var look = self.look
 
-        let tools = ["tool-select", "tool-pen", "tool-neon", "tool-eraser", "tool-fill", "tool-text"]
-        XCTAssertEqual(tools.map { self.str(look[$0], "key") }.joined(), "VPNXKT", "stage3-040")
-        XCTAssertEqual(tools.map { self.str(look["\($0).cap"], "text") }.joined(), "VPNXKT", "stage3-040: each is drawn as a key cap")
+        let tools = ["tool-select", "tool-pen", "tool-highlighter", "tool-eraser", "tool-fill", "tool-text"]
+        XCTAssertEqual(tools.map { self.str(look[$0], "key") }.joined(), "VPHXKT", "stage3-040")
+        XCTAssertEqual(tools.map { self.str(look["\($0).cap"], "text") }.joined(), "VPHXKT", "stage3-040: each is drawn as a key cap")
         // The cap is after the icon: 7 px on, and at least 20 px wide.
         XCTAssertEqual(element("tool-select").frame.width, plain + 7 + 20, accuracy: 0.5, "stage3-040, stage3-042: 7 px gap, 20 px minimum width")
 
@@ -534,7 +534,7 @@ final class ShellLookTwinTests: LookTestCase {
         XCTAssertLessThanOrEqual(bar.frame.width, 420 - 24 + 0.5, "stage3-104")
         XCTAssertEqual(bar.frame.midX, 210, accuracy: 0.5, "centred")
         let order = [
-            "toolbar-all-canvases", "toolbar-undo", "toolbar-redo", "tool-select", "tool-pen", "tool-neon", "tool-eraser", "tool-fill",
+            "toolbar-all-canvases", "toolbar-undo", "toolbar-redo", "tool-select", "tool-pen", "tool-highlighter", "tool-eraser", "tool-fill",
             "tool-text", "shape-trigger", "swatch-#ffffff", "toolbar-palette", "toolbar-stickers", "toolbar-account", "toolbar-more",
         ]
         let frames = order.map { element($0).frame }

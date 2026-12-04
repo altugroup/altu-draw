@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import CanvasStore
 import Foundation
 
 /// Where the app's Supabase server is. The values come from Config.xcconfig
@@ -61,6 +62,22 @@ enum AppConfig {
         let text = (Bundle.main.object(forInfoDictionaryKey: "StripeManaged") as? String ?? "").lowercased()
         return text == "1" || text == "yes" || text == "true"
     }()
+
+    /// Which "Sign in with …" buttons the sign-in page shows beside the
+    /// emailed code (AUTH_PROVIDERS: apple, google). None unless the build
+    /// says so: a self-hosted build looks as it always did.
+    static let authProviders: [AuthProvider] = {
+        #if DEBUG
+        if let text = ProcessInfo.processInfo.environment["UITEST_AUTH_PROVIDERS"] { return parseAuthProviders(text) }
+        #endif
+        return parseAuthProviders(Bundle.main.object(forInfoDictionaryKey: "AuthProviders") as? String)
+    }()
+
+    /// Where Supabase Auth sends the app back to after Google (it must be in
+    /// the server's list of redirect addresses). Nothing registers the scheme
+    /// with the system: the web sign-in sheet hands the address back itself.
+    static let authCallbackScheme = "se.altu.draw"
+    static let authCallback = "se.altu.draw://auth-callback"
 
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""

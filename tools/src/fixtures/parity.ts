@@ -25,15 +25,21 @@ const END = "<!-- parity:checks:end -->";
 
 /** Suites in the order of docs/DEVELOPMENT.md, with the baseline count of each. */
 const SUITES: [string, number][] = [
-  ["run", 47],
+  ["run", 51],
   ["run2", 11],
   ["dbl", 12],
-  ["stage2", 85],
+  ["stage2", 119],
   ["stage2b", 17],
   ["stage3", 130],
   ["account", 62],
   ["plan", 124],
   ["hosted", 9],
+  ["social", 44],
+  ["library", 34],
+  ["signin", 21],
+  ["math", 7],
+  ["autocomplete", 16],
+  ["teaching", 23],
 ];
 
 /** Suites about the web deployment itself: every check is the web app's only. */
@@ -98,8 +104,19 @@ const OVERRIDES: Record<string, Record<string, [Applies, string]>> = {
     "…and localStorage holds only the Pencil-only setting (no session, no user, no clipboard, no device id)": ["shared", ""],
     "after sign-out no IndexedDB database is left (library, boards, cached picture bytes, outbox)": ["shared", ""],
   },
+  autocomplete: {
+    "nothing was fetched from another origin": ["web", "browser network requests (the iPad works the results out on the device)"],
+  },
+  math: {
+    "nothing was fetched from another origin": ["web", "browser network requests (the iPad bundles the model and reads on the device)"],
+  },
   dbl: {
     "the double-click's click specks are removed": ["pointer", "mouse buttons"],
+  },
+  library: {
+    "⌘/Ctrl-click selects a card without opening it": ["web", "mouse selection (the iPad selects by tapping in selection mode, or a long press)"],
+    "Shift-click selects the range from the last card clicked": ["web", "mouse selection (the iPad selects by tapping in selection mode, or a long press)"],
+    "a rubber band dragged on empty space selects the cards it touches": ["web", "mouse selection (on the iPad a drag on empty space scrolls)"],
   },
   run: {
     "after reload nothing to undo yet": ["shared", ""],
@@ -107,6 +124,28 @@ const OVERRIDES: Record<string, Record<string, [Applies, string]>> = {
     "draw after reload": ["shared", ""],
     "first change after reload can be undone back to the loaded board": ["shared", ""],
     "reload keeps the board": ["shared", ""],
+  },
+  signin: {
+    "in dark mode the form stands on the panels' near-black": ["web", "the iPad app is light only (Info.plist UIUserInterfaceStyle = Light), so the system's setting cannot be read"],
+  },
+  social: {
+    "…and no request leaves this machine": ["web", "web redirect sign-in"],
+    "…Apple white on black, Google #1F1F1F on white with a #747775 border": ["web", "DOM and CSS (the iPad uses the system's Apple button)"],
+    "nothing of Apple's or Google's is loaded, and no request leaves this machine, before a button is pressed": ["web", "web redirect sign-in"],
+    "…coming back to the page it left": ["web", "web redirect sign-in"],
+    "the Auth server sends it on to Google, with its own callback as the redirect URI": ["web", "Auth server behaviour"],
+    "…and the verifier is gone from the tab": ["web", "web redirect sign-in"],
+    "…and the address is cleaned": ["web", "web redirect sign-in"],
+    "a code in the address that this tab did not ask for is not exchanged": ["web", "web redirect sign-in"],
+    "…the address no longer carries the code": ["web", "web redirect sign-in"],
+    "the code works once": ["web", "Auth server behaviour"],
+    "what the provider says beyond the id and the address is not kept (the name Apple sent is gone)": ["web", "database rule (pgTAP identity_data.test.sql)"],
+    "pressing Apple sends the browser to /authorize for apple, on to appleid.apple.com": ["web", "web redirect sign-in (the iPad uses the system's Apple sheet)"],
+    "…which goes to /authorize for apple, back to the same page": ["web", "web redirect sign-in (the iPad uses the system's Apple sheet)"],
+    "back from Apple, the dialog is open again and ready to delete": ["web", "web redirect sign-in"],
+  },
+  stage2: {
+    "the background is kept after a reload": ["shared", ""],
   },
   stage3: {
     "description “An infinite whiteboard.”": ["web", "page metadata"],

@@ -168,12 +168,39 @@ private func runHistory(_ i: JSON) throws -> JSON {
         case "amend":
             let returned = history.amend(try pool.board(op.get("board")))
             steps.append(state(.string(returned.rawValue)))
-        case "undo":
-            let board = history.undo()
+        case "undo", "redo":
+            let live = try op["live"].map(pool.board) ?? history.current
+            let foreign = Set(try op["foreign"].map(strings) ?? [])
+            let board = try op.str("op") == "undo"
+                ? history.undo(live, isForeign: { foreign.contains($0) })
+                : history.redo(live, isForeign: { foreign.contains($0) })
             steps.append(state(board.map(pool.tokens) ?? .null))
-        case "redo":
-            let board = history.redo()
-            steps.append(state(board.map(pool.tokens) ?? .null))
+        case "fold":
+            // Won records, as BoardReplica.applyTo puts them on a board: a
+            // tombstone drops its id, an item replaces the one with its id or
+            // is appended to its list.
+            let tombstones = Set(try op["tombstones"].map(strings) ?? [])
+            let put = try (op["put"]?.array() ?? []).map { try pool.item($0.str("token")) }
+            let apply = { (board: Board) -> Board in
+                var next = board
+                next.images.removeAll { tombstones.contains($0.id) }
+                next.strokes.removeAll { tombstones.contains($0.id) }
+                next.texts.removeAll { tombstones.contains($0.id) }
+                for item in put {
+                    switch item {
+                    case .image(let item):
+                        if let at = next.images.firstIndex(where: { $0.id == item.id }) { next.images[at] = item } else { next.images.append(item) }
+                    case .stroke(let item):
+                        if let at = next.strokes.firstIndex(where: { $0.id == item.id }) { next.strokes[at] = item } else { next.strokes.append(item) }
+                    case .text(let item):
+                        if let at = next.texts.firstIndex(where: { $0.id == item.id }) { next.texts[at] = item } else { next.texts.append(item) }
+                    }
+                }
+                return next
+            }
+            let live = apply(try op["live"].map(pool.board) ?? history.current)
+            history.fold(apply, live: live)
+            steps.append(state(pool.tokens(live)))
         case "rewriteAll":
             let remove = try strings(op.get("remove")).map(pool.item)
             history.rewriteAll { without($0, remove) }
@@ -197,6 +224,64 @@ private func runHistory(_ i: JSON) throws -> JSON {
             steps.append(state(.null))
         case let other:
             throw JSON.AccessError(description: "history: unknown op \(other)")
+        }
+    }
+    return ["steps": .array(steps)]
+}
+
+// ── Item-scoped undo with a replica (web: sequences.ts runItemScoped) ──
+
+private func runItemScoped(_ i: JSON) throws -> JSON {
+    let pool = try ItemPool(i.get("items"))
+    let device = try i.str("device")
+    let replica = BoardReplica.restore(device, try i["saved"].map(setFromJson), try i["clock"]?.int() ?? 0)
+    var live = replica.board()
+    var history = History(live)
+    func isForeign(_ id: String) -> Bool {
+        guard let record = replica.records[id] else { return false }
+        return record.p != device
+    }
+    func stamps(_ records: [BoardRecord]) -> JSON {
+        .array(records.map { record -> JSON in
+            switch record {
+            case .live(let live): return ["c": .out(live.c), "id": .string(live.id), "p": .string(live.p)]
+            case .tombstone(let tombstone): return ["c": .out(tombstone.c), "id": .string(tombstone.id), "p": .string(tombstone.p), "x": 1]
+            }
+        })
+    }
+    func state(_ returned: JSON, _ sent: [BoardRecord]) -> JSON {
+        [
+            "board": pool.tokens(live), "canRedo": .out(history.canRedo), "canUndo": .out(history.canUndo),
+            "k": .out(history.index), "n": .out(history.steps.count - 1), "returned": returned, "sent": stamps(sent),
+        ]
+    }
+    var steps = [state(.null, [])]
+    for op in try i.list("ops") {
+        let name = try op.str("op")
+        switch name {
+        case "write", "amend":
+            let tokens = try pool.board(op.get("board"))
+            var board = live
+            board.images = tokens.images
+            board.strokes = tokens.strokes
+            board.texts = tokens.texts
+            let returned: JSON = name == "write" ? .out(history.push(board)) : .string(history.amend(board).rawValue)
+            live = board
+            steps.append(state(returned, replica.commit(live)))
+        case "remote", "foreign":
+            let won = replica.merge(try op.list("records").map(boardRecord))
+            if !won.isEmpty {
+                let next = replica.applyTo(live, won, true)
+                if name == "remote" { history.fold({ replica.applyTo($0, won, true) }, live: next) }
+                live = next
+            }
+            steps.append(state(.array(won.map { .string($0.id) }), []))
+        case "undo", "redo":
+            let board = name == "undo" ? history.undo(live, isForeign: isForeign) : history.redo(live, isForeign: isForeign)
+            if let board { live = board }
+            steps.append(state(.out(board != nil), board != nil ? replica.commit(live) : []))
+        default:
+            throw JSON.AccessError(description: "itemScoped: unknown op \(name)")
         }
     }
     return ["steps": .array(steps)]
@@ -360,6 +445,13 @@ let LOGIC_FNS: [String: LogicFn] = {
     fns["hitTest.sweepTouchesStroke"] = { i in
         .out(sweepTouchesStroke(try Stroke(i.get("stroke")), try Point(i.get("a")), try Point(i.get("b")), try i.num("radius")))
     }
+    fns["hitTest.segmentToBoxDistance"] = { i in
+        let box = try i.get("box")
+        return .out(segmentToBoxDistance(
+            x: try box.num("x"), y: try box.num("y"), width: try box.num("width"), height: try box.num("height"),
+            try Point(i.get("a")), try Point(i.get("b"))
+        ))
+    }
     fns["hitTest.isClickArtifact"] = { i in .out(isClickArtifact(try Stroke(i.get("stroke")), try i.num("zoomWhenDrawn"))) }
     fns["hitTest.textBoxAt"] = { i in textBoxAt(try Board(i.get("board")), try Point(i.get("p")))?.json ?? .null }
     fns["hitTest.imageAt"] = { i in imageAt(try Board(i.get("board")), try Point(i.get("p")))?.json ?? .null }
@@ -373,6 +465,9 @@ let LOGIC_FNS: [String: LogicFn] = {
     // eraser
     fns["eraser.strokesTouchedBy"] = { i in
         out(strokesTouchedBy(try i.list("strokes").map(Stroke.init), try Point(i.get("a")), try Point(i.get("b")), try i.num("radius")))
+    }
+    fns["eraser.textsTouchedBy"] = { i in
+        out(textsTouchedBy(try i.list("texts").map { try TextBox($0) }, try Point(i.get("a")), try Point(i.get("b")), try i.num("radius")))
     }
 
     // selection
@@ -447,7 +542,11 @@ let LOGIC_FNS: [String: LogicFn] = {
             .object(Dictionary(uniqueKeysWithValues: map.map { ($0.key.rawValue, JSON.string($0.value)) }))
         }
         return [
-            "DEFAULT_COLOUR": .string(DEFAULT_COLOUR), "MIN_SAMPLE_SPACING_PX": .out(MIN_SAMPLE_SPACING_PX), "OPACITY": range(OPACITY),
+            "DEFAULT_COLOUR": .string(DEFAULT_COLOUR),
+            "HIGHLIGHTER_STYLE": [
+                "color": .string(HIGHLIGHTER_STYLE.color), "opacity": .out(HIGHLIGHTER_STYLE.opacity), "size": .out(HIGHLIGHTER_STYLE.size),
+            ],
+            "MIN_SAMPLE_SPACING_PX": .out(MIN_SAMPLE_SPACING_PX), "OPACITY": range(OPACITY),
             "PALETTE": out(PALETTE), "QUICK_COLOURS": out(QUICK_COLOURS), "SHAPE_KEYS": byShape(SHAPE_KEYS),
             "SHAPE_LABELS": byShape(SHAPE_LABELS), "SHAPE_ORDER": out(SHAPE_ORDER.map(\.rawValue)), "SIZE": range(SIZE),
         ]
@@ -474,6 +573,7 @@ let LOGIC_FNS: [String: LogicFn] = {
         return .out(sameBoard(a, try i.flag("sameObject") ? a : try pool.board(i.get("b"))))
     }
     fns["history.History"] = runHistory
+    fns["history.itemScoped"] = runItemScoped
 
     // merge
     func stamp(_ json: JSON) throws -> Stamp { Stamp(c: try json.get("c").int(), p: try json.str("p")) }
@@ -524,7 +624,7 @@ let LOGIC_FNS: [String: LogicFn] = {
     fns["scene.paintStrokeOverlay"] = { i in
         let viewport = try Viewport(i.get("viewport"))
         let ctx = recording(viewport)
-        paintStrokeOverlay(ctx, try i.list("strokes").map(Stroke.init), try Camera(i.get("camera")), viewport)
+        paintStrokeOverlay(ctx, try i.list("strokes").map(Stroke.init), try Camera(i.get("camera")), viewport, try i["light"]?.bool() ?? false)
         return ops(ctx)
     }
     fns["scene.paintFrontImages"] = { i in
@@ -539,6 +639,7 @@ let LOGIC_FNS: [String: LogicFn] = {
         drawStroke(ctx, try Stroke(i.get("stroke")), InkScale(dpr: try scale.num("dpr"), zoom: try scale.num("zoom")))
         return ops(ctx)
     }
+    fns["strokes.inkPaintOrder"] = { i in .array(inkPaintOrder(try i.list("strokes").map(Stroke.init)).map { .string($0.id) }) }
     fns["strokes.drawFill"] = { i in
         let ctx = recording(nil)
         drawFill(ctx, try Stroke(i.get("stroke")))
@@ -546,11 +647,28 @@ let LOGIC_FNS: [String: LogicFn] = {
     }
     fns["grid.drawGrid"] = { i in
         let ctx = recording(nil)
-        drawGrid(ctx, try Camera(i.get("camera")), try i.num("width"), try i.num("height"))
+        drawGrid(
+            ctx, try Camera(i.get("camera")), try i.num("width"), try i.num("height"),
+            try i["background"].map(BoardBackground.init) ?? DEFAULT_BACKGROUND
+        )
         return ops(ctx)
     }
 
     // Input, capture, the engine session, text, stickers (LogicFnsInput.swift).
     fns.merge(INPUT_LOGIC_FNS) { _, new in new }
+    // Pan momentum (LogicFnsMomentum.swift).
+    fns.merge(MOMENTUM_LOGIC_FNS) { _, new in new }
+    // Selecting several items in the library (LogicFnsLibrarySelection.swift).
+    fns.merge(LIBRARY_SELECTION_LOGIC_FNS) { _, new in new }
+    // The account's quick and custom colours (LogicFnsColours.swift).
+    fns.merge(COLOUR_LOGIC_FNS) { _, new in new }
+    // The sign-in code field (LogicFnsSignIn.swift).
+    fns.merge(SIGN_IN_LOGIC_FNS) { _, new in new }
+    fns.merge(SHARE_LOGIC_FNS) { _, new in new }
+    // Presence, cursors and the server's sharing rules (LogicFnsPresence.swift).
+    fns.merge(PRESENCE_LOGIC_FNS) { _, new in new }
+    // Live strokes, ghosts and the device's token bucket (LogicFnsLive.swift).
+    fns.merge(LIVE_LOGIC_FNS) { _, new in new }
+    fns.merge(TEACHING_LOGIC_FNS) { _, new in new }
     return fns
 }()

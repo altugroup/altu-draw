@@ -20,6 +20,14 @@ const errors = [];
 async function openNewCanvas(page) {
   await page.goto(BASE + "/app");
   await page.getByRole("button", { name: "New board" }).first().click();
+  // This suite makes eleven boards. With billing switched on for the local
+  // stack (plan.mjs or `pnpm db:smoke` running at the same time) the free
+  // plan stops at three, and the fourth "New board" opens the paywall.
+  const opened = await Promise.race([
+    page.waitForURL(/\/c\//).then(() => true, () => null),
+    page.getByTestId("paywall").waitFor().then(() => false, () => null),
+  ]);
+  if (opened === false) throw new Error("New board opened the paywall: app_config.billing_enabled is on in the local stack (is plan.mjs or db:smoke running at the same time?)");
   await page.waitForURL(/\/c\//);
   await page.waitForSelector("canvas");
   await sleep(600);
@@ -409,6 +417,11 @@ const sendFiles = (kind, files, at) =>
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 await sendFiles("paste", [{ b64: pdfBytes.toString("base64"), name: "two.pdf", type: "application/pdf" }]);
+// The first file of several pages asks how to lay pages out (spec §10.3); checked at the end.
+const layoutPrompt = page.getByTestId("import-layout-prompt");
+const askedFirst = await layoutPrompt.waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+const askedTitle = askedFirst ? await layoutPrompt.innerText() : "";
+if (askedFirst) await page.getByTestId("import-layout-horizontal").click();
 await page.waitForFunction(() => !document.body.innerText.includes("…"), null, { timeout: 15000 }).catch(() => {});
 await sleep(500);
 b = await readBoard();
@@ -439,7 +452,7 @@ await page.keyboard.press("Meta+z");
 b = await readBoard();
 check("a layer change is one undo step", b.images.find((i) => i.id === p1.id).order > b.images.find((i) => i.id === p2.id).order);
 
-// Paste an image: continues the column below the PDF, camera centres on it.
+// Paste an image: continues the column below the PDF, camera moves to it (top edge in view).
 await sendFiles("paste", [{ b64: PNG, name: "dot.png", type: "image/png" }]);
 await sleep(800);
 b = await readBoard();
@@ -483,6 +496,415 @@ const nImg = b.images.length;
 await page.getByRole("button", { name: "Delete", exact: true }).click();
 b = await readBoard();
 check("toolbar Delete removes the active image", b.images.length === nImg - 1);
+
+// ── Page layout for imports (spec §10.3) ──
+check("the first PDF of several pages asks “How should pages be laid out?”", askedFirst && askedTitle.includes("How should pages be laid out?"), askedTitle.replace(/\n/g, " / "));
+check("…choosing Horizontal keeps it in localStorage", (await page.evaluate(() => localStorage.getItem("canvas.importLayout"))) === "horizontal");
+canvasId = await openNewCanvas(page);
+await sendFiles("paste", [{ b64: pdfBytes.toString("base64"), name: "two.pdf", type: "application/pdf" }]);
+await page.waitForFunction(() => !document.body.innerText.includes("…"), null, { timeout: 15000 }).catch(() => {});
+await sleep(500);
+const askedAgain = await layoutPrompt.count();
+b = await readBoard();
+check("a later PDF does not ask and uses the kept layout (side by side)", askedAgain === 0 && b.images.length === 2 && b.images[1].y === 0 && b.images[1].x > 0, `${askedAgain} / ${JSON.stringify(b.images.map((i) => [i.x, i.y]))}`);
+await page.getByRole("button", { name: "Account" }).click();
+await page.getByTestId("open-settings").click();
+await page.getByTestId("settings").waitFor();
+await page.getByTestId("settings-layout-vertical").click();
+const verticalPressed = await page.getByTestId("settings-layout-vertical").getAttribute("aria-pressed");
+await page.keyboard.press("Escape");
+await page.getByTestId("settings").waitFor({ state: "detached" }).catch(() => {});
+canvasId = await openNewCanvas(page);
+await sendFiles("paste", [{ b64: pdfBytes.toString("base64"), name: "two.pdf", type: "application/pdf" }]);
+await page.waitForFunction(() => !document.body.innerText.includes("…"), null, { timeout: 15000 }).catch(() => {});
+await sleep(500);
+b = await readBoard();
+const [v1, v2] = b.images;
+check(
+  "with Vertical chosen in Settings, a PDF's pages go in one column with a 6% gap",
+  verticalPressed === "true" && v1 && v2 && v2.x === v1.x && Math.abs(v2.y - (v1.y + v1.height + 0.06 * v1.width)) < 0.01,
+  JSON.stringify(b.images.map((i) => [i.x, i.y, i.width, i.height]))
+);
+
+// ── Dragging a sticker from the drawer onto the board (spec §11) ──
+canvasId = await openNewCanvas(page);
+await page.getByRole("button", { name: "Stickers" }).click();
+const dragTile = await page.getByRole("button", { name: "Place sticker 2 on the board" }).boundingBox();
+const tileAt = [dragTile.x + dragTile.width / 2, dragTile.y + dragTile.height / 2];
+let dragStrokes = (await readBoard()).strokes.length;
+await page.mouse.move(tileAt[0], tileAt[1]);
+await page.mouse.down();
+await page.mouse.move(tileAt[0] - 40, tileAt[1] + 120, { steps: 4 });
+await page.mouse.move(500, 520, { steps: 6 });
+await sleep(250);
+const drawerOpacity = await page.getByRole("dialog", { name: "Stickers" }).evaluate((el) => Number(getComputedStyle(el).opacity));
+const previewBox = await page.getByTestId("sticker-drag-preview").boundingBox();
+check(
+  "while a sticker is dragged out it follows the pointer and the drawer fades",
+  previewBox && Math.abs(previewBox.x + previewBox.width / 2 - 500) < 2 && Math.abs(previewBox.y + previewBox.height / 2 - 520) < 2 && drawerOpacity < 0.5,
+  JSON.stringify({ drawerOpacity, previewBox })
+);
+await page.mouse.up();
+await sleep(150);
+b = await readBoard();
+const droppedBig = b.strokes.slice(dragStrokes).find((s) => s.geometry.side === 200);
+check(
+  "dropping it on the board places it centred on the drop point",
+  b.strokes.length === dragStrokes + 2 && droppedBig && Math.abs(droppedBig.geometry.x + 100 - 500) < 6 && Math.abs(droppedBig.geometry.y + 100 - 520) < 6,
+  JSON.stringify(b.strokes.slice(dragStrokes).map((s) => s.geometry))
+);
+const dropFrame = await page.locator("[data-selection-frame]").boundingBox();
+check(
+  "…the drawer closes, and Select is on with the dropped sticker selected",
+  (await page.getByRole("dialog", { name: "Stickers" }).count()) === 0 &&
+    (await page.getByRole("button", { name: "Select", exact: true }).getAttribute("aria-pressed")) === "true" &&
+    dropFrame && Math.abs(dropFrame.x + dropFrame.width / 2 - 500) < 8 && Math.abs(dropFrame.y + dropFrame.height / 2 - 520) < 8,
+  JSON.stringify(dropFrame)
+);
+await page.getByRole("button", { name: "Stickers" }).click();
+const backTile = await page.getByRole("button", { name: "Place sticker 2 on the board" }).boundingBox();
+dragStrokes = (await readBoard()).strokes.length;
+await page.mouse.move(backTile.x + backTile.width / 2, backTile.y + backTile.height / 2);
+await page.mouse.down();
+await page.mouse.move(backTile.x + backTile.width / 2 + 30, backTile.y + backTile.height / 2 + 200, { steps: 4 });
+await page.mouse.move(backTile.x + backTile.width / 2 + 20, backTile.y + backTile.height / 2, { steps: 4 });
+await page.mouse.up();
+await sleep(150);
+check(
+  "dropping it back on the drawer places nothing and the drawer stays open",
+  (await readBoard()).strokes.length === dragStrokes && (await page.getByRole("dialog", { name: "Stickers" }).count()) === 1 &&
+    (await page.getByTestId("sticker-drag-preview").count()) === 0
+);
+await page.keyboard.press("Escape");
+
+// ── The eraser removes text boxes, never images (spec §6.7, issue #12) ──
+canvasId = await openNewCanvas(page);
+await sendFiles("paste", [{ b64: PNG, name: "keep.png", type: "image/png" }]);
+await page.waitForFunction(() => !document.body.innerText.includes("…"), null, { timeout: 15000 }).catch(() => {});
+await sleep(300);
+await page.keyboard.press("Escape");
+await page.keyboard.press("o"); // back to the start: board units = page px
+await page.keyboard.press("p");
+await drag([[300, 200], [300, 450]]);
+await page.mouse.move(500, 300);
+await page.keyboard.press("t");
+await sleep(150);
+await page.keyboard.type("erase me");
+await page.keyboard.press("Escape");
+await page.mouse.move(500, 520);
+await page.keyboard.press("t");
+await sleep(150);
+await page.keyboard.type("$$x^2$$");
+await page.keyboard.press("Escape");
+b = await readBoard();
+const eraseImg = b.images[0];
+const eraseSetup = b.strokes.length === 1 && b.texts.length === 2 && b.images.length === 1;
+await page.keyboard.press("x");
+const imgAt = eraseImg ? [eraseImg.x + Math.min(eraseImg.width / 2, 200), eraseImg.y + Math.min(eraseImg.height / 2, 40)] : [900, 600];
+await drag([[250, 330], [620, 330], [620, 540], imgAt]);
+b = await readBoard();
+check(
+  "an eraser sweep removes the strokes and text boxes it touches (a LaTeX box too), never an image",
+  eraseSetup && b.strokes.length === 0 && b.texts.length === 0 && b.images.length === 1,
+  JSON.stringify({ eraseSetup, strokes: b.strokes.length, texts: b.texts.map((t) => t.text), images: b.images.length })
+);
+await page.keyboard.press("Meta+z");
+b = await readBoard();
+check(
+  "one undo brings back the sweep's strokes and text boxes together",
+  b.strokes.length === 1 && b.texts.length === 2 && b.texts.some((t) => t.text === "$$x^2$$"),
+  JSON.stringify({ strokes: b.strokes.length, texts: b.texts.map((t) => t.text) })
+);
+await page.getByRole("button", { name: "Text", exact: true }).click();
+await page.mouse.click(560, 330);
+await sleep(150);
+await page.keyboard.press("End");
+await page.keyboard.type(" now");
+await page.getByRole("button", { name: "Stroke eraser", exact: true }).click();
+await drag([[480, 400], [520, 360]]);
+await sleep(150);
+b = await readBoard();
+const erasedWhileEdited = (await page.locator("textarea").count()) === 0 && b.texts.length === 1 && b.texts[0].text === "$$x^2$$";
+await page.keyboard.press("Meta+z");
+b = await readBoard();
+check(
+  "a box just typed in is erased with no editor left, and one undo brings it back with its typing",
+  erasedWhileEdited && b.texts.some((t) => t.text === "erase me now"),
+  JSON.stringify({ erasedWhileEdited, texts: b.texts.map((t) => t.text) })
+);
+
+// ── Customising the colours: drag and drop, My colours, reset (spec §9.3) ──
+canvasId = await openNewCanvas(page);
+const quickColours = () => page.locator("[data-quick-colours] [data-quick-colour]").evaluateAll((els) => els.map((el) => el.title));
+const quickBox = async (index) => (await page.locator("[data-quick-colours] [data-quick-colour]").nth(index).boundingBox());
+const serverPrefs = async () => {
+  await page.evaluate(() => window.__altu.account.outbox.flush());
+  return page.evaluate(() => window.__altu.account.remote.getPreferences());
+};
+const sixColours = ["#ffffff", "#333B61", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"];
+await page.getByRole("button", { name: "More colours" }).click();
+const purple = await page.getByRole("dialog", { name: "More colours" }).getByRole("button", { name: "Use #7b2cbf" }).boundingBox();
+let q1 = await quickBox(1);
+let q2 = await quickBox(2);
+await page.mouse.move(purple.x + purple.width / 2, purple.y + purple.height / 2);
+await page.mouse.down();
+await page.mouse.move(purple.x + 30, purple.y - 40, { steps: 4 });
+const between = [(q1.x + q1.width + q2.x) / 2, q1.y + q1.height / 2];
+await page.mouse.move(between[0], between[1], { steps: 6 });
+await sleep(150);
+const gapShown = (await page.getByTestId("quick-colour-gap").count()) === 1;
+const colourPreview = await page.getByTestId("colour-drag-preview").boundingBox();
+check(
+  "while a palette colour is dragged over the toolbar, the quick colours make room where it would land",
+  gapShown && colourPreview && Math.abs(colourPreview.x + colourPreview.width / 2 - between[0]) < 2,
+  JSON.stringify({ gapShown, colourPreview })
+);
+await page.mouse.up();
+await sleep(200);
+check(
+  "dropping it between two quick colours adds it there",
+  JSON.stringify(await quickColours()) === JSON.stringify(["#ffffff", "#333B61", "#7b2cbf", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"]),
+  JSON.stringify(await quickColours())
+);
+let prefsOnServer = await serverPrefs();
+check("the quick colours are saved to the account", prefsOnServer?.quick_colours?.[2] === "#7b2cbf", JSON.stringify(prefsOnServer));
+check(
+  "the palette stays open and the active colour is unchanged",
+  (await page.getByRole("dialog", { name: "More colours" }).count()) === 1 &&
+    (await page.locator("[data-quick-colours]").getByRole("button", { name: "Use #ffffff" }).getAttribute("aria-pressed")) === "true"
+);
+
+// Reorder: the first quick colour dragged past the fourth.
+let first = await quickBox(0);
+let fourth = await quickBox(3);
+let fifth = await quickBox(4);
+await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+await page.mouse.down();
+await page.mouse.move(first.x + 20, first.y + first.height / 2, { steps: 3 });
+await page.mouse.move((fourth.x + fourth.width + fifth.x) / 2, fourth.y + fourth.height / 2, { steps: 6 });
+await page.mouse.up();
+await sleep(200);
+check(
+  "a quick colour dragged along the toolbar moves there",
+  JSON.stringify(await quickColours()) === JSON.stringify(["#333B61", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb", "#2e7d32", "#f5c542"]),
+  JSON.stringify(await quickColours())
+);
+
+// Remove: a quick colour dragged onto the trash under the toolbar.
+const green = await quickBox(5);
+await page.mouse.move(green.x + green.width / 2, green.y + green.height / 2);
+await page.mouse.down();
+await page.mouse.move(green.x + green.width / 2, green.y + 40, { steps: 4 });
+const trash = await page.getByTestId("quick-colour-trash").boundingBox();
+await page.mouse.move(trash.x + trash.width / 2, trash.y + trash.height / 2, { steps: 4 });
+await sleep(100);
+const trashLit = (await page.getByTestId("quick-colour-trash").getAttribute("data-over")) !== null;
+await page.mouse.up();
+await sleep(200);
+check(
+  "a quick colour dropped on the trash under the toolbar is removed",
+  trashLit && JSON.stringify(await quickColours()) === JSON.stringify(["#333B61", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb", "#f5c542"]),
+  JSON.stringify({ trashLit, quick: await quickColours() })
+);
+check("the trash target goes when the drag ends", (await page.getByTestId("quick-colour-trash").count()) === 0);
+
+// Dropped back on the palette: removed too.
+const yellow = await quickBox(5);
+const paletteBox = await page.getByRole("dialog", { name: "More colours" }).boundingBox();
+await page.mouse.move(yellow.x + yellow.width / 2, yellow.y + yellow.height / 2);
+await page.mouse.down();
+await page.mouse.move(paletteBox.x + paletteBox.width / 2, paletteBox.y + paletteBox.height / 2, { steps: 8 });
+await page.mouse.up();
+await sleep(200);
+check(
+  "a quick colour dropped back on the palette is removed",
+  JSON.stringify(await quickColours()) === JSON.stringify(["#333B61", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb"]),
+  JSON.stringify(await quickColours())
+);
+
+// At the cap of eight, a drop on a swatch replaces it.
+for (const colour of ["#00a6a6", "#66bfbf", "#ff8a4c"]) {
+  const src = await page.getByRole("dialog", { name: "More colours" }).getByRole("button", { name: `Use ${colour}` }).boundingBox();
+  const last = await quickBox((await quickColours()).length - 1);
+  await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(last.x + last.width + 10, last.y + last.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await sleep(150);
+}
+const atCap = await quickColours();
+const pink = await page.getByRole("dialog", { name: "More colours" }).getByRole("button", { name: "Use #d946ef" }).boundingBox();
+const target = await quickBox(2);
+await page.mouse.move(pink.x + pink.width / 2, pink.y + pink.height / 2);
+await page.mouse.down();
+await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 8 });
+await sleep(100);
+const replaceShown = (await page.locator("[data-quick-colours] [data-replace]").count()) === 1;
+await page.mouse.up();
+await sleep(200);
+const replaced = await quickColours();
+check(
+  "with eight quick colours, a palette colour dropped on one replaces it",
+  atCap.length === 8 && replaceShown && replaced.length === 8 && replaced[2] === "#d946ef" && !replaced.includes("#e4572e"),
+  JSON.stringify({ atCap, replaceShown, replaced })
+);
+
+// My colours: "+" opens the picker; a typed hex is added and chosen.
+await page.getByTestId("add-colour").click();
+await page.getByTestId("colour-hex").fill("#12ab9f");
+await page.getByTestId("colour-save").click();
+await sleep(150);
+check(
+  "“+” under My colours adds a typed colour, and it becomes the active colour",
+  (await page.getByTestId("my-colours").getByRole("button", { name: "Use #12ab9f" }).count()) === 1 &&
+    (await page.getByTestId("my-colours").getByRole("button", { name: "Use #12ab9f" }).getAttribute("aria-pressed")) === "true",
+  JSON.stringify(await page.getByTestId("my-colours").locator("[data-custom-colour]").evaluateAll((els) => els.map((el) => el.title)))
+);
+// A custom colour drags to the toolbar like a built-in one (replacing at the cap).
+const custom = await page.getByTestId("my-colours").getByRole("button", { name: "Use #12ab9f" }).boundingBox();
+const slot0 = await quickBox(0);
+await page.mouse.move(custom.x + custom.width / 2, custom.y + custom.height / 2);
+await page.mouse.down();
+await page.mouse.move(slot0.x + slot0.width / 2, slot0.y + slot0.height / 2, { steps: 8 });
+await page.mouse.up();
+await sleep(200);
+check("a custom colour drags onto the toolbar like a built-in one", (await quickColours())[0] === "#12ab9f", JSON.stringify(await quickColours()));
+// Holding it (a right click with a mouse) opens its editor; Delete removes it.
+await page.getByTestId("my-colours").getByRole("button", { name: "Use #12ab9f" }).click({ button: "right" });
+const editorOpen = (await page.getByTestId("colour-editor").count()) === 1 && (await page.getByTestId("colour-hex").inputValue()) === "#12ab9f";
+await page.getByTestId("colour-delete").click();
+await sleep(150);
+prefsOnServer = await serverPrefs();
+check(
+  "holding a custom colour opens its editor, and Delete removes it from My colours",
+  editorOpen && (await page.getByTestId("my-colours").locator("[data-custom-colour]").count()) === 0 && prefsOnServer?.custom_colours?.length === 0,
+  JSON.stringify({ editorOpen, prefsOnServer })
+);
+await page.keyboard.press("Escape");
+
+// The last quick colour stays.
+await page.evaluate(() => window.__altu.account.preferences.set({ custom: [], quick: ["#e4572e"] }));
+await sleep(100);
+const only = await quickBox(0);
+await page.mouse.move(only.x + only.width / 2, only.y + only.height / 2);
+await page.mouse.down();
+await page.mouse.move(only.x + only.width / 2, only.y + 40, { steps: 4 });
+const lastTrash = await page.getByTestId("quick-colour-trash");
+const lastTrashBox = await lastTrash.boundingBox();
+const lastDisabled = (await lastTrash.getAttribute("data-disabled")) !== null;
+await page.mouse.move(lastTrashBox.x + lastTrashBox.width / 2, lastTrashBox.y + lastTrashBox.height / 2, { steps: 4 });
+await page.mouse.up();
+await sleep(150);
+check("the last quick colour cannot be removed", lastDisabled && JSON.stringify(await quickColours()) === JSON.stringify(["#e4572e"]));
+
+// Settings → Reset colours to defaults.
+await page.getByRole("button", { name: "Account" }).click();
+await page.getByTestId("open-settings").click();
+await page.getByTestId("settings").waitFor();
+await page.getByTestId("settings-reset-colours").click();
+await page.getByTestId("settings-reset-colours-done").waitFor();
+await page.keyboard.press("Escape");
+await page.getByTestId("settings").waitFor({ state: "detached" }).catch(() => {});
+prefsOnServer = await serverPrefs();
+check(
+  "Settings → Reset colours to defaults brings back the six quick colours and empties My colours, on the account too",
+  JSON.stringify(await quickColours()) === JSON.stringify(sixColours) &&
+    JSON.stringify(prefsOnServer?.quick_colours) === JSON.stringify(sixColours) && prefsOnServer?.custom_colours?.length === 0,
+  JSON.stringify({ quick: await quickColours(), prefsOnServer })
+);
+
+// ── Board backgrounds: paper, colour, grid settings (spec §13, §14.4) ──
+canvasId = await openNewCanvas(page);
+const openBackground = async () => {
+  await page.getByRole("button", { name: "More tools" }).click();
+  await page.getByRole("dialog", { name: "More tools" }).getByRole("button", { name: "Background" }).click();
+  await page.getByTestId("background-panel").waitFor();
+};
+const closeMenu = async () => {
+  await page.keyboard.press("Escape");
+  await page.getByTestId("background-panel").waitFor({ state: "detached" }).catch(() => {});
+};
+const panel = () => page.getByTestId("background-panel");
+await openBackground();
+const papers = await panel().locator("[data-paper]").evaluateAll((els) => els.map((el) => el.dataset.paper));
+check(
+  "⋯ → Background opens the panel with the six papers, Square grid chosen",
+  JSON.stringify(papers) === JSON.stringify(["blank", "square", "dot", "lined", "graph", "isometric"]) &&
+    (await panel().locator('[data-paper="square"]').getAttribute("aria-pressed")) === "true",
+  JSON.stringify(papers)
+);
+await panel().locator('[data-paper="lined"]').click();
+await panel().getByRole("button", { name: "Cream" }).click();
+await panel().locator('[data-spacing="large"]').click();
+await panel().locator('[data-lines="2"]').click();
+await panel().getByRole("button", { name: "Margin line" }).click();
+b = await readBoard();
+const creamLined = { color: "#f6f0e1", grid: true, lineOpacity: 0.16, major: true, margin: true, pattern: "lined", spacing: "large" };
+check("choosing Lined, Cream, Large, Strong and the margin line stores them with the board", JSON.stringify(b.background) === JSON.stringify(creamLined), JSON.stringify(b.background));
+await closeMenu();
+const paperPixel = await pixelAt(700, 615);
+check("the board is painted in the chosen colour", paperPixel[0] > 215 && paperPixel[1] > 210 && paperPixel[2] > 195, JSON.stringify(paperPixel));
+// Default white ink, drawn on light paper: stored white, shown near-black.
+await page.keyboard.press("p");
+await page.getByRole("button", { name: "Use #ffffff" }).click();
+await drag([[500, 500], [640, 500], [640, 520], [500, 520]]);
+b = await readBoard();
+const inkStroke = b.strokes.at(-1);
+const inkPixel = await pixelAt(570, 500);
+const swatchShown = await page.getByRole("button", { name: "Use #ffffff" }).evaluate((el) => getComputedStyle(el).backgroundColor);
+check(
+  "default white ink is stored as #ffffff but shown near-black on light paper, swatch too",
+  inkStroke?.color === "#ffffff" && inkPixel.every((c) => c < 90) && swatchShown === "rgb(26, 26, 26)",
+  JSON.stringify({ color: inkStroke?.color, inkPixel, swatchShown })
+);
+await page.keyboard.press("Meta+z");
+b = await readBoard();
+check("undo takes back the stroke but not the background", b.strokes.length === 0 && b.background?.color === "#f6f0e1", JSON.stringify(b.background));
+await page.reload();
+await page.waitForSelector("canvas");
+await sleep(800);
+b = await readBoard();
+const reloadPixel = await pixelAt(700, 615);
+check(
+  "the background is kept after a reload",
+  JSON.stringify(b.background) === JSON.stringify(creamLined) && reloadPixel[0] > 215 && reloadPixel[2] > 195,
+  JSON.stringify({ background: b.background, reloadPixel })
+);
+// The Grid tile: Blank and back, the paper kept.
+await page.getByRole("button", { name: "More tools" }).click();
+await page.getByRole("dialog", { name: "More tools" }).getByRole("button", { name: "Grid" }).click();
+b = await readBoard();
+const blankStored = b.background?.grid === false && b.background?.pattern === "lined";
+await page.getByRole("dialog", { name: "More tools" }).getByRole("button", { name: "Grid" }).click();
+b = await readBoard();
+await page.keyboard.press("Escape");
+check("the Grid tile switches the paper to Blank and back, saved with the board", blankStored && JSON.stringify(b.background) === JSON.stringify(creamLined), JSON.stringify(b.background));
+// A custom colour from the hex field.
+await openBackground();
+await panel().getByRole("textbox", { name: "Hex colour" }).fill("#2a4d3c");
+await panel().getByRole("textbox", { name: "Hex colour" }).press("Enter");
+b = await readBoard();
+const customOk = b.background?.color === "#2a4d3c";
+await panel().getByRole("button", { name: "White" }).click();
+await panel().locator('[data-paper="dot"]').click();
+b = await readBoard();
+check("a typed hex colour becomes the background", customOk && b.background?.color === "#ffffff" && b.background?.pattern === "dot", JSON.stringify(b.background));
+await closeMenu();
+const lastChoice = await page.evaluate(() => JSON.parse(localStorage.getItem("canvas.lastBackground") ?? "null"));
+canvasId = await openNewCanvas(page);
+b = await readBoard();
+check(
+  "a new board gets the last background chosen on this device",
+  lastChoice?.color === "#ffffff" && lastChoice?.pattern === "dot" && JSON.stringify(b.background) === JSON.stringify(lastChoice),
+  JSON.stringify({ lastChoice, background: b.background })
+);
+// Back to the default, so later boards start black with the square grid.
+await openBackground();
+await panel().getByRole("button", { name: "Black" }).click();
+await panel().locator('[data-paper="square"]').click();
+await panel().locator('[data-spacing="medium"]').click();
+await panel().locator('[data-lines="1"]').click();
+await closeMenu();
 
 check("no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
