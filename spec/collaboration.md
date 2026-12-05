@@ -374,7 +374,7 @@ Google Drive.
 A page of its own, modelled on Recently deleted (behaviour spec §17.2).
 
 - **Opening it:** a link **Shared with me** / **Delat med mig** in the
-  library header, beside Recently deleted, with a small pink pill counting
+  library header, beside Recently deleted, with a small lavender pill counting
   shares never opened (`opened_at` null), hidden at 0. Route: web
   `/app/shared` (`/app/shared?folder=<uuid>` inside a shared folder); iPad
   a library screen of its own.

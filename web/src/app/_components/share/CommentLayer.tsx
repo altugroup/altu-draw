@@ -14,7 +14,7 @@ import { getApp } from "../../_lib/store/account";
 import { boardExtras } from "../../_lib/store/boardExtras";
 import type { AuthorShown, CommentsStore } from "../../_lib/store/comments";
 import { useCamera } from "../board/useEngineState";
-import { colourOf } from "./PresenceLayer";
+import { colourOf, inkOn } from "./PresenceLayer";
 import { useSafety, type ReportTarget } from "./Safety";
 import styles from "./teaching.module.css";
 
@@ -159,7 +159,7 @@ function CommentItem({
   return (
     <div className={styles.comment} data-comment-id={comment.id} data-testid={isRoot ? "comment-root" : "comment-reply"}>
       <div className={styles.commentHead}>
-        <span className={styles.small} style={{ background: shownColour(author, store) }}>
+        <span className={styles.small} style={{ background: shownColour(author, store), color: inkOn(shownColour(author, store)) }}>
           {author.kind === "former" ? "?" : initials(name) || "?"}
         </span>
         <span className={styles.author} data-testid="comment-author">
@@ -365,7 +365,7 @@ export function CommentLayer({ engine, lang, writable }: { engine: BoardEngine; 
             key={thread.root.id}
             onClick={() => boardExtras.openThread(extras.openThread === thread.root.id ? null : thread.root.id)}
             onPointerDown={(event) => event.stopPropagation()}
-            style={{ background: shownColour(author, store), left: at.x, top: at.y }}
+            style={{ background: shownColour(author, store), color: inkOn(shownColour(author, store)), left: at.x, top: at.y }}
             type="button"
           >
             {author.kind === "former" ? "?" : initials(name) || "?"}

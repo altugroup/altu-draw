@@ -527,7 +527,7 @@ struct LibraryView: View {
                             .padding(.horizontal, 6)
                             .frame(minWidth: 20, minHeight: 20)
                             .foregroundStyle(Color(Tokens.Color.brandNavy))
-                            .background(RoundedRectangle(cornerRadius: 10).fill(Color(Tokens.Color.brandPink)))
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Color(Tokens.Color.brandLavender)))
                             .accessibilityIdentifier("trash-count")
                     }
                 }
@@ -540,7 +540,7 @@ struct LibraryView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: Tokens.Radius.control)
-                        .strokeBorder(dropTarget == LibraryView.trashDrop ? Color(Tokens.Color.brandPink) : .clear, lineWidth: 2)
+                        .strokeBorder(dropTarget == LibraryView.trashDrop ? Color(Tokens.Color.brandLavender) : .clear, lineWidth: 2)
                 )
                 .opacity(showTrash || dropTarget == LibraryView.trashDrop ? 1 : 0.85)
                 .contentShape(Rectangle())
@@ -594,7 +594,7 @@ struct LibraryView: View {
         VStack(spacing: 14) {
             BrandMark(size: LibraryMetrics.emptyMark)
                 .background(
-                    RoundedRectangle(cornerRadius: 16 + 8).fill(Color(Tokens.Color.brandPink)).padding(-8)
+                    RoundedRectangle(cornerRadius: 16 + 8).fill(Color(Tokens.Color.brandLavender)).padding(-8)
                 )
                 .padding(.bottom, 4)
             Text(folderId == nil ? strings.noBoardsYet : strings.folderEmpty)
@@ -639,7 +639,7 @@ struct LibraryView: View {
                     } else if let board = snapshots[item.id] {
                         BoardThumbnail(id: item.id, board: board, version: model.boardsVersion, pictures: pictures)
                     }
-                    if isSelected { Color(Tokens.Color.brandTeal).opacity(0.3).allowsHitTesting(false) }
+                    if isSelected { Color(Tokens.Color.brandLavender).opacity(0.3).allowsHitTesting(false) }
                 }
                 .overlay(alignment: .topLeading) {
                     if selecting { SelectCheck(selected: isSelected).padding(8) }
@@ -727,7 +727,7 @@ struct LibraryView: View {
         .overlay(
             RoundedRectangle(cornerRadius: Tokens.Radius.card)
                 .strokeBorder(
-                    Color(isSelected ? Tokens.Color.brandNavy : hovered == item.id ? Tokens.Color.brandTeal : LibraryMetrics.line),
+                    Color(isSelected ? Tokens.Color.brandNavy : hovered == item.id ? Tokens.Color.brandLavender : LibraryMetrics.line),
                     lineWidth: isSelected ? 2 : 1
                 )
         )
@@ -775,7 +775,7 @@ struct LibraryView: View {
                         .padding(.horizontal, 6)
                         .frame(minWidth: 20, minHeight: 20)
                         .foregroundStyle(Color(Tokens.Color.brandNavy))
-                        .background(RoundedRectangle(cornerRadius: 10).fill(Color(Tokens.Color.brandPink)))
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Color(Tokens.Color.brandLavender)))
                         .accessibilityIdentifier("shared-new-count")
                 }
             }

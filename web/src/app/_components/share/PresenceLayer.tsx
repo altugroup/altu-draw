@@ -27,7 +27,25 @@ import styles from "./presence.module.css";
  * Render only; none of it is stored or becomes a board item.
  */
 
-export const colourOf = (index: number | null | undefined) => PRESENCE_COLOURS[(index ?? 0) % PRESENCE_COLOURS.length] ?? "#333b61";
+export const colourOf = (index: number | null | undefined) => PRESENCE_COLOURS[(index ?? 0) % PRESENCE_COLOURS.length] ?? "#171c38";
+
+/**
+ * The text colour on a presence colour: ink navy on the light ones (lime,
+ * lavender, the yellows), where white would fall under 3:1, else white.
+ */
+export function inkOn(hex: string): string {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return "#ffffff";
+  const linear = (pair: string) => {
+    const c = parseInt(pair, 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * linear(m[1]!) + 0.7152 * linear(m[2]!) + 0.0722 * linear(m[3]!);
+  return luminance > 0.3 ? "#171c38" : "#ffffff";
+}
+
+/** Inline style for an element coloured `hex` whose labels read `--on-presence`. */
+export const presenceStyle = (hex: string) => ({ color: hex, "--on-presence": inkOn(hex) }) as React.CSSProperties;
 
 /** The presence `tool` for the engine's tool and brush (§4.6). */
 function toolOf(ui: BoardUiState): string {
@@ -222,7 +240,7 @@ export function PresenceLayer({ engine }: { engine: BoardEngine }) {
                   className={styles.outline}
                   data-testid="presence-outline"
                   key={`view:${cursor.userId}`}
-                  style={{ color: colour(cursor.userId), height: h * camera.zoom, left: at.x, top: at.y, width: w * camera.zoom }}
+                  style={{ ...presenceStyle(colour(cursor.userId)), height: h * camera.zoom, left: at.x, top: at.y, width: w * camera.zoom }}
                 >
                   <span className={styles.cornerLabel}>
                     <span>{name(cursor.userId)}</span>
@@ -241,7 +259,7 @@ export function PresenceLayer({ engine }: { engine: BoardEngine }) {
             data-testid="presence-typing"
             data-text-id={id}
             key={`typing:${id}`}
-            style={{ color: colourOf(lock.colour), height: box.height * camera.zoom, left: at.x, top: at.y, width: box.width * camera.zoom }}
+            style={{ ...presenceStyle(colourOf(lock.colour)), height: box.height * camera.zoom, left: at.x, top: at.y, width: box.width * camera.zoom }}
           >
             <span className={styles.label}>
               <span>{p.isTyping(lock.name || p.someone)}</span>
@@ -261,7 +279,7 @@ export function PresenceLayer({ engine }: { engine: BoardEngine }) {
               <svg height="18" viewBox="0 0 14 18" width="14">
                 <path d="M1 1 L1 15 L5 11 L8 17 L10 16 L7 10 L13 10 Z" fill={hue} stroke="#fff" strokeLinejoin="round" strokeWidth="1.2" />
               </svg>
-              <span className={styles.pill} style={{ background: hue }}>
+              <span className={styles.pill} style={{ background: hue, color: inkOn(hue) }}>
                 {name(cursor.userId)}
               </span>
             </div>

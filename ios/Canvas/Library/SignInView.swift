@@ -119,7 +119,7 @@ struct SignInView: View {
                     .font(.canvas(size: wide ? 54 : 46, weight: .heavy))
                     .tracking(-1.2)
                     .lineSpacing(-6)
-                    .foregroundStyle(Color(Tokens.Color.brandYellow))
+                    .foregroundStyle(Color(Tokens.Color.brandLime))
                     .frame(maxWidth: wide ? 520 : 560, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -128,7 +128,7 @@ struct SignInView: View {
                     ForEach(Array(strings.signInBenefits.enumerated()), id: \.offset) { index, benefit in
                         HStack(spacing: 12) {
                             BrandMark.Squiggle()
-                                .stroke(Color([Tokens.Color.brandPink, Tokens.Color.brandTeal, Tokens.Color.brandYellow][index % 3]),
+                                .stroke(Color([Tokens.Color.brandLavender, Tokens.Color.white, Tokens.Color.brandLime][index % 3]),
                                         style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
                                 .frame(width: 38, height: 38)
                                 .frame(width: 26, height: 18)
@@ -172,7 +172,7 @@ struct SignInView: View {
             .overlay(alignment: .topTrailing) {
                 BrandMark.Squiggle()
                     .trim(from: 0, to: drawn ? 1 : 0)
-                    .stroke(Color(Tokens.Color.brandYellow), style: StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round))
+                    .stroke(Color(Tokens.Color.brandLime), style: StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round))
                     .frame(width: 330, height: 330)
                     .offset(x: wide ? 18 : 60, y: -96)
                     .allowsHitTesting(false)
@@ -206,9 +206,9 @@ struct SignInView: View {
                     .padding(.horizontal, 14)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
-                        RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color(Tokens.Color.brandYellow).opacity(0.22))
+                        RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color(Tokens.Color.brandLime).opacity(0.22))
                     )
-                    .overlay(alignment: .leading) { Rectangle().fill(Color(Tokens.Color.brandYellow)).frame(width: 4) }
+                    .overlay(alignment: .leading) { Rectangle().fill(Color(Tokens.Color.brandLime)).frame(width: 4) }
                     .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.control))
             } else if ShareModel.shared.pendingLink != nil {
                 // A shared board's link opened while signed out (collaboration §1.4).
@@ -365,10 +365,10 @@ struct SignInView: View {
     private var trust: some View {
         VStack(alignment: .leading, spacing: 6) {
             Rectangle().fill(look.line).frame(height: 1).padding(.bottom, 8)
-            trustLine(Tokens.Color.brandYellow) { Text(strings.signInTrustFree) }
+            trustLine(Tokens.Color.brandLime) { Text(strings.signInTrustFree) }
             if SignInLook.altuHosted {
-                trustLine(Tokens.Color.brandTeal) { Text(strings.signInTrustChalmers) }
-                trustLine(Tokens.Color.brandPink) { Text(strings.signInTrustEu) }
+                trustLine(Tokens.Color.white) { Text(strings.signInTrustChalmers) }
+                trustLine(Tokens.Color.brandLavender) { Text(strings.signInTrustEu) }
             }
             trustLine(Tokens.Color.brandNavyRaised) {
                 HStack(spacing: 4) {

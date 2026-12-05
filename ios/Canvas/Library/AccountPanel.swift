@@ -16,7 +16,7 @@ enum SaveState: String {
         switch self {
         case .saved: return Tokens.Color.statusSuccess
         case .offline: return Tokens.Color.statusDanger
-        case .waiting: return Tokens.Color.brandYellow
+        case .waiting: return Tokens.Color.statusWaiting
         }
     }
 
@@ -24,7 +24,7 @@ enum SaveState: String {
         switch self {
         case .saved: return Tokens.Color.statusSuccess
         case .offline: return Tokens.Color.statusDangerText
-        case .waiting: return Tokens.Color.brandYellow
+        case .waiting: return Tokens.Color.statusWaiting
         }
     }
 

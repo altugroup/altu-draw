@@ -108,7 +108,7 @@
 }
 
 .reaction:hover:not(:disabled) {
-  background: rgba(51, 59, 97, 0.08);
+  background: rgba(23, 28, 56, 0.08);
 }
 
 .reaction:disabled {
@@ -275,7 +275,7 @@
   padding: 3px 8px;
   border: 0;
   border-radius: 6px;
-  background: rgba(51, 59, 97, 0.08);
+  background: rgba(23, 28, 56, 0.08);
   color: inherit;
   font: inherit;
   font-size: 0.78rem;
@@ -290,7 +290,7 @@
   width: 100%;
   min-height: 56px;
   padding: 8px;
-  border: 1px solid rgba(51, 59, 97, 0.25);
+  border: 1px solid rgba(23, 28, 56, 0.25);
   border-radius: 8px;
   font: inherit;
   resize: vertical;

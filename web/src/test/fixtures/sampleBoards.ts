@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { shapeFromDrag, type ShapeKind } from "../../app/_lib/board/geometry";
 import { translateContent } from "../../app/_lib/board/content";
 import type { Brush, Point, StrokeGeometry, TextBox } from "../../app/_lib/board/types";
-import { INK_PALETTE } from "../../app/_lib/tokens.generated";
+// The palette at the time the samples were drawn (format v1); the app's own has changed since.
+import { FORMAT_PALETTE } from "../../app/_lib/codec/colors";
 import { precisionForZoom } from "../../app/_lib/codec/quantize";
 import { recognizeShape } from "../../app/_lib/shapeSnap";
 import { fixturePath } from "../fixtures";
@@ -135,7 +136,7 @@ const circleOutline = (cx: number, cy: number, r: number, turns = 1.04): Point[]
 function penBasics(): FixtureBoard {
   const m = new Maker(101);
   // A row of waves, one per palette colour, growing in width.
-  INK_PALETTE.forEach((color, i) => {
+  FORMAT_PALETTE.forEach((color, i) => {
     const y = 60 + i * 34;
     m.curve(
       Array.from({ length: 9 }, (_, k) => ({ x: 60 + k * 70, y: y + (k % 2 ? -12 : 12) })),
@@ -214,9 +215,9 @@ function shapes(): FixtureBoard {
         { x: centre.x + d.dx / 2, y: centre.y + d.dy / 2 },
         camera,
         {
-          color: INK_PALETTE[(row * 4 + column) % INK_PALETTE.length],
+          color: FORMAT_PALETTE[(row * 4 + column) % FORMAT_PALETTE.length],
           // Closed shapes in the last two columns are filled.
-          ...(column >= 2 && kind !== "line" ? { fill: INK_PALETTE[(row + column + 5) % INK_PALETTE.length] } : {}),
+          ...(column >= 2 && kind !== "line" ? { fill: FORMAT_PALETTE[(row + column + 5) % FORMAT_PALETTE.length] } : {}),
           width: 1.5 + column,
         }
       );
@@ -346,7 +347,7 @@ function eraserUndo(): FixtureBoard {
   const sync: FixtureSync = { records: [], tombstones: [] };
   const line = (row: number) =>
     m.curve([{ x: 80, y: 80 + row * 60 }, { x: 300, y: 60 + row * 60 }, { x: 560, y: 95 + row * 60 }], HOME, {
-      color: INK_PALETTE[(row * 2) % INK_PALETTE.length],
+      color: FORMAT_PALETTE[(row * 2) % FORMAT_PALETTE.length],
       width: 3,
     });
   const stamp = (id: string, oc: number, op: string, c = oc, p = op) => sync.records.push({ c, id, oc, op, p });

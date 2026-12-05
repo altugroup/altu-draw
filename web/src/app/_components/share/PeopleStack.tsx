@@ -17,7 +17,7 @@ import { REACTIONS, type Reaction } from "../../_lib/sync/teaching";
 import { REACTION_EMOJI, useTeachingStrings } from "../../_lib/share/teachingStrings";
 import type { LiveTeaching } from "../../_lib/store/liveTeaching";
 import { Popover } from "../ui/Popover";
-import { colourOf, myView } from "./PresenceLayer";
+import { colourOf, inkOn, myView } from "./PresenceLayer";
 import teachingStyles from "./teaching.module.css";
 import { useSafety } from "./Safety";
 import { ShareDialog, type ShareTarget } from "./ShareDialog";
@@ -35,7 +35,7 @@ const roleText = (role: Person["role"], p: PresenceStrings) => (role === "owner"
 
 function Circle({ bubble, person, testId }: { bubble?: Reaction | null; person: Person | null; testId?: string }) {
   const circle = (
-    <span className={styles.avatar} data-testid={testId} style={{ background: colourOf(person?.colour) }}>
+    <span className={styles.avatar} data-testid={testId} style={{ background: colourOf(person?.colour), color: inkOn(colourOf(person?.colour)) }}>
       {initials(person?.name ?? "") || "?"}
     </span>
   );
@@ -303,7 +303,7 @@ function Overview({ engine, onClose, room }: { engine: BoardEngine; onClose: () 
       >
         {content && map ? (
           <rect
-            fill="rgba(51, 59, 97, 0.18)"
+            fill="rgba(23, 28, 56, 0.18)"
             height={(content.maxY - content.minY) * map.zoom}
             width={(content.maxX - content.minX) * map.zoom}
             x={content.minX * map.zoom + map.x}
@@ -314,7 +314,7 @@ function Overview({ engine, onClose, room }: { engine: BoardEngine; onClose: () 
           const r = rect(view);
           return r ? <rect fill="none" key={userId} stroke={colourOf(room.person(userId)?.colour)} strokeWidth={1.5} {...r} /> : null;
         })}
-        {mine && rect(mine) ? <rect fill="none" stroke="#333b61" strokeDasharray="3 2" strokeWidth={1} {...rect(mine)!} /> : null}
+        {mine && rect(mine) ? <rect fill="none" stroke="#171c38" strokeDasharray="3 2" strokeWidth={1} {...rect(mine)!} /> : null}
       </svg>
       <p>{p.overviewHint}</p>
     </div>

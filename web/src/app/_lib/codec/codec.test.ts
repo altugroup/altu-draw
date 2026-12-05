@@ -123,9 +123,15 @@ describe("primitives, by hand", () => {
     expect(crc32(data)).toBe(zlib.crc32(data));
   });
 
-  it("the palette table is the app's ink palette, spelling included", () => {
-    expect([...FORMAT_PALETTE]).toEqual(INK_PALETTE);
-    expect(readFixtureJson<{ ink: { palette: string[] } }>("..", "spec", "tokens.json").ink.palette).toEqual([...FORMAT_PALETTE]);
+  it("the palette table is frozen; the app's palette since differs only in the rebranded colours", () => {
+    expect([...FORMAT_PALETTE]).toEqual([
+      "#ffffff", "#333B61", "#FFDE59", "#F7B5A6", "#00a6a6", "#66bfbf", "#e4572e", "#ff8a4c",
+      "#f5c542", "#2e7d32", "#7ac943", "#7b2cbf", "#d946ef", "#2563eb", "#64748b",
+    ]);
+    const tokens = readFixtureJson<{ ink: { palette: string[] } }>("..", "spec", "tokens.json").ink.palette;
+    expect(tokens).toEqual(INK_PALETTE);
+    // Ink navy, lime and lavender took the old brand colours' places; they are written as RGBA.
+    expect(INK_PALETTE.filter((colour, i) => colour !== FORMAT_PALETTE[i])).toEqual(["#171C38", "#C8F169", "#B9ADFF"]);
   });
 
   it("ids", () => {

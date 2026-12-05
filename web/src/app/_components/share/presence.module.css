@@ -76,7 +76,7 @@
   padding: 6px 10px;
   border: 0;
   border-radius: 8px;
-  background: rgba(51, 59, 97, 0.08);
+  background: rgba(23, 28, 56, 0.08);
   color: inherit;
   font: inherit;
   font-size: 0.82rem;
@@ -102,7 +102,7 @@
 }
 
 .menuItem:hover {
-  background: rgba(51, 59, 97, 0.08);
+  background: rgba(23, 28, 56, 0.08);
 }
 
 .separator {
@@ -182,7 +182,7 @@
 }
 
 .label > span {
-  color: #fff;
+  color: var(--on-presence, #fff);
 }
 
 .cornerLabel {
@@ -198,7 +198,7 @@
 }
 
 .cornerLabel > span {
-  color: #fff;
+  color: var(--on-presence, #fff);
 }
 
 /* ── The overview (Where is everyone) ── */
@@ -211,7 +211,7 @@
   padding: 8px;
   border-radius: 12px;
   background: #fff;
-  box-shadow: 0 6px 24px rgba(51, 59, 97, 0.25);
+  box-shadow: 0 6px 24px rgba(23, 28, 56, 0.25);
   color: var(--t-color-brand-navy);
   font-size: 0.8rem;
 }
@@ -228,6 +228,6 @@
 .map {
   display: block;
   border-radius: 6px;
-  background: rgba(51, 59, 97, 0.06);
+  background: rgba(23, 28, 56, 0.06);
   cursor: crosshair;
 }

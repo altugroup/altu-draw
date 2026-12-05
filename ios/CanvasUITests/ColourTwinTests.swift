@@ -8,7 +8,7 @@ import XCTest
 /// memory there. The account parts (stage2-098, stage2-109) are in
 /// `ColourAccountTwinTests`.
 final class ColourTwinTests: BoardTestCase {
-    static let six = ["#ffffff", "#333B61", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"]
+    static let six = ["#ffffff", "#171C38", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"]
 
     var quick: [String] { field("quick").split(separator: ",").map(String.init) }
 
@@ -43,7 +43,7 @@ final class ColourTwinTests: BoardTestCase {
         openPalette()
 
         // A palette colour dropped between the second and third quick colours.
-        let q1 = frame("swatch-#333B61")
+        let q1 = frame("swatch-#171C38")
         let q2 = frame("swatch-#e4572e")
         let between = CGPoint(x: (q1.maxX + q2.minX) / 2, y: q1.midY)
         dragColour("palette-#7b2cbf", to: between)
@@ -54,7 +54,7 @@ final class ColourTwinTests: BoardTestCase {
             XCTAssertEqual(preview[0], Double(between.x), accuracy: 3, "stage2-096")
             XCTAssertEqual(preview[1], Double(between.y), accuracy: 3, "stage2-096")
         }
-        XCTAssertEqual(quick, ["#ffffff", "#333B61", "#7b2cbf", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"], "stage2-097")
+        XCTAssertEqual(quick, ["#ffffff", "#171C38", "#7b2cbf", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"], "stage2-097")
         XCTAssertEqual(field("menu"), "palette", "stage2-099: the palette stays open")
         XCTAssertEqual(field("color"), colour, "stage2-099: the active colour is unchanged")
         XCTAssertFalse(exists("quick-colour-gap"), "the gap goes with the drag")
@@ -63,17 +63,17 @@ final class ColourTwinTests: BoardTestCase {
         let fourth = frame("swatch-#e4572e")
         let fifth = frame("swatch-#2563eb")
         dragColour("swatch-#ffffff", to: CGPoint(x: (fourth.maxX + fifth.minX) / 2, y: fourth.midY))
-        XCTAssertEqual(quick, ["#333B61", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb", "#2e7d32", "#f5c542"], "stage2-100")
+        XCTAssertEqual(quick, ["#171C38", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb", "#2e7d32", "#f5c542"], "stage2-100")
 
         // Remove: onto the trash under the toolbar.
         dragColour("swatch-#2e7d32", to: trashPoint)
         XCTAssertEqual(field("colourTrash"), "over", "stage2-101: the trash lit up")
-        XCTAssertEqual(quick, ["#333B61", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb", "#f5c542"], "stage2-101")
+        XCTAssertEqual(quick, ["#171C38", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb", "#f5c542"], "stage2-101")
         XCTAssertFalse(exists("quick-colour-trash"), "stage2-102")
 
         // Remove: back onto the palette.
         dragColour("swatch-#f5c542", to: centre(frame("palette-menu")))
-        XCTAssertEqual(quick, ["#333B61", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb"], "stage2-103")
+        XCTAssertEqual(quick, ["#171C38", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb"], "stage2-103")
 
         // At the cap of eight, a drop on a swatch replaces it.
         for added in ["#00a6a6", "#66bfbf", "#ff8a4c"] {

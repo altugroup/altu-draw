@@ -5,16 +5,15 @@
   /* Colours */
   --t-color-white: #ffffff;
   --t-color-black: #000000;
-  --t-color-brand-navy: #333b61;
-  --t-color-brand-yellow: #ffde59;
-  --t-color-brand-pink: #f7b5a6;
-  --t-color-brand-teal: #94dede;
-  --t-color-brand-navy-raised: #454e7d;
-  --t-color-brand-yellow-hover: #f5d145;
+  --t-color-brand-navy: #171c38;
+  --t-color-brand-lime: #c8f169;
+  --t-color-brand-lavender: #b9adff;
+  --t-color-brand-navy-raised: #2a3160;
+  --t-color-brand-lime-hover: #b6e04f;
   --t-color-library-background: #f5f6fa;
-  --t-color-library-ink-soft: #6b7194;
-  --t-color-library-line: rgba(51, 59, 97, 0.12);
-  --t-color-library-folder-preview: #e2f5f5;
+  --t-color-library-ink-soft: #5d6283;
+  --t-color-library-line: rgba(23, 28, 56, 0.12);
+  --t-color-library-folder-preview: #efedff;
   --t-color-library-danger: #c23b3b;
   --t-color-panel-background: #0e1020;
   --t-color-panel-raised: #1a1f3a;
@@ -40,6 +39,7 @@
   --t-color-status-danger-text: #f3a6a6;
   --t-color-status-error-text: #a13418;
   --t-color-status-success: #3ecf8e;
+  --t-color-status-waiting: #f5c542;
   --t-color-status-saved: #1d8a5a;
 
   /* Radii */
@@ -61,7 +61,7 @@
 
   /* Shadows */
   --t-shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.6);
-  --t-shadow-notice: 0 10px 24px rgba(51, 59, 97, 0.16);
+  --t-shadow-notice: 0 10px 24px rgba(23, 28, 56, 0.16);
   --t-shadow-pill: 0 4px 14px rgba(0, 0, 0, 0.25);
   --t-shadow-grip: 0 4px 12px rgba(0, 0, 0, 0.5);
   --t-shadow-text-grip: 0 2px 8px rgba(47, 128, 237, 0.35);

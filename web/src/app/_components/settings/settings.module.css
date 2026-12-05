@@ -51,7 +51,7 @@
 }
 
 .close:hover {
-  background: rgba(51, 59, 97, 0.08);
+  background: rgba(23, 28, 56, 0.08);
   color: var(--t-color-brand-navy);
 }
 
@@ -145,7 +145,7 @@
 }
 
 .button:hover:not(:disabled) {
-  background: rgba(51, 59, 97, 0.06);
+  background: rgba(23, 28, 56, 0.06);
 }
 
 .primary {

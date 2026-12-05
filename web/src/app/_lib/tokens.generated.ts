@@ -7,7 +7,7 @@ export const INK_DEFAULT_COLOUR = "#ffffff";
 
 export const INK_QUICK_COLOURS: string[] = [
   "#ffffff",
-  "#333B61",
+  "#171C38",
   "#e4572e",
   "#2563eb",
   "#2e7d32",
@@ -16,9 +16,9 @@ export const INK_QUICK_COLOURS: string[] = [
 
 export const INK_PALETTE: string[] = [
   "#ffffff",
-  "#333B61",
-  "#FFDE59",
-  "#F7B5A6",
+  "#171C38",
+  "#C8F169",
+  "#B9ADFF",
   "#00a6a6",
   "#66bfbf",
   "#e4572e",
@@ -41,4 +41,4 @@ export const INK_HIGHLIGHTER = { colour: "#f5c542", opacity: 0.5, size: 16 };
 export const ICON_STROKE_WIDTH = 2.6;
 
 /** The board's background (spec §13): default colour, panel presets, white ink on light paper, margin line. */
-export const BOARD_BACKGROUND = { default: "#000000", lightInk: "#1a1a1a", margin: "rgba(224, 82, 82, 0.6)", presets: ["#000000", "#333b61", "#ffffff", "#f6f0e1"] as string[] };
+export const BOARD_BACKGROUND = { default: "#000000", lightInk: "#1a1a1a", margin: "rgba(224, 82, 82, 0.6)", presets: ["#000000", "#171c38", "#ffffff", "#f6f0e1"] as string[] };

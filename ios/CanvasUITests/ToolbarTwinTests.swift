@@ -212,7 +212,7 @@ final class ToolbarTwinTests: BoardTestCase {
         element("toolbar-palette").tap()
         XCTAssertTrue(element("palette-menu").waitForExistence(timeout: 3))
         let colours = [
-            "#ffffff", "#333B61", "#FFDE59", "#F7B5A6", "#00a6a6", "#66bfbf", "#e4572e", "#ff8a4c", "#f5c542", "#2e7d32", "#7ac943",
+            "#ffffff", "#171C38", "#C8F169", "#B9ADFF", "#00a6a6", "#66bfbf", "#e4572e", "#ff8a4c", "#f5c542", "#2e7d32", "#7ac943",
         ]
         let swatches = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'palette-#'"))
         XCTAssertEqual(swatches.count, 15, "stage3-079")

@@ -3,7 +3,7 @@
 /*
  * Landing page. One loud moment: the hero is a board (navy, dot grid, like
  * the app icon) whose screenshot runs off the right edge of the page, with
- * the icon's yellow stroke drawn once under the headline. Everything after
+ * the icon's lime stroke drawn once under the headline. Everything after
  * it is quiet: white paper, navy ink, left-aligned text.
  */
 
@@ -64,7 +64,7 @@
   height: 1em;
   margin-top: 0.1em;
   overflow: visible;
-  stroke: var(--t-color-brand-yellow);
+  stroke: var(--t-color-brand-lime);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 80px;
@@ -114,7 +114,7 @@
 }
 
 .ctaPrimary {
-  background: var(--t-color-brand-yellow);
+  background: var(--t-color-brand-lime);
   color: var(--t-color-brand-navy);
 }
 
@@ -251,11 +251,11 @@
   max-width: 38ch;
 }
 
-/* Private and open source: the one teal band. */
+/* Private and open source: the one lavender band. */
 
 .private {
   align-items: center;
-  background: var(--t-color-brand-teal);
+  background: var(--t-color-brand-lavender);
   display: grid;
   gap: 32px 64px;
   grid-template-columns: minmax(0, 1fr);
@@ -332,7 +332,7 @@
 
 .planPlus {
   border-color: var(--t-color-brand-navy);
-  box-shadow: 6px 6px 0 var(--t-color-brand-yellow);
+  box-shadow: 6px 6px 0 var(--t-color-brand-lime);
 }
 
 .plan .price,

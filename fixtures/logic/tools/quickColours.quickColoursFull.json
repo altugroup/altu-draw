@@ -2,9 +2,9 @@
   "schema": "altu-canvas/logic-vectors@1",
   "area": "tools",
   "cases": [
-    {"name":"six: room","fn":"quickColours.quickColoursFull","input":{"colour":"#7b2cbf","quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"]},"expected":false},
-    {"name":"eight, new colour: full","fn":"quickColours.quickColoursFull","input":{"colour":"#d946ef","quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542","#7b2cbf","#64748b"]},"expected":true},
-    {"name":"eight, colour already there (other case): a move, not full","fn":"quickColours.quickColoursFull","input":{"colour":"#333b61","quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542","#7b2cbf","#64748b"]},"expected":false},
-    {"name":"nine (more than the cap): full","fn":"quickColours.quickColoursFull","input":{"colour":"#d946ef","quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542","#7b2cbf","#64748b","#000000"]},"expected":true}
+    {"name":"six: room","fn":"quickColours.quickColoursFull","input":{"colour":"#7b2cbf","quick":["#ffffff","#171C38","#e4572e","#2563eb","#2e7d32","#f5c542"]},"expected":false},
+    {"name":"eight, new colour: full","fn":"quickColours.quickColoursFull","input":{"colour":"#d946ef","quick":["#ffffff","#171C38","#e4572e","#2563eb","#2e7d32","#f5c542","#7b2cbf","#64748b"]},"expected":true},
+    {"name":"eight, colour already there (other case): a move, not full","fn":"quickColours.quickColoursFull","input":{"colour":"#171c38","quick":["#ffffff","#171C38","#e4572e","#2563eb","#2e7d32","#f5c542","#7b2cbf","#64748b"]},"expected":false},
+    {"name":"nine (more than the cap): full","fn":"quickColours.quickColoursFull","input":{"colour":"#d946ef","quick":["#ffffff","#171C38","#e4572e","#2563eb","#2e7d32","#f5c542","#7b2cbf","#64748b","#000000"]},"expected":true}
   ]
 }

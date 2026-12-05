@@ -2,9 +2,9 @@
   "schema": "altu-canvas/logic-vectors@1",
   "area": "tools",
   "cases": [
-    {"name":"remove the third","fn":"quickColours.removeQuickColour","input":{"index":2,"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"]},"expected":["#ffffff","#333B61","#2563eb","#2e7d32","#f5c542"]},
+    {"name":"remove the third","fn":"quickColours.removeQuickColour","input":{"index":2,"quick":["#ffffff","#171C38","#e4572e","#2563eb","#2e7d32","#f5c542"]},"expected":["#ffffff","#171C38","#2563eb","#2e7d32","#f5c542"]},
     {"name":"remove the last of two","fn":"quickColours.removeQuickColour","input":{"index":1,"quick":["#ffffff","#e4572e"]},"expected":["#ffffff"]},
     {"name":"the only one stays","fn":"quickColours.removeQuickColour","input":{"index":0,"quick":["#e4572e"]},"expected":["#e4572e"]},
-    {"name":"out of range: unchanged","fn":"quickColours.removeQuickColour","input":{"index":6,"quick":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"]},"expected":["#ffffff","#333B61","#e4572e","#2563eb","#2e7d32","#f5c542"]}
+    {"name":"out of range: unchanged","fn":"quickColours.removeQuickColour","input":{"index":6,"quick":["#ffffff","#171C38","#e4572e","#2563eb","#2e7d32","#f5c542"]},"expected":["#ffffff","#171C38","#e4572e","#2563eb","#2e7d32","#f5c542"]}
   ]
 }

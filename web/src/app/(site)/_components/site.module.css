@@ -165,7 +165,7 @@
 }
 
 .draft {
-  background: var(--t-color-brand-yellow);
+  background: var(--t-color-brand-lime);
   border-radius: var(--t-radius-control);
   font-size: 15px;
   font-weight: var(--t-font-weight-semibold);
@@ -338,7 +338,7 @@
 }
 
 .prose :global(mark.placeholder) {
-  background: var(--t-color-brand-pink);
+  background: var(--t-color-brand-lavender);
   border-radius: var(--t-radius-xs);
   padding: 0 4px;
 }
