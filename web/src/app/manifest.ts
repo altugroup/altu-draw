@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Altu Draw",
     start_url: "/app",
     display: "standalone",
-    background_color: "#11152b",
+    background_color: "#0f1329",
     theme_color: "#171c38",
     icons: [
       { src: "/icons/web-icon-192.png", sizes: "192x192", type: "image/png" },
