@@ -135,7 +135,15 @@ async function sharedFolder(access: Partial<BoardAccessJson> = {}) {
     title: "Week 1",
     ...access,
   };
-  const bobShare = fakeShare({ access: () => currentAccess, sharedWithMe: async () => [sharedRow] });
+  // Blocking Ann (§13.2) ends the share on the server.
+  let listed = true;
+  const bobShare = fakeShare({
+    access: () => currentAccess,
+    blockUser: async () => {
+      listed = false;
+    },
+    sharedWithMe: async () => (listed ? [sharedRow] : []),
+  });
   const transport = new FakeTransport();
   const bobRemote = new FakeRemote(server, BOB.id);
   const bob = new Account(BOB, new MemoryDb(), bobRemote, "00000000000000bb", () => {}, { shareRemote: bobShare.share, transport });
@@ -401,5 +409,47 @@ describe("sharing: duplicate to my boards", () => {
     const board = await bob.boards.stored(copy.id);
     expect(board?.strokes).toHaveLength(1);
     expect(board?.strokes[0].id).not.toBe(line.id);
+  });
+});
+
+describe("sharing: blocking (§13.2)", () => {
+  it("blocking the owner closes their open board and drops their shares from the device", async () => {
+    const { bob, bobShare, canvas, folder, setAccess } = await sharedFolder();
+    const page = await openPage(bob, canvas);
+    setAccess({ epoch: null, liveEligible: false, owner: null, role: null, shareRoot: null, state: "gone", title: null });
+    await bob.sharing.block(ANN.id, () => bob.live.refresh());
+    expect(bobShare.calls).toContain("blockUser");
+    expect(bob.live.lost?.id).toBe(canvas);
+    expect(bob.sharing.getEntries().map((entry) => entry.nodeId)).not.toContain(folder);
+    expect(bob.sharing.row(canvas)).toBeNull();
+    page.close();
+  });
+
+  it("Settings' list: blocked_users, then Unblock removes the row", async () => {
+    const rows = [{ blocked_at: new Date().toISOString(), colour: 2, display_name: "Ann", user_id: ANN.id }];
+    const { calls, share } = fakeShare({ blockedUsers: async () => rows, unblockUser: async () => {} });
+    const bob = new Account(BOB, new MemoryDb(), new FakeRemote(new FakeServer(), BOB.id), "00000000000000bb", () => {}, { shareRemote: share });
+    expect(bob.sharing.blocked).toBeNull();
+    await bob.sharing.loadBlocked();
+    expect(bob.sharing.isBlocked(ANN.id)).toBe(true);
+    await bob.sharing.unblock(ANN.id);
+    expect(calls).toContain("unblockUser");
+    expect(bob.sharing.blocked).toEqual([]);
+    expect(bob.sharing.isBlocked(ANN.id)).toBe(false);
+  });
+
+  it("a report is sent as given; the server's refusal reaches the caller", async () => {
+    const sent: unknown[] = [];
+    const { share } = fakeShare({
+      reportAbuse: async (report) => {
+        sent.push(report);
+        if (sent.length > 1) throw new Error("report_rate_limited");
+      },
+    });
+    const bob = new Account(BOB, new MemoryDb(), new FakeRemote(new FakeServer(), BOB.id), "00000000000000bb", () => {}, { shareRemote: share });
+    const report = { board_id: "b", details: null, item_id: null, reason: "spam" as const, reported_user_id: null };
+    await bob.sharing.report(report);
+    expect(sent).toEqual([report]);
+    await expect(bob.sharing.report(report)).rejects.toThrow("report_rate_limited");
   });
 });

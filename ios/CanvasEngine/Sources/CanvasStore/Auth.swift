@@ -146,10 +146,36 @@ public final class Auth {
     public func verifyCode(_ email: String, _ code: String) async -> String? {
         guard let answer = await post("/verify", nil, ["email": email, "token": code, "type": "email"]) else { return Auth.noConnection }
         guard (200..<300).contains(answer.status), let session = sessionOf(answer.json) else {
-            return answer.message ?? "HTTP \(answer.status)"
+            let message = answer.message ?? "HTTP \(answer.status)"
+            // App Review's demo account (spec §17.1): Auth refused the code as
+            // wrong or expired, so the web server may know it. Whatever it
+            // says, a refusal is shown as Auth's own.
+            if reviewSignInURL != nil, message.range(of: "expired|invalid", options: [.regularExpression, .caseInsensitive]) != nil,
+               let review = await reviewSession(email, code) {
+                adopt(review)
+                return nil
+            }
+            return message
         }
         adopt(session)
         return nil
+    }
+
+    /// The web server's App Review sign-in (`POST /api/auth/review-code`),
+    /// when the build has it (REVIEW_SIGNIN with WEB_URL). Nil: never asked.
+    public var reviewSignInURL: URL?
+
+    /// A session for the review account's address and code; nil for anything else.
+    private func reviewSession(_ email: String, _ code: String) async -> StoredSession? {
+        guard let reviewSignInURL else { return nil }
+        var request = URLRequest(url: reviewSignInURL)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["email": email, "code": code])
+        guard let (data, response) = try? await transport.send(request), (200..<300).contains(response.statusCode),
+              let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        else { return nil }
+        return sessionOf(json)
     }
 
     /// Email a code to the signed-in account's own address, to prove it is

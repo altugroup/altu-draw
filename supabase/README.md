@@ -399,7 +399,10 @@ the Storage API.
 Deletes `billing_events` older than 30 days, `account_deletions` older than
 35 days, `auth.audit_log_entries` (the sign-in log) older than 30 days, and
 `billing_consents` rows of deleted accounts three years after they were
-detached.
+detached, and `abuse_reports` older than 12 months
+(`20261205090000_report_block.sql`; reporting and blocking are
+spec/collaboration.md §13: `abuse_reports` insert-only for clients,
+`user_blocks`, `block_user`, `unblock_user`, `blocked_users`).
 Scheduled daily at 03:23 UTC with `pg_cron` (job
 `altu-draw-prune-operational-data`) when the migration can create that
 extension; where it cannot, the migration says so in a notice and goes on,

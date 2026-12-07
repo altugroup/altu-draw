@@ -2,15 +2,15 @@
 title: Integritetspolicy
 product: Altu Draw
 language: sv
-version: "1.4"
-last_updated: 2026-12-04
+version: "1.5"
+last_updated: 2026-12-05
 path: /privacy
 translation: privacy-policy.en.md
 ---
 
 # Integritetspolicy
 
-**Altu Draw** · Version 1.4 · Senast uppdaterad 4 december 2026
+**Altu Draw** · Version 1.5 · Senast uppdaterad 5 december 2026
 
 Den här policyn förklarar vilka personuppgifter Altu Draw behandlar,
 varför, och vilka rättigheter du har. Den gäller appen Altu Draw för iPad
@@ -62,6 +62,8 @@ App Store-appen och webbappen på https://draw.altu.se.
 | **Delade tavlor** | Vilka tavlor du är medlem i, din roll (kan redigera eller kan visa), hur du gick med (inbjuden eller via länken), vem som lade till dig och när; varje tavlas allmänna åtkomst (Begränsad, eller Alla som har länken, med dess roll). Länkens hemliga kod sparas så att ägaren kan kopiera länken igen; bara ägaren kan se den | För att låta de personer du väljer gå med i en tavla, visa vilka tavlor som delats med dig, och låta ägaren se och hantera vem som har åtkomst | Avtal (art. 6.1 b) | Medlemskap: tills du lämnar eller tas bort, ägaren ställer tillbaka tavlan till Begränsad (för dem som gick med via länken), eller tavlan eller ditt konto raderas. Länkinställningen och dess kod: tills tavlan raderas ("Återställ länk" ersätter koden, och den gamla sparas inte) |
 | **Inbjudningar** (även om personer som inte har något konto) | Den e-postadress ägaren skrev in, rollen, vem som bjöd in, när inbjudan gjordes, accepterades eller upphör | För att ge den inbjudna personen åtkomst när hen loggar in med den adressen | Berättigat intresse (art. 6.1 f): ägarens och den inbjudnas intresse av att arbeta i tavlan tillsammans. Ägaren intygar att hen får lämna adressen till oss | Tills inbjudan accepteras eller återkallas, och högst **30 dagar**; därefter raderas den |
 | **Närvaro i realtid** | Medan en delad tavla är öppen: ditt visningsnamn och din färg, roll, om du använder iPad eller webben, vilket verktyg du använder, var din markör eller pennspets är, vilken del av tavlan du tittar på, vilken textruta du skriver i och linjerna du ritar innan de sparas | För att i realtid visa de andra på tavlan vem som är där och vad de gör | Avtal (art. 6.1 b) | **Sparas inte.** Det skickas via vår databasleverantörs realtidstjänst till dem som har tavlan öppen och kastas sedan |
+| **Anmälningar** | När du anmäler en tavla, en kommentar eller en person: ditt konto-ID, tavlans ID, kommentarens ID, den anmälda personens konto-ID, anledningen du valde, de detaljer du skriver och när. Vi sparar ingen kopia av innehållet | För att granska anmälan och ta bort innehåll eller konton som bryter mot lagen eller våra villkor (användarvillkoren, avsnitt 8) | Berättigat intresse av att hålla delade tavlor trygga och upprätthålla våra villkor (art. 6.1 f); för olagligt innehåll även rättslig förpliktelse (art. 6.1 c) | **12 månader**, därefter raderas de |
+| **Blockeringar** | Vem du har blockerat, och när | För att hålla den du blockerat borta från dig: du lämnar tavlor som hen äger, hen tas bort från dina, och hens inbjudningar och länkar når dig inte längre | Avtal (art. 6.1 b); för den som blockeras, berättigat intresse av att skydda användare från oönskad kontakt (art. 6.1 f) | Tills du tar bort blockeringen eller något av kontona raderas |
 | **Prenumeration** | Om du prenumererar, plan, status, förnyelse- eller slutdatum, var du köpte (Apple eller webben), köp- eller prenumerations-ID och, vid webbköp, betaltjänstens kund-ID | För att ge dig det du betalat för och hantera uppsägning, återbetalning och ånger | Avtal (art. 6.1 b) | Så länge ditt konto finns; se avsnitt 5 om uppgifter vi måste spara |
 | **Säkerhetsloggar** | IP-adress, typ av enhet/webbläsare, tidpunkt för inloggning och anrop till vår server | För att hålla tjänsten säker, stoppa missbruk och rätta fel | Berättigat intresse av en säker och fungerande tjänst (art. 6.1 f) | 30 dagar |
 | **Meddelanden till oss** | Din e-post till supporten och det du berättar | För att svara dig | Avtal (art. 6.1 b) eller berättigat intresse av att besvara frågor (art. 6.1 f) | Upp till 24 månader efter att ärendet avslutats |
@@ -162,6 +164,16 @@ tavlan innehåller innan du delar den, särskilt uppgifter om andra
 människor, och kontrollera vad en mapp innehåller innan du delar den
 eller flyttar en tavla till en delad mapp. När du bjuder in någon via e-post intygar du att du får lämna
 hens adress till oss för det ändamålet.
+
+**Anmäla och blockera.** På en tavla som delats med dig kan du anmäla
+tavlan, en kommentar eller en person från tavlans menyer, och blockera en
+person. Bara Altu ser anmälningar; vi går igenom dem inom 24 timmar. Den
+du anmäler får inte veta vem som anmälde. Om vi vidtar åtgärder efter en
+anmälan berättar vi för den det gäller vad vi gjorde och varför
+(användarvillkoren, avsnitt 8). Den du blockerar meddelas inte heller,
+men hen kommer att se att du har lämnat hens tavlor eller att hen inte
+längre har åtkomst till dina. Du ser och kan ta bort dina blockeringar i
+Inställningar → Blockerade användare.
 
 ### Om någon har bjudit in dig till en tavla
 
@@ -296,6 +308,10 @@ policyn eller meddela dig innan den ändras.
   En återställd länk slutar fungera direkt. Ditt medlemskap i en tavla
   upphör när du lämnar den, ägaren tar bort dig eller (om du gick med via
   länken) ställer tillbaka tavlan till Begränsad, eller tavlan raderas.
+- **Anmälningar** raderas 12 månader efter att de skickats. Om ditt konto
+  raderas tas ditt konto-ID bort från anmälningar du skickat eller som
+  gäller dig. **Blockeringar** gäller tills du tar bort blockeringen, eller
+  tills något av kontona raderas.
 - **En gratisplan eller en avslutad prenumeration hindrar dig aldrig**
   från att läsa, exportera eller radera dina anteckningar. Om
   prenumerationen för en tavlas ägare upphör kan medlemmarna fortfarande

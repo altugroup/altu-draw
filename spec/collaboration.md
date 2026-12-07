@@ -24,7 +24,8 @@ Contents: [0 Summary](#0-summary) · [1 Roles and sharing](#1-roles-and-sharing)
 [7 Follow mode and teaching tools](#7-follow-mode-and-teaching-tools-phase-4) ·
 [8 Losing access, offline and deletion](#8-losing-access-offline-and-account-deletion) ·
 [9 Self-host](#9-self-host) · [10 Phases](#10-phases) ·
-[11 Conformance vectors](#11-conformance-vectors) · [12 Risks and limits of the design](#12-risks-and-limits-of-the-design)
+[11 Conformance vectors](#11-conformance-vectors) · [12 Risks and limits of the design](#12-risks-and-limits-of-the-design) ·
+[13 Reporting and blocking](#13-reporting-and-blocking)
 
 ## 0. Summary
 
@@ -373,7 +374,7 @@ Google Drive.
 A page of its own, modelled on Recently deleted (behaviour spec §17.2).
 
 - **Opening it:** a link **Shared with me** / **Delat med mig** in the
-  library header, beside Recently deleted, with a small pink pill counting
+  library header, beside Recently deleted, with a small lavender pill counting
   shares never opened (`opened_at` null), hidden at 0. Route: web
   `/app/shared` (`/app/shared?folder=<uuid>` inside a shared folder); iPad
   a library screen of its own.
@@ -2342,6 +2343,177 @@ for join, presence state and diff, broadcast and token refresh (§4.7).
 - **Data residency:** Realtime is a global cluster; live messages are not
   stored, but their transit is not guaranteed to stay in the EU (spike §3).
   For LAWYER, privacy v1.4.
+
+## 13. Reporting and blocking
+
+App Store guideline 1.2 (user-generated content): shared boards show other
+people's strokes, text, comment pins and display names, so both apps let a
+person **report** objectionable content or people and **block** abusive
+people, and the support page publishes a contact address (it does). Both
+apps implement this section the same way; it is free and not gated by Plus.
+Migration: `supabase/migrations/20261205090000_report_block.sql`.
+
+### 13.1 Reporting
+
+**Where.**
+
+| Action | Where | Shown when |
+|---|---|---|
+| **Report board…** / **Rapportera tavlan…** | the board's More menu (⋯), a tile | the open board is shared with this account (role editor or viewer); never on the account's own boards |
+| **Report comment…** / **Rapportera kommentaren…** | a comment's actions in the open thread (root and replies) | the board is shared (this account is a member, or owns a board with people on it) and the comment's author is not this account |
+| **Report user…** / **Rapportera användaren…** | beside each person in the presence menu (§6.1) and in a board's People with access (§1.6), the owner's row included for members | every person other than this account; not pending invites or members who have not opened it yet (shown as "Invited"). A folder's People with access offers Block user only: a report needs a board |
+
+**The sheet.** Title "Report board" / "Rapportera tavlan", "Report
+comment" / "Rapportera kommentaren", or "Report {name}" / "Rapportera
+{name}". A required choice of reason, in this order:
+
+| Code | English | Swedish |
+|---|---|---|
+| `spam` | Spam | Skräppost |
+| `harassment` | Harassment or hate | Trakasserier eller hat |
+| `sexual` | Sexual content | Sexuellt innehåll |
+| `violence` | Violence or threats | Våld eller hot |
+| `illegal` | Illegal content | Olagligt innehåll |
+| `other` | Something else | Något annat |
+
+then **Details (optional)** / **Detaljer (frivilligt)**, a multi-line field
+of at most **1000** characters (the field stops there; trimmed, and not
+sent when empty), and **Send** /
+**Skicka** (disabled until a reason is chosen) and **Cancel** / **Avbryt**.
+Nothing is stored before Send.
+
+**Sent.** The sheet shows "Thanks. We review reports within 24 hours and
+may remove content or accounts." / "Tack. Vi går igenom anmälningar inom
+24 timmar och kan ta bort innehåll eller konton." with **Done** / **Klar**
+and, when the report names a person (Report user, or Report comment whose
+author resolves to an account, §7.6.2) who is not blocked yet, **Also
+block {name}** / **Blockera även {name}** (§13.2; it does not ask again).
+
+**Refused.** Offline: "You're offline — Connect to the internet to send the
+report." / "Du är offline — Anslut till internet för att skicka
+anmälan." The sheet stays open with what was typed. `PT429
+report_rate_limited`: "You've sent many reports today. Try again
+tomorrow." / "Du har skickat många anmälningar i dag. Försök igen i
+morgon." Anything else (a board the account can no longer read): "The
+report couldn't be sent." / "Anmälan kunde inte skickas."
+
+**What is stored** (`abuse_reports`, one row per Send): the reporter's
+account id, the board id, the comment's item id (Report comment), the
+reported account id (Report user; Report comment: the account the
+comment's author token resolves to, if any), the reason code, the details,
+the time, and `status = 'open'`. **No copy of the board or comment
+content** is stored: the reviewer reads the board as it is (service role).
+A comment's author is a client-written claim (§12): a report on a comment
+names the account its author token resolves to, which is not proof of who
+wrote it; reviewers check `board_patches.author_id`.
+
+- Insert only, through row-level security: `reporter_id = auth.uid()` (the
+  column defaults to it and clients cannot set it), `board_id` not null and
+  `can_read_board(board_id)`, `reported_user_id` not the reporter. Clients
+  may insert only `board_id`, `item_id`, `reported_user_id`, `reason` and
+  `details`. Nobody but the service role reads, changes or deletes a
+  report.
+- **At most 20 reports per reporter in 24 hours** (a trigger raises `PT429
+  report_rate_limited`).
+- `reporter_id` and `reported_user_id` become null when that account is
+  deleted; the report stays until it is pruned.
+- **Kept 12 months**, then deleted by `prune_operational_data()` (daily).
+- Reviewed by Altu within 24 hours (a support process, outside the apps);
+  `status` is `open`, `reviewing`, `actioned` or `dismissed`.
+
+### 13.2 Blocking
+
+**Where.** **Block user** / **Blockera användaren** beside Report user
+(presence menu, People with access), and **Also block {name}** after a
+report. It asks first: "Block {name}?" / "Blockera {name}?" with "You
+won't get their invitations, boards they own leave your Shared with me,
+and they are removed from boards you own. They aren't told." / "Du får
+inte deras inbjudningar, tavlor som de äger försvinner från Delat med mig
+och de tas bort från tavlor som du äger. De meddelas inte." and **Block** /
+**Blockera**, **Cancel** / **Avbryt**. Done: the toast "{name} is blocked"
+/ "{name} är blockerad". Refused or offline: "Couldn't block. Check your
+connection and try again." / "Det gick inte att blockera. Kontrollera
+anslutningen och försök igen."
+
+**Effects** (`block_user(p_user)`, one transaction):
+
+1. A `user_blocks` row (blocker = the caller).
+2. The caller **leaves** every node the blocked person owns (their member
+   rows there are deleted; the boards' epochs rotate, §2.10). Those boards
+   and folders disappear from Shared with me and are dropped from the
+   device (§8.1); one of them that is open closes with "You no longer have
+   access to this board".
+3. The blocked person is **removed** from every node the caller owns (as
+   `remove_member`, epochs rotated), and the caller's pending invites to
+   the blocked person's address are cancelled.
+4. From then on, while the block lasts:
+   - **invites from the blocked person are not accepted:** `redeem_invites()`
+     skips invites on nodes the blocked person owns (they stay pending and
+     expire); `invite_to_node` by the blocked person to the blocker's
+     address leaves a pending invite instead of a member row. The answer is
+     the same as for any address (§1.3), so the blocked person cannot tell.
+   - **links do not admit** between them: `open_node_link` answers `P0002
+     not found` when the caller blocked the node's owner or the owner
+     blocked the caller.
+   - `shared_with_me()` leaves out nodes owned by someone the caller
+     blocked.
+5. The blocked person is not told. They see the caller leave their boards
+   (as after Leave) or lose access to the caller's (as after Remove).
+
+Blocking does **not** hide the blocked person on a board a third person
+owns where both are members (their strokes, comments and presence stay
+visible there); the blocker can leave that board, or report it.
+
+**Settings → Blocked users** / **Blockerade användare** (both apps, under
+Account, while sharing is on): each blocked person's initials avatar and
+display name ("Former member" / "Tidigare medlem" without a profile) with
+**Unblock** / **Avblockera**; empty: "You haven't blocked anyone." / "Du
+har inte blockerat någon." If the list cannot be read or Unblock fails:
+"Couldn't update the list. Check your connection and try again." / "Det
+gick inte att uppdatera listan. Kontrollera anslutningen och försök igen."
+Unblocking deletes the row and nothing else: nobody is added back to any
+board.
+
+### 13.3 Database contract
+
+```
+abuse_reports  id               uuid primary key default gen_random_uuid()
+               reporter_id      uuid null default auth.uid() references auth.users on delete set null
+               board_id         uuid null            -- no foreign key: the report outlives the board
+               item_id          text null            -- 1–64 characters
+               reported_user_id uuid null references auth.users on delete set null
+               reason           text not null check (reason in ('spam','harassment','sexual','violence','illegal','other'))
+               details          text null            -- at most 1000 characters
+               created_at       timestamptz not null default now()
+               status           text not null default 'open'
+                                check (status in ('open','reviewing','actioned','dismissed'))
+               -- authenticated: insert (board_id, item_id, reported_user_id, reason, details) only,
+               --   with check reporter_id = auth.uid() and can_read_board(board_id)
+               --   and reported_user_id is distinct from auth.uid(). No select, update or delete.
+               -- trigger abuse_reports_rate_limit: a 21st in 24 h → PT429 report_rate_limited
+               -- service_role: all.
+
+user_blocks    blocker_id uuid not null references auth.users on delete cascade
+               blocked_id uuid not null references auth.users on delete cascade
+               created_at timestamptz not null default now()
+               primary key (blocker_id, blocked_id), check (blocker_id <> blocked_id)
+               -- authenticated: select and delete own rows (blocker_id = auth.uid());
+               --   rows are added by block_user only. service_role: all.
+```
+
+| Function | Does | Refuses |
+|---|---|---|
+| `block_user(p_user uuid) returns void` | §13.2 effects 1–3; idempotent. | `28000`, `22004`; `22023` the caller themself; `P0002` no such account |
+| `unblock_user(p_user uuid) returns void` | Deletes the caller's row (idempotent). | `28000`, `22004` |
+| `blocked_users() returns table (user_id uuid, display_name text, colour smallint, blocked_at timestamptz)` | The caller's blocks, newest first, with the blocked person's profile (null without one). | `28000` |
+
+`redeem_invites`, `invite_to_node`, `open_node_link` and `shared_with_me`
+are redefined with the rules of §13.2 step 4; nothing else about them
+changes. **Owners can already remove members** (§1.6, `remove_member`);
+nothing new is needed for that.
+
+**Tests:** `supabase/tests/report_block.test.sql`; browser suite
+`web/e2e/safety.mjs` with XCUITest twins (`SafetyUITests`).
 
 ## Implementation notes (phase 1)
 

@@ -212,7 +212,7 @@ struct SharedView: View {
                         .foregroundStyle(Color(mark == .new ? Tokens.Color.white : LibraryMetrics.ink))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(Color(mark == .new ? Tokens.Color.brandPink : Tokens.Color.white)))
+                        .background(Capsule().fill(Color(mark == .new ? Tokens.Color.brandLavender : Tokens.Color.white)))
                         .accessibilityIdentifier("shared-mark")
                         .accessibilityValue(mark == .new ? "new" : mark == .paused ? "paused" : "not-saved")
                 }

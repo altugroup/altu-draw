@@ -35,6 +35,9 @@
 	<string>$(CONTACT_EMAIL)</string>
 	<key>WebBaseURL</key>
 	<string>$(WEB_URL)</string>
+	<!-- 1: a refused sign-in code is tried at WEB_URL's App Review sign-in. -->
+	<key>ReviewSignIn</key>
+	<string>$(REVIEW_SIGNIN)</string>
 	<key>StripeManaged</key>
 	<string>$(STRIPE_MANAGED)</string>
 	<!-- "Sign in with Apple / Google" beside the emailed code: apple,google or empty. -->

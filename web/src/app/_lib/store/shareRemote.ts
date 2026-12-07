@@ -2,7 +2,9 @@
 
 import { classify, RemoteError, type Failure } from "./remote";
 import type {
+  AbuseReportInsert,
   AppConfigDbRow,
+  BlockedUserRow,
   BoardAccessJson,
   LinkAccessJson,
   NodePersonRow,
@@ -61,6 +63,12 @@ export interface ShareRemote {
   setMemberRole(node: string, user: string, role: ShareRole): Promise<void>;
   sharedWithMe(): Promise<SharedWithMeRow[]>;
   shareSuggestions(prefix: string): Promise<{ display_name: string | null; email: string }[]>;
+  /** Report a board, comment or person (collaboration §13.1); insert only. */
+  reportAbuse(report: AbuseReportInsert): Promise<void>;
+  /** Block someone (§13.2): leaves their nodes, removes them from this account's. */
+  blockUser(user: string): Promise<void>;
+  unblockUser(user: string): Promise<void>;
+  blockedUsers(): Promise<BlockedUserRow[]>;
 }
 
 export class SupabaseShareRemote implements ShareRemote {
@@ -193,6 +201,23 @@ export class SupabaseShareRemote implements ShareRemote {
 
   async ownedShareCounts() {
     return (await this.run(this.client.rpc("owned_share_counts"))) ?? [];
+  }
+
+  async reportAbuse(report: AbuseReportInsert) {
+    // No select grant: the row is not returned.
+    await this.run(this.client.from("abuse_reports").insert(report));
+  }
+
+  async blockUser(user: string) {
+    await this.run(this.client.rpc("block_user", { p_user: user }));
+  }
+
+  async unblockUser(user: string) {
+    await this.run(this.client.rpc("unblock_user", { p_user: user }));
+  }
+
+  async blockedUsers() {
+    return (await this.run(this.client.rpc("blocked_users"))) ?? [];
   }
 }
 

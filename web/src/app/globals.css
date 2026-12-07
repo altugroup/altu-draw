@@ -7,9 +7,8 @@
   color-scheme: light;
 
   --navy: var(--t-color-brand-navy);
-  --yellow: var(--t-color-brand-yellow);
-  --pink: var(--t-color-brand-pink);
-  --teal: var(--t-color-brand-teal);
+  --lime: var(--t-color-brand-lime);
+  --lavender: var(--t-color-brand-lavender);
 
   /* The library page's light background and ink. */
   --background: var(--t-color-library-background);

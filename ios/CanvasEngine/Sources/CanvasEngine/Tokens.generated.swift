@@ -8,16 +8,15 @@ public enum Tokens {
     public enum Color {
         public static let white = RGBA(0xffffff)
         public static let black = RGBA(0x000000)
-        public static let brandNavy = RGBA(0x333b61)
-        public static let brandYellow = RGBA(0xffde59)
-        public static let brandPink = RGBA(0xf7b5a6)
-        public static let brandTeal = RGBA(0x94dede)
-        public static let brandNavyRaised = RGBA(0x454e7d)
-        public static let brandYellowHover = RGBA(0xf5d145)
+        public static let brandNavy = RGBA(0x171c38)
+        public static let brandLime = RGBA(0xc8f169)
+        public static let brandLavender = RGBA(0xb9adff)
+        public static let brandNavyRaised = RGBA(0x2a3160)
+        public static let brandLimeHover = RGBA(0xb6e04f)
         public static let libraryBackground = RGBA(0xf5f6fa)
-        public static let libraryInkSoft = RGBA(0x6b7194)
-        public static let libraryLine = RGBA(0x333b61, alpha: 0.12)
-        public static let libraryFolderPreview = RGBA(0xe2f5f5)
+        public static let libraryInkSoft = RGBA(0x5d6283)
+        public static let libraryLine = RGBA(0x171c38, alpha: 0.12)
+        public static let libraryFolderPreview = RGBA(0xefedff)
         public static let libraryDanger = RGBA(0xc23b3b)
         public static let panelBackground = RGBA(0x0e1020)
         public static let panelRaised = RGBA(0x1a1f3a)
@@ -43,13 +42,14 @@ public enum Tokens {
         public static let statusDangerText = RGBA(0xf3a6a6)
         public static let statusErrorText = RGBA(0xa13418)
         public static let statusSuccess = RGBA(0x3ecf8e)
+        public static let statusWaiting = RGBA(0xf5c542)
         public static let statusSaved = RGBA(0x1d8a5a)
     }
 
     public enum Ink {
         public static let defaultColour = "#ffffff"
-        public static let quickColours: [String] = ["#ffffff", "#333B61", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"]
-        public static let palette: [String] = ["#ffffff", "#333B61", "#FFDE59", "#F7B5A6", "#00a6a6", "#66bfbf", "#e4572e", "#ff8a4c", "#f5c542", "#2e7d32", "#7ac943", "#7b2cbf", "#d946ef", "#2563eb", "#64748b"]
+        public static let quickColours: [String] = ["#ffffff", "#171C38", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"]
+        public static let palette: [String] = ["#ffffff", "#171C38", "#C8F169", "#B9ADFF", "#00a6a6", "#66bfbf", "#e4572e", "#ff8a4c", "#f5c542", "#2e7d32", "#7ac943", "#7b2cbf", "#d946ef", "#2563eb", "#64748b"]
         public static let size = TokenRange(defaultValue: 1.5, min: 1.0, max: 600.0, step: 0.5)
         public static let opacity = TokenRange(defaultValue: 1.0, min: 0.05, max: 1.0, step: 0.05)
 
@@ -64,7 +64,7 @@ public enum Tokens {
     /// The board's background (spec §13).
     public enum BoardBackground {
         public static let defaultColour = "#000000"
-        public static let presets: [String] = ["#000000", "#333b61", "#ffffff", "#f6f0e1"]
+        public static let presets: [String] = ["#000000", "#171c38", "#ffffff", "#f6f0e1"]
         public static let lightInk = "#1a1a1a"
         public static let margin = "rgba(224, 82, 82, 0.6)"
     }
@@ -93,7 +93,7 @@ public enum Tokens {
 
     public enum Shadow {
         public static let panel = ShadowToken(x: 0.0, y: 12.0, blur: 32.0, spread: 0.0, color: RGBA(0x000000, alpha: 0.6))
-        public static let notice = ShadowToken(x: 0.0, y: 10.0, blur: 24.0, spread: 0.0, color: RGBA(0x333b61, alpha: 0.16))
+        public static let notice = ShadowToken(x: 0.0, y: 10.0, blur: 24.0, spread: 0.0, color: RGBA(0x171c38, alpha: 0.16))
         public static let pill = ShadowToken(x: 0.0, y: 4.0, blur: 14.0, spread: 0.0, color: RGBA(0x000000, alpha: 0.25))
         public static let grip = ShadowToken(x: 0.0, y: 4.0, blur: 12.0, spread: 0.0, color: RGBA(0x000000, alpha: 0.5))
         public static let textGrip = ShadowToken(x: 0.0, y: 2.0, blur: 8.0, spread: 0.0, color: RGBA(0x2f80ed, alpha: 0.35))

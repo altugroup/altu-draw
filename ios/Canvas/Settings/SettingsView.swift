@@ -62,6 +62,7 @@ struct SettingsView: View {
                     }
                     methodsLine
                     if ShareModel.shared.on { nameOthersSee }
+                    if ShareModel.shared.on { BlockedUsersSection(strings: strings) }
                     ChangeEmailPanel(strings: strings)
                     changeEmailHint
                     colours

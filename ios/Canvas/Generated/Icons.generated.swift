@@ -13,6 +13,7 @@ enum CanvasIcon: String, CaseIterable {
     case ellipsis
     case equal
     case eraser
+    case flag
     case folder
     case folderInput = "folder-input"
     case folderPlus = "folder-plus"

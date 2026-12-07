@@ -144,6 +144,21 @@ struct PeopleMenu: View {
                         .font(.canvas(size: 13, weight: .bold))
                         .accessibilityIdentifier(followed ? "presence-unfollow" : "presence-follow")
                     }
+                    // Report user… and Block user (collaboration §13).
+                    let name = person.displayName.isEmpty ? strings.someone : person.displayName
+                    Button(strings.reportUserAction) {
+                        session.openMenu = nil
+                        SafetyModel.shared.ask(report: ReportTarget(kind: .user, boardId: id, userId: person.userId, name: name))
+                    }
+                    .font(.canvas(size: 13, weight: .bold))
+                    .accessibilityIdentifier("presence-report")
+                    Button(strings.blockUserAction) {
+                        session.openMenu = nil
+                        SafetyModel.shared.ask(block: person.userId, name: name)
+                    }
+                    .font(.canvas(size: 13, weight: .bold))
+                    .foregroundStyle(Color(Tokens.Color.statusDangerText))
+                    .accessibilityIdentifier("presence-block")
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("presence-person")

@@ -8,12 +8,14 @@ import { charsOver, type CommentRecord, type Thread } from "../../_lib/board/com
 import type { BoardEngine } from "../../_lib/board/engine/BoardEngine";
 import type { Point } from "../../_lib/board/types";
 import { initials } from "../../_lib/share/logic";
+import { useSafetyStrings } from "../../_lib/share/safetyStrings";
 import { useTeachingStrings, type TeachingStrings } from "../../_lib/share/teachingStrings";
 import { getApp } from "../../_lib/store/account";
 import { boardExtras } from "../../_lib/store/boardExtras";
 import type { AuthorShown, CommentsStore } from "../../_lib/store/comments";
 import { useCamera } from "../board/useEngineState";
-import { colourOf } from "./PresenceLayer";
+import { colourOf, inkOn } from "./PresenceLayer";
+import { useSafety, type ReportTarget } from "./Safety";
 import styles from "./teaching.module.css";
 
 /**
@@ -131,6 +133,7 @@ function CommentItem({
   lang,
   now,
   onDeleted,
+  onReport,
   resolved,
   store,
   writable,
@@ -140,20 +143,23 @@ function CommentItem({
   lang: string;
   now: number;
   onDeleted: () => void;
+  onReport: (target: ReportTarget) => void;
   resolved: boolean;
   store: CommentsStore;
   writable: boolean;
 }) {
   const t = useTeachingStrings();
+  const ss = useSafetyStrings();
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const author = store.author(comment.d.author);
   const name = shownName(author, t);
+  const reportable = getApp().account?.sharing.enabled ? store.reportable(comment.d.author) : null;
   const can = (action: "resolve" | "edit" | "delete") => store.allowed(action, writable, comment.d.author);
   return (
     <div className={styles.comment} data-comment-id={comment.id} data-testid={isRoot ? "comment-root" : "comment-reply"}>
       <div className={styles.commentHead}>
-        <span className={styles.small} style={{ background: shownColour(author, store) }}>
+        <span className={styles.small} style={{ background: shownColour(author, store), color: inkOn(shownColour(author, store)) }}>
           {author.kind === "former" ? "?" : initials(name) || "?"}
         </span>
         <span className={styles.author} data-testid="comment-author">
@@ -226,6 +232,24 @@ function CommentItem({
               {isRoot ? t.deleteThread : t.delete}
             </button>
           ) : null}
+          {reportable && store.boardId ? (
+            <button
+              className={styles.action}
+              data-testid="comment-report"
+              onClick={() =>
+                onReport({
+                  boardId: store.boardId!,
+                  itemId: comment.id,
+                  kind: "comment",
+                  name: reportable.userId && author.kind === "person" ? name : null,
+                  userId: reportable.userId,
+                })
+              }
+              type="button"
+            >
+              {ss.reportComment}
+            </button>
+          ) : null}
         </div>
       )}
     </div>
@@ -236,6 +260,7 @@ function ThreadPopover({
   at,
   lang,
   onClose,
+  onReport,
   store,
   thread,
   writable,
@@ -243,6 +268,7 @@ function ThreadPopover({
   at: Point;
   lang: string;
   onClose: () => void;
+  onReport: (target: ReportTarget) => void;
   store: CommentsStore;
   thread: Thread;
   writable: boolean;
@@ -277,6 +303,7 @@ function ThreadPopover({
           lang={lang}
           now={now}
           onDeleted={onClose}
+          onReport={onReport}
           resolved={thread.resolved}
           store={store}
           writable={writable}
@@ -301,6 +328,7 @@ export function CommentLayer({ engine, lang, writable }: { engine: BoardEngine; 
   const store = useComments();
   const camera = useCamera(engine);
   const extras = useSyncExternalStore(boardExtras.subscribe, boardExtras.get, boardExtras.get);
+  const safety = useSafety();
   const size = engine.viewport;
   const width = size?.width ?? 0;
   const height = size?.height ?? 0;
@@ -311,12 +339,13 @@ export function CommentLayer({ engine, lang, writable }: { engine: BoardEngine; 
   // A thread deleted elsewhere, or resolved while resolved ones are hidden, closes (§7.6.5).
   const openHidden = open && open.resolved && !extras.showResolved;
   if (extras.openThread && (!open || openHidden)) queueMicrotask(() => boardExtras.openThread(null));
-  if (!extras.showComments) return null;
+  if (!extras.showComments) return safety.dialogs;
 
   const shown = threads.filter((thread) => extras.showResolved || !thread.resolved);
   const pinAt = (anchor: Point) => toScreen(camera, anchor);
 
   return (
+    <>
     <div className={styles.pins} data-testid="comment-layer">
       {shown.map((thread) => {
         const anchor = thread.root.d.anchor!;
@@ -336,7 +365,7 @@ export function CommentLayer({ engine, lang, writable }: { engine: BoardEngine; 
             key={thread.root.id}
             onClick={() => boardExtras.openThread(extras.openThread === thread.root.id ? null : thread.root.id)}
             onPointerDown={(event) => event.stopPropagation()}
-            style={{ background: shownColour(author, store), left: at.x, top: at.y }}
+            style={{ background: shownColour(author, store), color: inkOn(shownColour(author, store)), left: at.x, top: at.y }}
             type="button"
           >
             {author.kind === "former" ? "?" : initials(name) || "?"}
@@ -397,11 +426,14 @@ export function CommentLayer({ engine, lang, writable }: { engine: BoardEngine; 
           at={beside(pinAt(open.root.d.anchor!), width, height)}
           lang={lang}
           onClose={() => boardExtras.openThread(null)}
+          onReport={safety.report}
           store={store}
           thread={open}
           writable={writable}
         />
       ) : null}
     </div>
+    {safety.dialogs}
+    </>
   );
 }

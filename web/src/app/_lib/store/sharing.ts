@@ -8,7 +8,7 @@ import type { LocalDb, Write } from "./local";
 import type { Outbox, OutboxEntry } from "./outbox";
 import { RemoteError, type NodePatch, type NodeRow } from "./remote";
 import type { Profile, ShareRemote } from "./shareRemote";
-import type { BoardAccessJson, SharedWithMeRow } from "./supabase";
+import type { AbuseReportInsert, BlockedUserRow, BoardAccessJson, SharedWithMeRow } from "./supabase";
 
 /**
  * What other accounts share with this one, and what this account shares
@@ -420,6 +420,43 @@ export class SharingStore {
     this.changed();
   }
 
+  // ── Reporting and blocking (§13) ─────────────────────────────────────
+
+  /** The people this account blocked; null until read from the server. */
+  blocked: BlockedUserRow[] | null = null;
+
+  /** Send a report (§13.1). Throws the server's refusal (PT429 report_rate_limited) or offline. */
+  async report(report: AbuseReportInsert) {
+    await this.deps.remote.reportAbuse(report);
+  }
+
+  /** Read Settings → Blocked users. */
+  async loadBlocked() {
+    this.blocked = await this.deps.remote.blockedUsers();
+    this.changed();
+  }
+
+  isBlocked = (userId: string): boolean => this.blocked?.some((row) => row.user_id === userId) ?? false;
+
+  /**
+   * Block someone (§13.2): the server leaves their nodes and removes them
+   * from this account's; here their shares are dropped from the device at
+   * once, and the lists are read again. `beforeDrop` lets the open board
+   * learn first that its access is gone (it then closes as in §8.1).
+   */
+  async block(userId: string, beforeDrop?: () => Promise<unknown>) {
+    await this.deps.remote.blockUser(userId);
+    await beforeDrop?.().catch(() => {});
+    for (const entry of this.entries.filter((other) => other.ownerId === userId)) await this.lose(entry.nodeId);
+    await Promise.all([this.loadBlocked().catch(() => {}), this.refresh().catch(() => {})]);
+  }
+
+  async unblock(userId: string) {
+    await this.deps.remote.unblockUser(userId);
+    this.blocked = (this.blocked ?? []).filter((row) => row.user_id !== userId);
+    this.changed();
+  }
+
   /** "Leave" on a share root: the member row goes, then the tree from this device. */
   async leave(nodeId: string) {
     await this.deps.remote.leaveNode(nodeId);
@@ -559,6 +596,7 @@ export class SharingStore {
     this.rows.clear();
     this.counts.clear();
     this.access.clear();
+    this.blocked = null;
     this.changed();
   }
 }

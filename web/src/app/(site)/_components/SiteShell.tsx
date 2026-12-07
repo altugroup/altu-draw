@@ -13,7 +13,7 @@ export function Mark({ size = 28 }: { size?: number }) {
       <path
         d="M224 692 C 328 456, 464 320, 586 372 C 698 420, 558 638, 640 650 C 704 659, 760 560, 800 516"
         fill="none"
-        stroke="var(--t-color-brand-yellow)"
+        stroke="var(--t-color-brand-lime)"
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeWidth="96"

@@ -224,7 +224,7 @@ struct SelectCheck: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(selected ? Color(Tokens.Color.brandYellow) : Color(Tokens.Color.white).opacity(0.88))
+            Circle().fill(selected ? Color(Tokens.Color.brandLime) : Color(Tokens.Color.white).opacity(0.88))
             Circle().strokeBorder(Color(Tokens.Color.brandNavy), lineWidth: 2)
             if selected {
                 IconGlyph(icon: .check, size: 16).foregroundStyle(Color(Tokens.Color.brandNavy))
@@ -298,7 +298,7 @@ struct UndoToastView: View {
                 Button(action: undo) {
                     Text(strings.undo)
                         .font(.canvas(size: Tokens.Font.Size.body, weight: .heavy))
-                        .foregroundStyle(Color(Tokens.Color.brandYellow))
+                        .foregroundStyle(Color(Tokens.Color.brandLime))
                         .padding(.horizontal, 12)
                         .frame(minHeight: 32)
                         .contentShape(Rectangle())

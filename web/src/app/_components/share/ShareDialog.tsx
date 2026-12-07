@@ -4,12 +4,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { itemUrl, normaliseEmail, type ItemKind, type ShareRole } from "../../_lib/share/logic";
+import { useSafetyStrings, type SafetyStrings } from "../../_lib/share/safetyStrings";
 import { fullCount, useShareStrings, type ShareStrings } from "../../_lib/share/strings";
 import { getApp } from "../../_lib/store/account";
 import { shareFailure } from "../../_lib/store/shareRemote";
 import type { LinkAccessJson, NodePersonRow } from "../../_lib/store/supabase";
 import { openPaywall } from "../../_lib/ui/dialogs";
 import libraryStyles from "../library/library.module.css";
+import { useSafety, type BlockTarget, type ReportTarget } from "./Safety";
 import { Avatar, copyText, ProfileDialog, ShareModal, Toast, useToast } from "./ShareBits";
 import styles from "./share.module.css";
 
@@ -56,6 +58,16 @@ export function ShareDialog({ onClose, target }: { onClose: () => void; target: 
   const [suggestions, setSuggestions] = useState<{ display_name: string | null; email: string }[]>([]);
   const [toast, showToast] = useToast();
   const share = account.sharing;
+  const ss = useSafetyStrings();
+  const safetyHost = useSafety({ onBlocked: () => void load(), toast: showToast });
+  // Report and block (§13): not on oneself, not on invites; reload the list after a block.
+  const safety: Safety = {
+    block: (person) => safetyHost.block(person),
+    boardId: target.kind === "canvas" ? target.id : null,
+    report: safetyHost.report,
+    self: account.user.id,
+    ss,
+  };
 
   const load = useCallback(async () => {
     const api = shareApi();
@@ -244,12 +256,17 @@ export function ShareDialog({ onClose, target }: { onClose: () => void; target: 
 
       <h3 className={styles.section}>{s.peopleWithAccess}</h3>
       <ul className={styles.people} data-testid="share-people">
-        <li className={styles.person}>
+        <li className={styles.person} data-testid="share-owner">
           <Avatar colour={ownerRow?.colour ?? null} name={ownerRow?.display_name ?? null} />
           <span className={styles.personText}>
             <span className={styles.personName}>{owner ? s.youOwner : `${ownerRow?.display_name ?? s.someone} · ${s.owner}`}</span>
             {owner && ownerRow?.email ? <span className={styles.personSub}>{ownerRow.email}</span> : null}
           </span>
+          {!owner && ownerRow ? (
+            <span className={styles.personActions}>
+              <SafetyButtons row={ownerRow} safety={safety} someone={s.someone} />
+            </span>
+          ) : null}
         </li>
         {direct.map((row) => (
           <PersonRow
@@ -275,6 +292,7 @@ export function ShareDialog({ onClose, target }: { onClose: () => void; target: 
             paused={paused}
             row={row}
             s={s}
+            safety={safety}
           />
         ))}
       </ul>
@@ -284,7 +302,7 @@ export function ShareDialog({ onClose, target }: { onClose: () => void; target: 
           <h3 className={styles.section}>{s.fromFolder(via.name)}</h3>
           <ul className={styles.people}>
             {rows.map((row) => (
-              <PersonRow busy owner={false} invites={[]} key={row.user_id ?? `invite:${row.email}`} paused row={row} s={s} />
+              <PersonRow busy owner={false} invites={[]} key={row.user_id ?? `invite:${row.email}`} paused row={row} s={s} safety={safety} />
             ))}
           </ul>
         </div>
@@ -364,6 +382,7 @@ export function ShareDialog({ onClose, target }: { onClose: () => void; target: 
         </button>
       </div>
       <Toast text={toast} />
+      {safetyHost.dialogs}
     </ShareModal>
   );
 }
@@ -420,6 +439,7 @@ function PersonRow({
   paused,
   row,
   s,
+  safety,
 }: {
   busy: boolean;
   invites: { email: string; id: string }[];
@@ -432,6 +452,7 @@ function PersonRow({
   paused: boolean;
   row: NodePersonRow;
   s: ShareStrings;
+  safety: Safety;
 }) {
   const invited = row.status === "invited";
   const name = invited ? s.invited : (row.display_name ?? s.someone);
@@ -471,7 +492,40 @@ function PersonRow({
             {s.remove}
           </button>
         ) : null}
+        {invited ? null : <SafetyButtons row={row} safety={safety} someone={s.someone} />}
       </span>
     </li>
+  );
+}
+
+type Safety = {
+  block: (person: BlockTarget) => void;
+  boardId: string | null;
+  report: (target: ReportTarget) => void;
+  self: string;
+  ss: SafetyStrings;
+};
+
+/** Report user… and Block user beside a person (§13.1, §13.2): never oneself or an invite. */
+function SafetyButtons({ row, safety, someone }: { row: NodePersonRow; safety: Safety; someone: string }) {
+  const userId = row.user_id;
+  if (!userId || userId === safety.self || row.status === "invited") return null;
+  const name = row.display_name ?? someone;
+  return (
+    <>
+      {safety.boardId ? (
+        <button
+          className={styles.linkButton}
+          data-testid="people-report"
+          onClick={() => safety.report({ boardId: safety.boardId!, kind: "user", name, userId })}
+          type="button"
+        >
+          {safety.ss.reportUser}
+        </button>
+      ) : null}
+      <button className={styles.linkButton} data-testid="people-block" onClick={() => safety.block({ name, userId })} type="button">
+        {safety.ss.blockUser}
+      </button>
+    </>
   );
 }

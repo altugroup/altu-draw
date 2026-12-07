@@ -10,6 +10,7 @@ import SwiftUI
 struct SharedOverlays: View {
     @ObservedObject private var share = ShareModel.shared
     @ObservedObject private var model = AppModel.shared
+    @ObservedObject private var safety = SafetyModel.shared
     private var strings: Strings { Strings.current }
 
     var body: some View {
@@ -24,6 +25,9 @@ struct SharedOverlays: View {
             }
             if let target = share.sheet { ShareDialog(target: target) { share.sheet = nil } }
             if share.askingProfile { ProfilePrompt() }
+            // Reporting and blocking (§13), above the share dialog they may open from.
+            if let report = safety.report { ReportSheet(target: report).id(report.id) }
+            if let ask = safety.blockAsk { BlockConfirm(target: ask) }
             if let toast = share.toast {
                 VStack {
                     Spacer()
@@ -140,8 +144,17 @@ struct ProfilePrompt: View {
 /// (phase 2), the first eight of `ink.palette` that are not black or white (§2.1).
 func presenceColour(_ index: Int) -> RGBA {
     let palette = Tokens.Ink.palette.filter { !["#ffffff", "#000000"].contains($0.lowercased()) }.prefix(8).compactMap { RGBA(hex: $0) }
-    guard !palette.isEmpty else { return Tokens.Color.brandPink }
+    guard !palette.isEmpty else { return Tokens.Color.brandLavender }
     return palette[((index % palette.count) + palette.count) % palette.count]
+}
+
+/// The text colour on a presence colour: ink navy on the light ones (lime,
+/// lavender, the yellows), where white would fall under 3:1, else white.
+/// The twin of `inkOn` in web/src/app/_components/share/PresenceLayer.tsx.
+func presenceInk(_ colour: RGBA) -> RGBA {
+    func linear(_ c: Double) -> Double { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+    let luminance = 0.2126 * linear(colour.red) + 0.7152 * linear(colour.green) + 0.0722 * linear(colour.blue)
+    return luminance > 0.3 ? Tokens.Color.brandNavy : Tokens.Color.white
 }
 
 /// A round avatar with someone's initials in their colour (§2.1).
@@ -153,7 +166,7 @@ struct InitialsAvatar: View {
     var body: some View {
         Text(initials(name ?? "?"))
             .font(.canvas(size: size * 0.42, weight: .bold))
-            .foregroundStyle(Color(Tokens.Color.white))
+            .foregroundStyle(Color(presenceInk(presenceColour(colour ?? 0))))
             .frame(width: size, height: size)
             .background(Circle().fill(Color(presenceColour(colour ?? 0))))
             .accessibilityHidden(true)

@@ -30,7 +30,7 @@ final class ColourAccountTwinTests: AccountTestCase {
 
         element("toolbar-palette").tap()
         XCTAssertTrue(element("palette-menu").waitForExistence(timeout: 3))
-        let q1 = frame("swatch-#333B61")
+        let q1 = frame("swatch-#171C38")
         let q2 = frame("swatch-#e4572e")
         let between = CGVector(dx: (q1.maxX + q2.minX) / 2, dy: q1.midY)
         element("palette-#7b2cbf").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -41,7 +41,7 @@ final class ColourAccountTwinTests: AccountTestCase {
             try await b.account.preferences.refresh()
             return b.account.preferences.get().quick
         }
-        XCTAssertEqual(onServer, ["#ffffff", "#333B61", "#7b2cbf", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"], "stage2-098")
+        XCTAssertEqual(onServer, ["#ffffff", "#171C38", "#7b2cbf", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"], "stage2-098")
 
         // B adds one of My colours; the app catches up; then Settings resets both.
         now {

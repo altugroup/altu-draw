@@ -11,13 +11,14 @@ import { getApp } from "../../_lib/store/account";
 import { useSharing } from "../../_lib/store/useShare";
 import type { Profile } from "../../_lib/store/shareRemote";
 import libraryStyles from "../library/library.module.css";
+import { inkOn } from "./PresenceLayer";
 import styles from "./share.module.css";
 
 /** An initials avatar in a presence colour (spec/collaboration.md §2.1). */
 export function Avatar({ colour, name }: { colour: number | null; name: string | null }) {
-  const background = PRESENCE_COLOURS[(colour ?? 0) % PRESENCE_COLOURS.length] ?? "#333b61";
+  const background = PRESENCE_COLOURS[(colour ?? 0) % PRESENCE_COLOURS.length] ?? "#171c38";
   return (
-    <span aria-hidden="true" className={styles.avatar} style={{ background }}>
+    <span aria-hidden="true" className={styles.avatar} style={{ background, color: inkOn(background) }}>
       {initials(name ?? "") || "?"}
     </span>
   );

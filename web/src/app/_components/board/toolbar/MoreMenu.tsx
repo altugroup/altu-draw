@@ -2,7 +2,7 @@
 
 "use client";
 
-import { CheckCheck, Ellipsis, Grid3x3, Keyboard, LocateFixed, MessageSquare, MessageSquarePlus, PencilLine, Sigma, Trash2, Wallpaper, Zap } from "lucide-react";
+import { CheckCheck, Ellipsis, Flag, Grid3x3, Keyboard, LocateFixed, MessageSquare, MessageSquarePlus, PencilLine, Sigma, Trash2, Wallpaper, Zap } from "lucide-react";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   formatZoom,
@@ -15,10 +15,13 @@ import type { BoardUiState } from "../../../_lib/board/engine/uiState";
 import { rememberBackground } from "../../../_lib/board/lastBackground";
 import { pencilOnlyStore } from "../../../_lib/board/pencilOnly";
 import { useStrings } from "../../../_lib/i18n";
+import { useSafetyStrings } from "../../../_lib/share/safetyStrings";
 import { useTeachingStrings } from "../../../_lib/share/teachingStrings";
+import { getApp } from "../../../_lib/store/account";
 import { boardExtras } from "../../../_lib/store/boardExtras";
-import { useLiveBoard } from "../../../_lib/store/useShare";
+import { useLiveBoard, useSharing } from "../../../_lib/store/useShare";
 import { OPACITY, SIZE } from "../../../_lib/board/tools";
+import { useSafety } from "../../share/Safety";
 import { Popover } from "../../ui/Popover";
 import { BackgroundPanel } from "./BackgroundPanel";
 import styles from "./toolbar.module.css";
@@ -41,6 +44,12 @@ export function MoreMenu({
   const tt = useTeachingStrings();
   const extras = useSyncExternalStore(boardExtras.subscribe, boardExtras.get, boardExtras.get);
   const live = useLiveBoard();
+  const sharing = useSharing();
+  const safety = useSafety();
+  const ss = useSafetyStrings();
+  // Report board… (collaboration §13.1): on a board someone else shares with this account.
+  const boardId = getApp().account?.comments.boardId ?? null;
+  const reportable = boardId !== null && sharing?.enabled === true && sharing.isShared(boardId);
   // The Laser (collaboration §7.3): owner or editor on a shared, joined board with teaching on.
   const laser = live?.teaching?.canLead === true;
   const pencilOnly = useSyncExternalStore(
@@ -72,6 +81,7 @@ export function MoreMenu({
   };
 
   return (
+    <>
     <Popover
       ariaLabel="More tools"
       panelClassName={styles.morePanel}
@@ -212,6 +222,17 @@ export function MoreMenu({
                 pressed={ui.hints}
               />
             ) : null}
+            {reportable ? (
+              <Tile
+                icon={<Flag aria-hidden="true" size={18} />}
+                label={ss.reportBoard}
+                onClick={() => {
+                  close();
+                  safety.report({ boardId: boardId!, kind: "board" });
+                }}
+                testId="report-board"
+              />
+            ) : null}
             {readOnly ? null : (
               <Tile
                 danger
@@ -229,6 +250,8 @@ export function MoreMenu({
         </MorePanels>
       )}
     </Popover>
+    {safety.dialogs}
+    </>
   );
 }
 
@@ -278,6 +301,7 @@ function Tile({
   label,
   onClick,
   pressed,
+  testId,
   title,
 }: {
   danger?: boolean;
@@ -286,6 +310,7 @@ function Tile({
   label: string;
   onClick: () => void;
   pressed?: boolean;
+  testId?: string;
   title?: string;
 }) {
   return (
@@ -293,6 +318,7 @@ function Tile({
       aria-pressed={pressed}
       className={styles.tile}
       data-danger={danger || undefined}
+      data-testid={testId}
       onClick={onClick}
       title={title ?? label}
       type="button"

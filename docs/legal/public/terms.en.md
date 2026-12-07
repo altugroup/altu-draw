@@ -2,15 +2,15 @@
 title: Terms of Service
 product: Altu Draw
 language: en
-version: "1.4"
-last_updated: 2026-12-04
+version: "1.5"
+last_updated: 2026-12-05
 path: /terms
 translation: terms.sv.md
 ---
 
 # Terms of Service
 
-**Altu Draw** · Version 1.4 · Last updated 4 December 2026
+**Altu Draw** · Version 1.5 · Last updated 5 December 2026
 
 These terms are the agreement between you and **Altu Group AB**
 (559546-5823, Kungsgatan 4, 411 19 Göteborg, Sweden; "Altu", "we") for
@@ -266,6 +266,13 @@ suspected breach of these terms or a legal order.
 **On a shared board, you can help yourself first.** Any member can leave a
 board at any time. The owner can remove members, cancel invitations,
 reset the link or set the board back to Restricted.
+
+**Report and block in the app.** On a board shared with you, you can
+report the board, a comment or a person (Report… in the board's menus),
+and block a person, who then cannot invite you or join your boards. We
+review in-app reports within 24 hours and do not tolerate objectionable
+content or abusive behaviour: we may remove content and restrict or
+close accounts as described below.
 
 **Reporting illegal content.** Anyone, with or without an account, can
 tell us about content on the Service they believe is illegal by emailing

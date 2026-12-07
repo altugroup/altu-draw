@@ -182,6 +182,19 @@ export class CommentsStore {
     return { colour: null, kind: shown.kind, name: shown.name };
   }
 
+  /**
+   * Report comment… (§13.1): offered on a shared board for a comment this
+   * account did not write. `userId` is the account its token resolves to
+   * (a client-written claim, §12), or null.
+   */
+  reportable(token: string): { userId: string | null } | null {
+    const boardId = this.boardId;
+    if (!boardId || !this.deps.isShared(boardId)) return null;
+    if (this.author(token).kind === "self") return null;
+    const row = token === "" ? undefined : this.authors.get(token);
+    return { userId: row && row.user_id !== this.deps.userId ? row.user_id : null };
+  }
+
   /** Whether this device may do `action` on a comment by `author` (§7.6.4). */
   allowed(action: CommentAction, writable: boolean, author?: string): boolean {
     const boardId = this.boardId;

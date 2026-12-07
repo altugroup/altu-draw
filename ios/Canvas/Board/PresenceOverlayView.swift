@@ -227,14 +227,22 @@ final class PresenceOverlayView: UIView {
         return CGSize(width: ceil(size.width) + 12, height: ceil(size.height) + 4)
     }
 
-    /// A name: white on the colour in a pill (cursors, typing), or in the colour on its own (outlines).
+    /// Ink navy on the light presence colours, else white (`presenceInk`).
+    private static func ink(on colour: UIColor) -> UIColor {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        colour.getRed(&r, green: &g, blue: &b, alpha: &a)
+        let ink = presenceInk(RGBA(red: Double(r), green: Double(g), blue: Double(b)))
+        return UIColor(red: ink.red, green: ink.green, blue: ink.blue, alpha: 1)
+    }
+
+    /// A name: white (or ink navy) on the colour in a pill (cursors, typing), or in the colour on its own (outlines).
     private func label(_ text: String, at origin: CGPoint, colour: UIColor, pill: Bool) {
         let size = labelSize(text)
         if pill {
             let box = CGRect(origin: origin, size: size)
             colour.setFill()
             UIBezierPath(roundedRect: box, cornerRadius: size.height / 2).fill()
-            (text as NSString).draw(at: CGPoint(x: origin.x + 6, y: origin.y + 2), withAttributes: [.font: Self.labelFont, .foregroundColor: UIColor.white])
+            (text as NSString).draw(at: CGPoint(x: origin.x + 6, y: origin.y + 2), withAttributes: [.font: Self.labelFont, .foregroundColor: Self.ink(on: colour)])
         } else {
             (text as NSString).draw(at: origin, withAttributes: [.font: Self.labelFont, .foregroundColor: colour])
         }

@@ -403,7 +403,7 @@
   min-height: 30px;
   padding: 0 12px;
   border-radius: var(--t-radius-control);
-  background: rgba(51, 59, 97, 0.1);
+  background: rgba(23, 28, 56, 0.1);
   color: var(--t-color-panel-text-strong);
   font-size: 0.8rem;
   font-weight: 700;

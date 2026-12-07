@@ -87,7 +87,7 @@ private struct CommentPin: View {
         Button { comments.open(thread.root.id) } label: {
             Text(comments.mark(author))
                 .font(.system(size: 11, weight: .heavy))
-                .foregroundStyle(Color.white)
+                .foregroundStyle(comments.ink(author))
                 .frame(width: 28, height: 28)
                 .background(PinShape().fill(comments.colour(author)))
                 .overlay(PinShape().stroke(Color.white, lineWidth: 2))
@@ -239,7 +239,7 @@ private struct CommentItem: View {
             HStack(spacing: 6) {
                 Text(comments.mark(author))
                     .font(.system(size: 9, weight: .heavy))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(comments.ink(author))
                     .frame(width: 20, height: 20)
                     .background(Circle().fill(comments.colour(author)))
                 Text(name).font(.system(size: 13, weight: .bold)).accessibilityIdentifier("comment-author")
@@ -288,6 +288,16 @@ private struct CommentItem: View {
                         }
                         .foregroundStyle(Color.red)
                         .accessibilityIdentifier("comment-delete")
+                    }
+                    // Report comment… (collaboration §13.1): someone else's comment on a shared board.
+                    if let store, let board = store.boardId, store.canReport(author: comment.d.author) {
+                        Button(strings.reportCommentAction) {
+                            let user = store.authorUserId(comment.d.author)
+                            SafetyModel.shared.ask(report: ReportTarget(
+                                kind: .comment, boardId: board, itemId: comment.id, userId: user, name: user == nil ? nil : name
+                            ))
+                        }
+                        .accessibilityIdentifier("comment-report")
                     }
                 }
                 .font(.system(size: 13, weight: .semibold))

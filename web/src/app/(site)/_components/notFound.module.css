@@ -61,16 +61,16 @@
   stroke-dashoffset: 0;
 }
 
-.digits [data-ink="yellow"] {
-  stroke: var(--t-color-brand-yellow);
+.digits [data-ink="lime"] {
+  stroke: var(--t-color-brand-lime);
 }
 
-.digits [data-ink="teal"] {
-  stroke: var(--t-color-brand-teal);
+.digits [data-ink="white"] {
+  stroke: var(--t-color-white);
 }
 
-.digits [data-ink="pink"] {
-  stroke: var(--t-color-brand-pink);
+.digits [data-ink="lavender"] {
+  stroke: var(--t-color-brand-lavender);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -118,7 +118,7 @@
 }
 
 .primary {
-  background: var(--t-color-brand-yellow);
+  background: var(--t-color-brand-lime);
   color: var(--t-color-brand-navy);
 }
 

@@ -125,7 +125,7 @@ final class ShellLookTwinTests: LookTestCase {
         XCTAssertEqual(str(look["swatch-#ffffff"], "halo"), "rgba(43, 68, 183, 0.35)", "stage3-033")
 
         // stage3-034: an inactive one has a 1 px #2a2f45 ring.
-        let idle = element("swatch-#333B61").frame
+        let idle = element("swatch-#171C38").frame
         // (Rightwards: on the left is the active swatch's halo.)
         assertColour(picture.pixel(idle.midX + 9, idle.midY), Self.panel, "stage3-034: the border")
         assertColour(picture.pixel(idle.midX + 10.25, idle.midY), Self.border, "stage3-034: the ring")
@@ -308,7 +308,7 @@ final class ShellLookTwinTests: LookTestCase {
         snap("palette")
         look = self.look
         picture = shot()
-        let colours = ["#ffffff", "#333B61", "#FFDE59", "#F7B5A6", "#00a6a6", "#66bfbf", "#e4572e", "#ff8a4c", "#f5c542"]
+        let colours = ["#ffffff", "#171C38", "#C8F169", "#B9ADFF", "#00a6a6", "#66bfbf", "#e4572e", "#ff8a4c", "#f5c542"]
         let swatches = colours.map { element("palette-\($0)").frame }
         XCTAssertEqual(palette.frame.minY - paletteTrigger.frame.maxY, 6, accuracy: 0.5, "§14.8: 6 px below")
         XCTAssertEqual(swatches[0].minX - palette.frame.minX, 13, accuracy: 0.5, "stage3-081: 12 px padding inside the 1 px border")
@@ -322,7 +322,7 @@ final class ShellLookTwinTests: LookTestCase {
         XCTAssertEqual(swatches[8].minY - swatches[0].maxY, 5, accuracy: 0.5, "stage3-081: 5 px between the rows")
         XCTAssertEqual(palette.frame.width, 244 + 2 * 13, accuracy: 0.5, "stage3-081: 244 px between the paddings")
         assertNear(look["palette-menu"]?["wrap"], 244, "stage3-081")
-        assertNear(look["palette-#333B61"]?["border"], 3, "stage3-081: 3 px border")
+        assertNear(look["palette-#171C38"]?["border"], 3, "stage3-081: 3 px border")
         // The second swatch from its centre: the colour to 9 px, the 3 px border, the 1 px ring.
         let navy = swatches[1]
         assertColour(picture.pixel(navy.midX + 7.5, navy.midY), [0x33, 0x3b, 0x61], "stage3-081: the colour")
@@ -466,8 +466,8 @@ final class ShellLookTwinTests: LookTestCase {
         XCTAssertEqual(lines, lines.rounded(), accuracy: 0.06, "stage3-094: line height 18.125 px (\(text.height))")
         assertColour(picture.pixel(card.frame.minX + 6, card.frame.minY + 6), over(Self.white, 0.96, Self.black), "stage3-094: white at 96%")
         assertColour(
-            picture.pixel(card.frame.minX + 0.25, card.frame.midY), over([51, 59, 97], 0.14, over(Self.white, 0.96, Self.black)),
-            "stage3-094: 1 px rgba(51,59,97,0.14) border", tolerance: 6
+            picture.pixel(card.frame.minX + 0.25, card.frame.midY), over([23, 28, 56], 0.14, over(Self.white, 0.96, Self.black)),
+            "stage3-094: 1 px rgba(23, 28, 56,0.14) border", tolerance: 6
         )
         XCTAssertNotEqual(picture.pixel(card.frame.minX + 1.5, card.frame.minY + 1.5), over(Self.white, 0.96, Self.black), "stage3-094: rounded")
         assertColour(picture.pixel(card.frame.minX + 4.75, card.frame.minY + 4.75), over(Self.white, 0.96, Self.black), "stage3-094: by about 12 px")
@@ -477,13 +477,13 @@ final class ShellLookTwinTests: LookTestCase {
         assertNear(note["paddingX"], 12, "stage3-094")
         assertNear(note["radius"], 12, "stage3-094")
         XCTAssertEqual(str(note, "fill"), "rgba(255, 255, 255, 0.96)", "stage3-094")
-        XCTAssertEqual(str(note, "border"), "rgba(51, 59, 97, 0.14)", "stage3-094")
-        XCTAssertEqual(str(note, "text"), "#333b61", "stage3-094")
+        XCTAssertEqual(str(note, "border"), "rgba(23, 28, 56, 0.14)", "stage3-094")
+        XCTAssertEqual(str(note, "text"), "#171c38", "stage3-094")
         assertNear(note["font"], 12.5, "stage3-094")
         assertNear(note["lineHeight"], 18.125, "stage3-094")
 
         // stage3-095: the shadow, 10 px down, in the navy.
-        XCTAssertEqual(str(note, "shadow"), "0 10 24 0 rgba(51, 59, 97, 0.16)", "stage3-095")
+        XCTAssertEqual(str(note, "shadow"), "0 10 24 0 rgba(23, 28, 56, 0.16)", "stage3-095")
 
         // stage3-096: 8 px apart; at most min(460, width − 28) wide; only the cards take presses.
         XCTAssertEqual(error.frame.minY - card.frame.maxY, 8, accuracy: 0.5, "stage3-096: 8 px gap")

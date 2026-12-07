@@ -298,9 +298,9 @@ export function SignIn({ lead, sessionEnded }: { /** In place of "New here?" (a 
 function Trust({ hosted, t }: { hosted: boolean; t: ReturnType<typeof useStrings>["t"] }) {
   return (
     <ul className={styles.signTrust} data-testid="sign-in-trust">
-      <li data-tone="yellow">{t.signInTrustFree}</li>
-      {hosted ? <li data-tone="teal">{t.signInTrustChalmers}</li> : null}
-      {hosted ? <li data-tone="pink">{t.signInTrustEu}</li> : null}
+      <li data-tone="lime">{t.signInTrustFree}</li>
+      {hosted ? <li data-tone="ring">{t.signInTrustChalmers}</li> : null}
+      {hosted ? <li data-tone="lavender">{t.signInTrustEu}</li> : null}
       <li data-tone="navy">
         {t.signInOpenSource}{" "}
         <a href={SOURCE_URL} rel="noreferrer" target="_blank">

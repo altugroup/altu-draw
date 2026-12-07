@@ -4,7 +4,7 @@ import type { Group } from "../samples.ts";
 
 /** Quick and custom colours (spec §9.3): the list rules behind the drag and drop. */
 
-const SIX = ["#ffffff", "#333B61", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"];
+const SIX = ["#ffffff", "#171C38", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"];
 const EIGHT = [...SIX, "#7b2cbf", "#64748b"];
 const ONE = ["#e4572e"];
 const many = (n: number) => Array.from({ length: n }, (_, i) => `#0000${i.toString(16).padStart(2, "0")}`);
@@ -30,7 +30,7 @@ export const COLOUR_GROUPS: Group[] = [
   {
     fn: "quickColours.isHexColour",
     cases: [
-      ["#333B61", "mixed case"],
+      ["#171C38", "mixed case"],
       ["#ffffff", "lower case"],
       ["ffffff", "no #"],
       ["#fff", "three digits"],
@@ -43,7 +43,7 @@ export const COLOUR_GROUPS: Group[] = [
     cases: [
       { name: "six: room", input: { colour: "#7b2cbf", quick: SIX } },
       { name: "eight, new colour: full", input: { colour: "#d946ef", quick: EIGHT } },
-      { name: "eight, colour already there (other case): a move, not full", input: { colour: "#333b61", quick: EIGHT } },
+      { name: "eight, colour already there (other case): a move, not full", input: { colour: "#171c38", quick: EIGHT } },
       { name: "nine (more than the cap): full", input: { colour: "#d946ef", quick: [...EIGHT, "#000000"] } },
     ],
   },
@@ -133,7 +133,7 @@ export const COLOUR_GROUPS: Group[] = [
   {
     fn: "quickColours.normalizeColourPrefs",
     cases: [
-      { name: "valid as it is", input: { value: { custom: ["#123456"], quick: ["#ffffff", "#333B61"] } } },
+      { name: "valid as it is", input: { value: { custom: ["#123456"], quick: ["#ffffff", "#171C38"] } } },
       { name: "nothing gives the defaults", input: { value: null } },
       { name: "empty quick list gives the default six", input: { value: { custom: [], quick: [] } } },
       { name: "drops bad entries and doubles", input: { value: { custom: ["#123456", "#123456", 5, "blue", "#ABCDEF"], quick: ["#e4572e", "#E4572E", "#fff", "#2563eb"] } } },

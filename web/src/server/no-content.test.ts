@@ -26,6 +26,8 @@ const API = path.join(APP, "api");
 /** Every route the server may have, as directories under src/app/api. */
 export const ALLOWED_API_ROUTES = [
   "account/delete",
+  // The App Review demo sign-in: an address and a code in, a session out.
+  "auth/review-code",
   "billing/apple/notifications",
   "billing/apple/sync",
   "billing/renewal-reminders",
@@ -34,6 +36,7 @@ export const ALLOWED_API_ROUTES = [
   "billing/stripe/webhook",
   "billing/stripe/withdraw",
   "maintenance/purge",
+  "maintenance/report-alert",
 ];
 
 /** The one route handler outside src/app/api: sample pictures for the golden-render page, development only. */

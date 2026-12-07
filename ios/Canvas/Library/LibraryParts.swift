@@ -36,12 +36,12 @@ enum LibraryMetrics {
     static let inkSoft = Tokens.Color.libraryInkSoft
     static let line = Tokens.Color.libraryLine
     static let backdrop = RGBA(0x0e1020, alpha: 0.45)
-    static let menuBorder = RGBA(0x333b61, alpha: 0.12)
+    static let menuBorder = RGBA(0x171c38, alpha: 0.12)
     static let menuShadow = ShadowToken(x: 0, y: 12, blur: 32, spread: 0, color: RGBA(0x0e1020, alpha: 0.18))
-    static let menuHover = RGBA(0x333b61, alpha: 0.06)
-    static let menuTriggerOn = RGBA(0x333b61, alpha: 0.08)
-    static let badgeFill = RGBA(0x333b61, alpha: 0.1)
-    static let syncLine = RGBA(0x94dede, alpha: 0.25)
+    static let menuHover = RGBA(0x171c38, alpha: 0.06)
+    static let menuTriggerOn = RGBA(0x171c38, alpha: 0.08)
+    static let badgeFill = RGBA(0x171c38, alpha: 0.1)
+    static let syncLine = RGBA(0xb9adff, alpha: 0.25)
     static let brandMark = 30.0
     static let brandFont = 19.2
     static let brandGap = 10.0
@@ -72,7 +72,7 @@ struct BrandMark: View {
         ZStack {
             RoundedRectangle(cornerRadius: size * 224 / 1024, style: .circular).fill(Color(Tokens.Color.brandNavy))
             Squiggle()
-                .stroke(Color(Tokens.Color.brandYellow), style: StrokeStyle(lineWidth: size * 96 / 1024, lineCap: .round, lineJoin: .round))
+                .stroke(Color(Tokens.Color.brandLime), style: StrokeStyle(lineWidth: size * 96 / 1024, lineCap: .round, lineJoin: .round))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
@@ -111,7 +111,7 @@ struct LibraryButton: View {
             .frame(minHeight: LibraryMetrics.buttonHeight)
             .background(
                 RoundedRectangle(cornerRadius: Tokens.Radius.control)
-                    .fill(kind == .primary ? Color(Tokens.Color.brandYellow) : kind == .destructive ? Color(Tokens.Color.libraryDanger) : .clear)
+                    .fill(kind == .primary ? Color(Tokens.Color.brandLime) : kind == .destructive ? Color(Tokens.Color.libraryDanger) : .clear)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Tokens.Radius.control)

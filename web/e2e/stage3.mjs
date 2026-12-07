@@ -99,7 +99,7 @@ const order = await page.evaluate(() => {
 });
 const expectedOrder =
   "All boards | Undo Redo | [Tools: Select, Pen, Highlighter, Stroke eraser, Fill, Text] Shape " +
-  "[Quick colours: Use #ffffff, Use #333B61, Use #e4572e, Use #2563eb, Use #2e7d32, Use #f5c542] " +
+  "[Quick colours: Use #ffffff, Use #171C38, Use #e4572e, Use #2563eb, Use #2e7d32, Use #f5c542] " +
   "More colours Stickers Account More tools";
 check("toolbar controls in spec order", order === expectedOrder, order);
 check("All boards is a link", (await page.getByRole("link", { name: "All boards" }).count()) === 1);
@@ -159,7 +159,7 @@ const divider = await css('[role="toolbar"] > [aria-hidden="true"]', ["backgroun
 check("divider 1 × 22, #2a2f45, 4 px margins", divider.w === 1 && divider.h === 22 && divider["background-color"] === "rgb(42, 47, 69)" && divider["margin-left"] === "4px", JSON.stringify(divider));
 const sw = await css('[aria-label="Use #ffffff"]', ["border-top-width", "border-top-color", "box-shadow"]);
 check("quick swatch 20 px, 2 px #0e1020 border, active ring + halo", sw.w === 20 && sw["border-top-width"] === "2px" && sw["border-top-color"] === "rgb(14, 16, 32)" && /rgb\(43, 68, 183\) 0px 0px 0px 2px/.test(sw["box-shadow"]) && /rgba\(43, 68, 183, 0.35\) 0px 0px 0px 4px/.test(sw["box-shadow"]), JSON.stringify(sw));
-const sw2 = await css('[aria-label="Use #333B61"]', ["box-shadow"]);
+const sw2 = await css('[aria-label="Use #171C38"]', ["box-shadow"]);
 check("inactive swatch has a 1 px #2a2f45 ring", sw2["box-shadow"] === "rgb(42, 47, 69) 0px 0px 0px 1px", sw2["box-shadow"]);
 const trig = await css('[aria-label="Shape"]', ["padding-left", "column-gap", "font-size", "font-weight", "border-top-left-radius"]);
 check("dropdown trigger: 34 px, 9 px padding, 4 px gap, 0.82 rem, weight 600", trig.h >= 34 && trig["padding-left"] === "9px" && trig["column-gap"] === "4px" && trig["font-size"] === "13.12px" && trig["font-weight"] === "600", JSON.stringify(trig));
@@ -330,7 +330,7 @@ check("the next Escape stops editing", (await page.locator("textarea").count()) 
 // ── More colours palette ──
 await page.getByRole("button", { name: "More colours" }).click();
 const pal = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] [role="group"][aria-label="Colours"] button')].map((b) => b.getAttribute("aria-label").slice(4)).join(" "));
-check("palette: 15 colours in order", pal === "#ffffff #333B61 #FFDE59 #F7B5A6 #00a6a6 #66bfbf #e4572e #ff8a4c #f5c542 #2e7d32 #7ac943 #7b2cbf #d946ef #2563eb #64748b", pal);
+check("palette: 15 colours in order", pal === "#ffffff #171C38 #C8F169 #B9ADFF #00a6a6 #66bfbf #e4572e #ff8a4c #f5c542 #2e7d32 #7ac943 #7b2cbf #d946ef #2563eb #64748b", pal);
 await page.getByRole("button", { name: "Use #7b2cbf" }).click();
 check("picking a colour keeps the popover open", (await page.getByRole("dialog", { name: "More colours" }).count()) === 1 && (await pressed("Use #7b2cbf")) === "true");
 const palLook = await page.evaluate(() => {
@@ -458,8 +458,8 @@ const card = await page.evaluate(() => {
   };
 });
 check("board notice card bottom-left, 14 px in", card && Math.abs(card.left - 14) < 0.6 && Math.abs(card.bottom - 14) < 0.6, JSON.stringify(card));
-check("card look", card && card.look === "flex 10px 10px 12px 12px rgba(255, 255, 255, 0.96) rgba(51, 59, 97, 0.14) rgb(51, 59, 97) 12.5px 18.125px", card?.look);
-check("card shadow", card && card.shadow === "rgba(51, 59, 97, 0.16) 0px 10px 24px 0px", card?.shadow);
+check("card look", card && card.look === "flex 10px 10px 12px 12px rgba(255, 255, 255, 0.96) rgba(23, 28, 56, 0.14) rgb(23, 28, 56) 12.5px 18.125px", card?.look);
+check("card shadow", card && card.shadow === "rgba(23, 28, 56, 0.16) 0px 10px 24px 0px", card?.shadow);
 check("stack: 8 px gaps, only cards take clicks, ≤ min(460, width − 28)", card && card.stack.startsWith("8px none") && /min\(460px/.test(card.stack), card?.stack);
 check("dismiss × at 15 px, 60%", card && card.dismiss === "× 15px 0.6", card?.dismiss);
 // Safe areas: emulate insets via the CSS variables' source is not possible

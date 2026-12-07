@@ -30,8 +30,8 @@ const cream: BoardBackground = { ...DEFAULT_BACKGROUND, color: "#f6f0e1", patter
 
 describe("background colours (spec §13)", () => {
   it("light is where black contrasts more than white", () => {
-    for (const light of ["#ffffff", "#f6f0e1", "#FFDE59", "#cccccc", "#aaa", "#777777"]) expect(isLightColor(light), light).toBe(true);
-    for (const dark of ["#000000", "#333B61", "#333b61", "#0e1020", "#555555", "#2563eb"]) expect(isLightColor(dark), dark).toBe(false);
+    for (const light of ["#ffffff", "#f6f0e1", "#FFDE59", "#C8F169", "#b9adff", "#cccccc", "#aaa", "#777777"]) expect(isLightColor(light), light).toBe(true);
+    for (const dark of ["#000000", "#333B61", "#333b61", "#171C38", "#2a3160", "#0e1020", "#555555", "#2563eb"]) expect(isLightColor(dark), dark).toBe(false);
     expect(isLightColor("not a colour")).toBe(false);
   });
 

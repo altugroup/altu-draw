@@ -223,6 +223,20 @@ public final class CommentsStore {
         )
     }
 
+    /// Whether the open board has other people on it (Report comment, collaboration §13.1).
+    public var boardShared: Bool { boardId.map(deps.isShared) ?? false }
+
+    /// The account an author token resolves to, unless it is this one (§7.6.2; a claim, §12).
+    public func authorUserId(_ token: String) -> String? {
+        guard !token.isEmpty, token != self.token, let row = authors[token], row.userId != deps.userId else { return nil }
+        return row.userId
+    }
+
+    /// Report comment… is offered (collaboration §13.1): a shared board, and a comment not by this account.
+    public func canReport(author token: String) -> Bool {
+        boardShared && author(token).kind != .self
+    }
+
     /// This account's presence colour (its own pins and the draft pin).
     public var selfColour: Int? { deps.selfColour() }
 

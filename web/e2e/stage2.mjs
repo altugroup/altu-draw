@@ -641,7 +641,7 @@ const serverPrefs = async () => {
   await page.evaluate(() => window.__altu.account.outbox.flush());
   return page.evaluate(() => window.__altu.account.remote.getPreferences());
 };
-const sixColours = ["#ffffff", "#333B61", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"];
+const sixColours = ["#ffffff", "#171C38", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"];
 await page.getByRole("button", { name: "More colours" }).click();
 const purple = await page.getByRole("dialog", { name: "More colours" }).getByRole("button", { name: "Use #7b2cbf" }).boundingBox();
 let q1 = await quickBox(1);
@@ -663,7 +663,7 @@ await page.mouse.up();
 await sleep(200);
 check(
   "dropping it between two quick colours adds it there",
-  JSON.stringify(await quickColours()) === JSON.stringify(["#ffffff", "#333B61", "#7b2cbf", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"]),
+  JSON.stringify(await quickColours()) === JSON.stringify(["#ffffff", "#171C38", "#7b2cbf", "#e4572e", "#2563eb", "#2e7d32", "#f5c542"]),
   JSON.stringify(await quickColours())
 );
 let prefsOnServer = await serverPrefs();
@@ -686,7 +686,7 @@ await page.mouse.up();
 await sleep(200);
 check(
   "a quick colour dragged along the toolbar moves there",
-  JSON.stringify(await quickColours()) === JSON.stringify(["#333B61", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb", "#2e7d32", "#f5c542"]),
+  JSON.stringify(await quickColours()) === JSON.stringify(["#171C38", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb", "#2e7d32", "#f5c542"]),
   JSON.stringify(await quickColours())
 );
 
@@ -703,7 +703,7 @@ await page.mouse.up();
 await sleep(200);
 check(
   "a quick colour dropped on the trash under the toolbar is removed",
-  trashLit && JSON.stringify(await quickColours()) === JSON.stringify(["#333B61", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb", "#f5c542"]),
+  trashLit && JSON.stringify(await quickColours()) === JSON.stringify(["#171C38", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb", "#f5c542"]),
   JSON.stringify({ trashLit, quick: await quickColours() })
 );
 check("the trash target goes when the drag ends", (await page.getByTestId("quick-colour-trash").count()) === 0);
@@ -718,7 +718,7 @@ await page.mouse.up();
 await sleep(200);
 check(
   "a quick colour dropped back on the palette is removed",
-  JSON.stringify(await quickColours()) === JSON.stringify(["#333B61", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb"]),
+  JSON.stringify(await quickColours()) === JSON.stringify(["#171C38", "#7b2cbf", "#e4572e", "#ffffff", "#2563eb"]),
   JSON.stringify(await quickColours())
 );
 

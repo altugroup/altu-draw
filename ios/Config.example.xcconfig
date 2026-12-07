@@ -21,6 +21,10 @@ SUPABASE_ANON_KEY = your-anon-key
 // has the Sign in with Apple capability. Leave it out for the emailed code only.
 // AUTH_PROVIDERS = apple,google
 
+// Optional: 1 to try a refused sign-in code at WEB_URL's App Review sign-in
+// (/api/auth/review-code), when your web server sets REVIEW_EMAIL/REVIEW_CODE.
+// REVIEW_SIGNIN = 1
+
 // A free Apple developer team cannot sign Sign in with Apple: then uncomment
 // this (and keep apple out of AUTH_PROVIDERS).
 // CANVAS_ENTITLEMENTS =

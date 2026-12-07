@@ -271,6 +271,37 @@ the provider's address is verified and the same (manual linking stays off,
 §1.1). An Apple "Hide My Email" address is a different address, so it is a
 different account; the apps say so under the buttons.
 
+### 1.9 App Review sign-in (demo account)
+
+Apple's reviewers cannot read the emailed code, so one account signs in
+with a fixed code (spec §17.1 "App Review sign-in"). Nothing changes in
+the Supabase dashboard: the web server makes the session with the
+service-role key (`/api/auth/review-code`, `web/src/server/auth/review.ts`),
+and creates the account (confirmed) the first time it is used.
+
+Vercel → Environment Variables, Production:
+
+| Variable | Value |
+|---|---|
+| `REVIEW_EMAIL` | the demo account's address, e.g. a mailbox Altu reads (sensitive) |
+| `REVIEW_CODE` | six digits, not guessable (sensitive) |
+| `NEXT_PUBLIC_REVIEW_SIGNIN` | `1` — lets the web page try the route; a switch only |
+| `SUPABASE_SERVICE_ROLE_KEY` | already set (§7) |
+
+The iPad Release build tries the route by itself (`REVIEW_SIGNIN = 1` and
+`WEB_URL` in `ios/Config.release.xcconfig`). In App Store Connect → App
+Review Information → Sign-in required: the same address, and as the
+password the code, with the note "Enter the email, tap Email me a code,
+then type this code".
+
+The route answers 404 while any of the three server values is unset,
+401 for any other address or code (exactly as a wrong code), and allows
+10 tries per IP address per 15 minutes. It logs neither the address nor
+the code. To turn it off after review, remove `REVIEW_CODE` and
+redeploy; to end the demo account's sessions, sign it out everywhere or
+delete it in Authentication → Users. Change the code after every review
+round if it may have been seen elsewhere.
+
 ## 2. Database
 
 - [x] Project Settings → Database (or Database → Settings) → SSL

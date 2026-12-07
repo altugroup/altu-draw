@@ -62,7 +62,7 @@
 }
 
 .accountDot[data-state="waiting"] {
-  background: var(--t-color-brand-yellow);
+  background: var(--t-color-status-waiting);
 }
 
 .accountPanel {
@@ -106,7 +106,7 @@
 }
 
 .accountStatus[data-state="waiting"] {
-  color: var(--t-color-brand-yellow);
+  color: var(--t-color-status-waiting);
 }
 
 .accountLink {
@@ -161,7 +161,7 @@
 /* ── Sign-in page (spec §17.1) ──
    The product on navy (headline, benefits, a board) and the form beside it;
    on a narrow or portrait screen the two stack. One bold thing: the app
-   icon's yellow squiggle, drawn once behind the board. */
+   icon's lime squiggle, drawn once behind the board. */
 
 .signPage {
   --hero: var(--t-color-brand-navy);
@@ -224,7 +224,7 @@
 .signHeadline {
   max-width: 15ch;
   margin: 0;
-  color: var(--t-color-brand-yellow);
+  color: var(--t-color-brand-lime);
   font-size: clamp(2rem, 1.1rem + 3.2vw, 3.6rem);
   font-weight: 800;
   line-height: 1.04;
@@ -249,20 +249,20 @@
   gap: 12px;
 }
 
-/* The squiggle, small, as the mark of each benefit: pink, teal, yellow. */
+/* The squiggle, small, as the mark of each benefit: lavender, white, lime. */
 .signTick {
   flex: none;
   width: 26px;
   height: 18px;
-  color: var(--t-color-brand-pink);
+  color: var(--t-color-brand-lavender);
 }
 
 .signBenefits li:nth-child(2) .signTick {
-  color: var(--t-color-brand-teal);
+  color: var(--t-color-white);
 }
 
 .signBenefits li:nth-child(3) .signTick {
-  color: var(--t-color-brand-yellow);
+  color: var(--t-color-brand-lime);
 }
 
 /* A board, framed like the iPad's screen and cut off by the page's edge. */
@@ -302,7 +302,7 @@
   right: 0;
   width: 30%;
   height: 38%;
-  color: var(--t-color-brand-yellow);
+  color: var(--t-color-brand-lime);
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   animation: signDraw 1.1s cubic-bezier(0.6, 0, 0.3, 1) 0.2s forwards;
@@ -349,12 +349,12 @@
   overflow-wrap: anywhere;
 }
 
-/* "You were signed out…": said plainly, on a yellow note. */
+/* "You were signed out…": said plainly, on a lime note. */
 .signEnded {
   padding: 10px 14px;
-  border-left: 4px solid var(--t-color-brand-yellow);
+  border-left: 4px solid var(--t-color-brand-lime);
   border-radius: var(--t-radius-control);
-  background: color-mix(in srgb, var(--t-color-brand-yellow) 22%, var(--side));
+  background: color-mix(in srgb, var(--t-color-brand-lime) 22%, var(--side));
   color: var(--ink);
   font-weight: var(--t-font-weight-semibold);
 }
@@ -656,16 +656,18 @@
   content: "";
 }
 
-.signTrust li[data-tone="yellow"]::before {
-  background: var(--t-color-brand-yellow);
+.signTrust li[data-tone="lime"]::before {
+  background: var(--t-color-brand-lime);
 }
 
-.signTrust li[data-tone="teal"]::before {
-  background: var(--t-color-brand-teal);
+/* A lavender ring: the form is white in light mode and dark in dark mode. */
+.signTrust li[data-tone="ring"]::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--t-color-brand-lavender);
 }
 
-.signTrust li[data-tone="pink"]::before {
-  background: var(--t-color-brand-pink);
+.signTrust li[data-tone="lavender"]::before {
+  background: var(--t-color-brand-lavender);
 }
 
 .signTrust a,
@@ -756,15 +758,15 @@
     --link: var(--t-color-accent-focus);
     --focus: var(--t-color-accent-focus);
     --danger: var(--t-color-status-danger-text);
-    --cta: var(--t-color-brand-yellow);
+    --cta: var(--t-color-brand-lime);
     --cta-ink: var(--t-color-brand-navy);
-    --cta-hover: var(--t-color-brand-yellow-hover);
+    --cta-hover: var(--t-color-brand-lime-hover);
 
     color-scheme: dark;
   }
 
   .signEnded {
-    background: color-mix(in srgb, var(--t-color-brand-yellow) 14%, var(--side));
+    background: color-mix(in srgb, var(--t-color-brand-lime) 14%, var(--side));
   }
 
   .signProviders .signApple {

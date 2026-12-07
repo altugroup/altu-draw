@@ -146,6 +146,15 @@ final class BoardComments: ObservableObject {
         }
     }
 
+    /// The initials' colour on `colour(author)`: readable on the light presence colours.
+    func ink(_ author: AuthorShown) -> Color {
+        switch author.kind {
+        case .former: return .white
+        case .self: return Color(presenceInk(presenceColour(store?.selfColour ?? 0)))
+        case .person: return Color(presenceInk(presenceColour(author.colour ?? 0)))
+        }
+    }
+
     func mark(_ author: AuthorShown) -> String {
         if author.kind == .former { return "?" }
         let text = initials(name(author))

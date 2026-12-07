@@ -65,7 +65,7 @@ export function ItemMenu({
           role="menu"
           style={{
             background: "#ffffff",
-            border: "1px solid rgba(51, 59, 97, 0.12)",
+            border: "1px solid rgba(23, 28, 56, 0.12)",
             borderRadius: 10,
             bottom: "calc(100% + 4px)",
             boxShadow: "0 12px 32px rgba(14, 16, 32, 0.18)",

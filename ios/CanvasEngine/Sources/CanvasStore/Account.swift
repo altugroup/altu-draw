@@ -50,6 +50,8 @@ public final class Account {
     public internal(set) var profileKnown = false
     /// Told of things the person should hear about (a refused change, a lost board).
     public var onNotice: ((ShareNotice) -> Void)?
+    /// The people this account blocked, as last read (collaboration §13.2).
+    public internal(set) var blockedIds: Set<String> = []
     /// Screens showing the library: it is reloaded on the 30 s timer for them.
     public var libraryWatchers = 0
     private var disposed = false

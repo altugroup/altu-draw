@@ -15,8 +15,8 @@ final class BackgroundTests: XCTestCase {
     }
 
     func testLightIsWhereBlackContrastsMoreThanWhite() {
-        for light in ["#ffffff", "#f6f0e1", "#FFDE59", "#cccccc", "#aaa", "#777777"] { XCTAssertTrue(isLightColor(light), light) }
-        for dark in ["#000000", "#333B61", "#333b61", "#0e1020", "#555555", "#2563eb"] { XCTAssertFalse(isLightColor(dark), dark) }
+        for light in ["#ffffff", "#f6f0e1", "#FFDE59", "#C8F169", "#b9adff", "#cccccc", "#aaa", "#777777"] { XCTAssertTrue(isLightColor(light), light) }
+        for dark in ["#000000", "#333B61", "#333b61", "#171C38", "#2a3160", "#0e1020", "#555555", "#2563eb"] { XCTAssertFalse(isLightColor(dark), dark) }
         XCTAssertFalse(isLightColor("not a colour"))
     }
 

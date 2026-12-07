@@ -8,6 +8,7 @@ import { toBoard } from "../../_lib/board/camera";
 import type { BoardEngine } from "../../_lib/board/engine/BoardEngine";
 import { initials } from "../../_lib/share/logic";
 import { usePresenceStrings, type PresenceStrings } from "../../_lib/share/presenceStrings";
+import { useSafetyStrings } from "../../_lib/share/safetyStrings";
 import type { LivePresence, Person } from "../../_lib/store/livePresence";
 import { useLiveBoard as useLiveLink } from "../../_lib/store/useShare";
 import { avatarStack, OVERVIEW_SIZE, overviewCamera, type View } from "../../_lib/sync/presence";
@@ -16,8 +17,9 @@ import { REACTIONS, type Reaction } from "../../_lib/sync/teaching";
 import { REACTION_EMOJI, useTeachingStrings } from "../../_lib/share/teachingStrings";
 import type { LiveTeaching } from "../../_lib/store/liveTeaching";
 import { Popover } from "../ui/Popover";
-import { colourOf, myView } from "./PresenceLayer";
+import { colourOf, inkOn, myView } from "./PresenceLayer";
 import teachingStyles from "./teaching.module.css";
+import { useSafety } from "./Safety";
 import { ShareDialog, type ShareTarget } from "./ShareDialog";
 import styles from "./presence.module.css";
 
@@ -33,7 +35,7 @@ const roleText = (role: Person["role"], p: PresenceStrings) => (role === "owner"
 
 function Circle({ bubble, person, testId }: { bubble?: Reaction | null; person: Person | null; testId?: string }) {
   const circle = (
-    <span className={styles.avatar} data-testid={testId} style={{ background: colourOf(person?.colour) }}>
+    <span className={styles.avatar} data-testid={testId} style={{ background: colourOf(person?.colour), color: inkOn(colourOf(person?.colour)) }}>
       {initials(person?.name ?? "") || "?"}
     </span>
   );
@@ -112,12 +114,14 @@ export function PeopleStack({ engine, target }: { engine: BoardEngine; target: S
   const teaching = live?.teaching ?? null;
   const [overview, setOverview] = useState(false);
   const [people, setPeople] = useState(false);
-  if (!room) return people ? <ShareDialog onClose={() => setPeople(false)} target={target} /> : null;
+  const safety = useSafety();
+  const ss = useSafetyStrings();
+  if (!room) return people ? <ShareDialog onClose={() => setPeople(false)} target={target} /> : safety.dialogs;
 
   const entries = room.entries();
   const stack = avatarStack(entries, room.userId);
   const everyone = avatarStack(entries, room.userId, Number.MAX_SAFE_INTEGER).shown;
-  if (everyone.length === 0) return people ? <ShareDialog onClose={() => setPeople(false)} target={target} /> : null;
+  if (everyone.length === 0) return people ? <ShareDialog onClose={() => setPeople(false)} target={target} /> : safety.dialogs;
 
   // A bubble beyond the five avatars shown goes on the "+n" circle (§7.5).
   const bubbleOf = (userId: string) => teaching?.bubbles.get(userId)?.r ?? null;
@@ -190,6 +194,29 @@ export function PeopleStack({ engine, target }: { engine: BoardEngine; target: S
                       {t.follow}
                     </button>
                   ) : null}
+                  {/* Report and block (collaboration §13). */}
+                  <button
+                    className={styles.menuButton}
+                    data-testid="presence-report"
+                    onClick={() => {
+                      close();
+                      safety.report({ boardId: target.id, kind: "user", name: person?.name || p.someone, userId });
+                    }}
+                    type="button"
+                  >
+                    {ss.reportUser}
+                  </button>
+                  <button
+                    className={styles.menuButton}
+                    data-testid="presence-block"
+                    onClick={() => {
+                      close();
+                      safety.block({ name: person?.name || p.someone, userId });
+                    }}
+                    type="button"
+                  >
+                    {ss.blockUser}
+                  </button>
                 </div>
               );
             })}
@@ -235,6 +262,7 @@ export function PeopleStack({ engine, target }: { engine: BoardEngine; target: S
       </Popover>
       {overview ? <Overview engine={engine} onClose={() => setOverview(false)} room={room} /> : null}
       {people ? <ShareDialog onClose={() => setPeople(false)} target={target} /> : null}
+      {safety.dialogs}
     </>
   );
 }
@@ -275,7 +303,7 @@ function Overview({ engine, onClose, room }: { engine: BoardEngine; onClose: () 
       >
         {content && map ? (
           <rect
-            fill="rgba(51, 59, 97, 0.18)"
+            fill="rgba(23, 28, 56, 0.18)"
             height={(content.maxY - content.minY) * map.zoom}
             width={(content.maxX - content.minX) * map.zoom}
             x={content.minX * map.zoom + map.x}
@@ -286,7 +314,7 @@ function Overview({ engine, onClose, room }: { engine: BoardEngine; onClose: () 
           const r = rect(view);
           return r ? <rect fill="none" key={userId} stroke={colourOf(room.person(userId)?.colour)} strokeWidth={1.5} {...r} /> : null;
         })}
-        {mine && rect(mine) ? <rect fill="none" stroke="#333b61" strokeDasharray="3 2" strokeWidth={1} {...rect(mine)!} /> : null}
+        {mine && rect(mine) ? <rect fill="none" stroke="#171c38" strokeDasharray="3 2" strokeWidth={1} {...rect(mine)!} /> : null}
       </svg>
       <p>{p.overviewHint}</p>
     </div>
