@@ -42,8 +42,8 @@ sources.
 - 1.4 covers shared boards and folders (issue #11) and Google/Apple sign-in
   (drafts/1.3 was never published on its own; 1.4 carries it). Published
   before launch, with no users, so no notice email was sent.
-- **1.6 (privacy only, draft on branch `ses-switch`, not yet approved or
-  published):** the email processor changes from Brevo to Amazon Web
+- **1.6 (privacy only, approved by the user on 7 December 2026 ("I approve PP 1.6");
+  not yet published):** the email processor changes from Brevo to Amazon Web
   Services EMEA SARL (Amazon SES, sending from Stockholm, no open/click
   tracking), because Brevo could not turn tracking off (ticket #5711250).
   Publish it together with the SMTP cutover, and set `last_updated` to the
