@@ -1,7 +1,9 @@
-# Email: Brevo SMTP for Altu Draw
+# Email: Amazon SES for Altu Draw
 
-Altu's hosted service sends email through **Brevo** (Sendinblue SAS, France).
-It has two jobs:
+Altu's hosted service sends email through **Amazon Simple Email Service
+(SES)**, region **eu-north-1 (Stockholm)**, in the AWS account of Altu
+Group AB. The contracting party and processor is **Amazon Web Services EMEA
+SARL** (Luxembourg). It has two jobs:
 
 1. **Supabase Auth's emails**: the 6-digit sign-in code, the code for a new
    address, and the reauthentication code (`supabase/templates/*.html`;
@@ -10,24 +12,37 @@ It has two jobs:
    texts (30 days ahead for the terms) every account address gets an email.
    `tools/src/notify-accounts/` does this (§8).
 
-The web server's own mail (the withdrawal receipt, renewal reminders;
-`docs/BILLING.md`) uses the same Brevo account through `SMTP_*` / `MAIL_FROM`.
+The web server's own mail (the withdrawal receipt, renewal reminders, the
+board invitation email; `docs/BILLING.md`) uses the same SES identity
+through `SMTP_*` / `MAIL_FROM`.
 
-The lawyer cleared Brevo **on five conditions**. Each is a step below and
-the checklist at the end repeats them:
+**Status 2026-12-07:** SES is set up (§2–§4) but still in the **sandbox**;
+production access was requested 2026-12-07 and is pending. Until it is
+approved, Supabase and Vercel keep sending through Brevo (the previous
+provider). The cutover (§10) and Brevo's removal (§11) follow approval.
 
-| # | Condition | Step |
-|---|---|---|
-| L1 | Open and click tracking off for transactional mail | §2.3 |
-| L2 | No Brevo AI features turned on or used | §2.4 |
-| L3 | Logs and previews kept for the shortest period Brevo allows | §2.5 |
-| L4 | SPF, DKIM and DMARC on the sending domain | §3 |
-| L5 | The sending domain registered with Apple's Private Email Relay | §7 |
+The lawyer's conditions for the mail provider, and how SES as configured
+meets them:
 
-Checked against Brevo's, Supabase's and Apple's documentation on
-2026-12-03 (sources at the end). Brevo's help centre (help.brevo.com)
-refuses automated readers, so where only search excerpts of it could be
-read, the step says "check the label in the UI".
+| # | Condition | How it is met | Step |
+|---|---|---|---|
+| L1 | No open or click tracking | The configuration set has open and click tracking off and no event destinations; SES adds nothing to the message otherwise | §2.2 |
+| L2 | No AI features on the mail | SES has no AI features that touch the mail; we use no other AWS service with it | §2.3 |
+| L3 | Minimal logs and previews | SES keeps no copy of the content beyond delivery; with no event destinations we keep no per-message logs | §2.3 |
+| L4 | SPF, DKIM and DMARC on the sending domain | Easy DKIM, custom MAIL FROM, DMARC | §3 |
+| L5 | The sending domain registered with Apple's Private Email Relay | `mail.altu.se` registered (2026-12-03) | §7 |
+
+### Why not Brevo
+
+The service first used Brevo (Sendinblue SAS, France). Brevo injected an
+open-tracking pixel and a tracking `List-Unsubscribe` header into the
+sign-in code email even with "anonymous tracking" on (raw-source check
+2026-12-03), and has no self-service switch to turn tracking off for
+transactional mail. Brevo support confirmed in ticket **#5711250** that it
+could not be disabled for this account. A pixel is reading/storing on the
+device (LEK 9:28 / ePrivacy art. 5(3)), our texts say we don't track, and
+the lawyer ruled a disclosure is not an acceptable fix, so the mail moved
+to SES, which tracks nothing unless told to.
 
 ---
 
@@ -35,18 +50,15 @@ read, the step says "check the label in the UI".
 
 **Decided: `Altu Draw <no-reply@mail.altu.se>`** (the user, 2026-12-03),
 the same sender for Supabase Auth, the web server (`MAIL_FROM`, the example
-in `docs/BILLING.md`) and notify-accounts.
+in `docs/BILLING.md`) and notify-accounts. Unchanged by the move to SES.
 
 Why a mail-only sub-domain:
 
 - `draw.altu.se` is a **CNAME** to Vercel (checked in public DNS:
   `845ae95a2af4698d.vercel-dns-016.com`). A name with a CNAME can have no
-  other record, so the `brevo-code` TXT record and an SPF record cannot be
-  put on `draw.altu.se`, and Brevo cannot authenticate it.
-- `altu.se` itself stays Google Workspace only: Brevo's add-domain form
-  says a domain should not be shared with another mail service. The first
-  draft of this file recommended `no-reply@altu.se`; it was dropped for
-  this reason.
+  other record, so an SPF record cannot be put on `draw.altu.se`.
+- `altu.se` itself stays Google Workspace only: the transactional sender
+  should not share a domain (or its reputation) with the company's own mail.
 - `mail.altu.se` keeps the bulk sender's reputation apart from the
   company's own mail. It needs its own Apple registration (§7).
 
@@ -62,189 +74,132 @@ that invites a reply.
 
 ---
 
-## 2. The Brevo account
+## 2. The SES setup (AWS)
 
-### 2.1 Create it (the user, not an agent)
+### 2.1 Account and terms
 
-Sign up at <https://www.brevo.com/> with the company's details (Altu Group
-AB). **Creating the account accepts Brevo's Terms of Use, and the Data
-Processing Agreement is part of them (Appendix 3, version of
-1 October 2025)**; Brevo's help centre says the DPA is in the General
-Conditions of Use and there is no separate form to sign. So only the user
-creates the account, as the person who accepts the DPA for Altu. Keep a
-PDF of the terms page as accepted, with the date, on the company's private
-drive with the other internal GDPR documents.
+SES runs in Altu Group AB's AWS account, region **eu-north-1**. Using AWS
+accepts the AWS Customer Agreement and Service Terms; AWS's GDPR Data
+Processing Addendum is incorporated in the Service Terms, with **Amazon
+Web Services EMEA SARL** as the contracting entity for an EU customer. No
+separate form is signed. (The legal texts are updated separately, under
+`docs/legal/`.)
 
-- **Transactional sending may need activating.** Brevo's help centre says
-  an account that has never sent transactional email may have to ask
-  support (a ticket from inside the account) to activate it. Do it now, in
-  the same ticket as §2.3.
+- **Sandbox:** a new SES account can send only to verified addresses, with
+  a small daily quota. **Production access was requested 2026-12-07**
+  (SES console → Account dashboard → Request production access); pending.
+  Until approved, a test can go only to an address verified as an identity
+  in SES.
+- **Quota:** after approval the console (Account dashboard) shows the daily
+  quota and the maximum send rate. Check both before the Chalmers campaign
+  or a notice to all accounts, and ask for more in the console if needed.
+- **Cost:** SES bills per message sent; there is no plan to change.
 
-### 2.2 Plan and the daily limit
+### 2.2 Configuration set: no tracking (L1)
 
-- **Free plan: 300 emails per day**, shared by everything the account sends
-  (Brevo's pricing page and help centre); unused sends do not carry over.
-  Brevo's pricing says paid plans (Starter and up) have no daily limit.
-- Each sign-in on a new device is one email. 300 a day covers the soft
-  launch, but a campus push (several hundred new students in a day) or a
-  notice to every account would hit it: when the limit is reached, codes
-  stop arriving until the next day.
-- **Recommendation:** start on Free; move to **Starter** before the Chalmers
-  campaign or before the first notice to all accounts, whichever comes
-  first. Re-check prices at <https://www.brevo.com/pricing/> then.
-- Free-plan emails may carry Brevo's branding; check a test email (§6) and
-  decide if that matters.
+Configuration set **`altu-draw-transactional`** (done 2026-12-07):
 
-### 2.3 Tracking off (L1)
+- **TLS required** (delivery only over TLS).
+- **No open or click tracking**: SES adds an open pixel and rewrites links
+  only when a configuration set has an event destination with open/click
+  events and tracking on. This set has **no event destinations**, so there
+  is nothing to track with.
+- **Suppression:** account-level suppression list for **BOUNCE** and
+  **COMPLAINT**, so a hard-bouncing or complaining address is not mailed
+  again.
+- It is the **default configuration set** of the `mail.altu.se` identity,
+  so every message from that identity uses it without a header.
 
-Brevo has **no self-service switch that turns open and click tracking off**
-for transactional email. What exists (checked 2026-12-03):
+Do not add an event destination (CloudWatch, Firehose, SNS, EventBridge)
+or turn on tracking without asking the lawyer first.
 
-1. **Anonymise tracking (do this):** Settings → *Transactional emails* →
-   *Tracking* → **Anonymous email tracking: Yes** → Save. Opens and clicks
-   are then recorded only as anonymous totals, not per address. (Help
-   centre path quoted in search results as "Settings > Automations >
-   Transactional emails > Tracking"; check the label in the UI.)
-2. **Ask Brevo to turn it off (do this):** open a support ticket: "Please
-   disable open tracking and click tracking (link rewriting) for all
-   transactional/SMTP email on this account." A Brevo community post
-   (July 2024) says disabling is "available upon request and for our
-   Enterprise customers", so Brevo may refuse on Free/Starter. Keep the
-   answer.
-3. **Per-contact pixel consent:** if Brevo offers it on the account
-   (Settings → per-contact consent management, from the CNIL
-   recommendation), turn it on and leave consent unknown, so opens stay
-   anonymous. (The API's `contactPixelTrackingConsent` field is only for
-   the HTTP API; we use SMTP.)
+### 2.3 AI features and logs (L2, L3)
 
-How our mail limits the damage while tracking cannot be fully off:
+- SES has no AI features that read or write our mail; we do not use any
+  other AWS service on it.
+- SES keeps no copy of a message's content once delivery is done. With no
+  event destinations, no per-message send, delivery, bounce or open events
+  are stored anywhere of ours. The account-level suppression list holds
+  only the addresses that bounced or complained.
+- The sign-in codes are in each email's body: nobody keeps a copy beyond
+  delivery.
 
-- The sign-in emails have **no links** (`supabase/templates/*.html`), so
-  there is nothing to rewrite. They are HTML, so an open pixel can still be
-  added; anonymised (1) or removed (2).
-- notify-accounts sends **text/plain only**: there is no HTML part to put a
-  pixel in. Links in the text may still be rewritten. Check with
-  `--test-to` (§8) and look at the received link: if it points at a Brevo
-  tracking host instead of `draw.altu.se`, write the address without a
-  link-like form (e.g. "draw.altu.se/terms", which most mail apps still make
-  clickable) or tell the lawyer.
+### 2.4 Security
 
-**Launch gate (lawyer, 2026-12-03).** "Anonymised tracking + ticket" is
-acceptable only if what users actually receive carries no tracking. A pixel is
-reading/storing on the device (LEK 9:28 / ePrivacy art. 5(3)) whether or not it
-is anonymised, it needs consent, and our texts say we don't track. Before
-sign-ups open, test both mail types exactly as production sends them, and
-inspect the **raw source** (Gmail: "Show original"):
-
-- (a) the sign-in code email, sent by Supabase Auth through Brevo. It is HTML,
-  so Brevo may inject a pixel even though it has no links. Look for `<img`
-  tags you didn't write, and for Brevo/sendibt/sendinblue hosts.
-- (b) a legal notice sent with `notify-accounts --test-to` (text/plain). Look
-  for rewritten links.
-
-Outcome:
-- No pixel and no rewritten links in either: OK for launch; keep the ticket open.
-- A pixel in (a): **blocks launch.** Fix it by sending the code email as
-  text/plain (if Supabase/Brevo allow it) or by switching to Scaleway TEM, which
-  doesn't track by default. A disclosure is not an acceptable fix.
-- Rewritten links in (b): write the address in a non-link form (above) or tell
-  the lawyer before the first notice.
-
-### 2.4 No AI features (L2)
-
-Brevo's AI is **Aura** (content generation in the editors, and AI
-"agents" for marketing, sales, conversations and data). Brevo's release
-notes describe an **Aura control center** (for all plans) where each agent
-can be turned off, and the help centre says Aura can be deactivated there.
-
-- Open the Aura control center (Aura / AI settings in the account menu;
-  check the label in the UI) and make sure **every agent is off** and Aura
-  is deactivated.
-- Never press the Aura/"Generate with AI" buttons in the template editor,
-  never connect Brevo's AI to contacts or conversations.
-- We do not use Brevo's editors at all: the Auth templates live in
-  Supabase and notify-accounts sends its own text, so nothing of ours
-  needs Aura.
-- Recheck the control center after Brevo announces new AI features.
-
-### 2.5 Shortest log and preview retention (L3)
-
-Account menu → **Settings → Transactional emails → Retention rules**
-(help centre article "Manage the retention period of transactional logs
-and email previews"):
-
-- **Logs:** choose a limited period and set it to the **shortest offered:
-  1 month** (the range is 1 month to 5 years; the default is "no time
-  limit"). Apply it to all senders. Deletion runs in batches and can take
-  up to 72 hours; it also applies to older logs.
-- **Email previews:** **off** (do not keep previews). Turning previews off
-  is not retroactive; previews stored before the change must be deleted by
-  hand, so set this before the first email is sent.
-
-The sign-in codes are in each email's body: with previews off Brevo keeps
-no copy of a code beyond delivery.
-
-### 2.6 Security
-
-- Turn on two-factor authentication for the Brevo login.
-- Optional: Settings → Security → *Authorized IPs*, and "Activate for SMTP
-  keys". Supabase's and Vercel's outgoing addresses are not fixed, so do
-  **not** restrict the SMTP key by IP unless that changes.
+- The SMTP credentials belong to the IAM user **`altu-draw-ses-smtp`**
+  (no console access). Its only (inline) policy allows `ses:SendRawEmail`
+  and `ses:SendEmail` on the `mail.altu.se` identity and the
+  `altu-draw-transactional` configuration set, with the condition
+  `ses:FromAddress` like `*@mail.altu.se`. A leaked password can send only
+  as that domain, and nothing else in the account.
+- Keep MFA on the AWS root user and on every person's console login.
+- Supabase's and Vercel's outgoing addresses are not fixed, so do **not**
+  restrict the IAM policy by source IP unless that changes.
 
 ---
 
 ## 3. Authenticate `mail.altu.se` (L4)
 
-Brevo: Settings → **Senders, domains & dedicated IPs → Domains → Add a
-domain** → `mail.altu.se`. Brevo then shows the exact records; one.com
-needs them added by hand. Copy the values from Brevo, not from here: the
-placeholders below are per-account.
+SES console → **Identities → Create identity → Domain** → `mail.altu.se`,
+Easy DKIM **RSA-2048**, custom MAIL FROM `bounce.mail.altu.se`. SES then
+shows the exact records; one.com needs them added by hand. Copy the values
+from SES, not from here: the tokens below are per-identity.
 
 Records **at one.com, DNS for `altu.se`** (all on the `mail` sub-domain;
-added 2026-12-03, Brevo shows the domain authenticated):
+added 2026-12-07, SES shows the identity verified):
 
 | Type | Host (one.com "Hostname") | Value | Purpose |
 |---|---|---|---|
-| TXT | `mail` | `brevo-code:<code from Brevo>` | proves the domain is ours |
-| TXT | `mail` | `v=spf1 include:spf.brevo.com ~all` | SPF for the sub-domain (Apple's relay checks it, §7) |
-| CNAME | `brevo1._domainkey.mail` | `b1.<id>.dkim.brevo.com` (from Brevo) | DKIM key 1 |
-| CNAME | `brevo2._domainkey.mail` | `b2.<id>.dkim.brevo.com` (from Brevo) | DKIM key 2 |
-| TXT | `_dmarc.mail` | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` | DMARC (reports only) |
+| CNAME | `<token1>._domainkey.mail` | `<token1>.dkim.amazonses.com` | DKIM key 1 |
+| CNAME | `<token2>._domainkey.mail` | `<token2>.dkim.amazonses.com` | DKIM key 2 |
+| CNAME | `<token3>._domainkey.mail` | `<token3>.dkim.amazonses.com` | DKIM key 3 |
+| MX | `bounce.mail` | `10 feedback-smtp.eu-north-1.amazonses.com` | custom MAIL FROM (bounces come back to SES) |
+| TXT | `bounce.mail` | `v=spf1 include:amazonses.com ~all` | SPF for the MAIL FROM domain |
+| TXT | `mail` | `v=spf1 include:spf.brevo.com include:amazonses.com ~all` until §11, then `v=spf1 include:amazonses.com ~all` | SPF for the sub-domain (Apple's relay checks it, §7); `amazonses.com` added 2026-12-07 |
+| TXT | `_dmarc.mail` | `v=DMARC1; p=none; rua=mailto:<an address we read>` | DMARC (reports only); `rua` repointed in §11 |
 
-- The host field takes only the prefix (`brevo1._domainkey.mail`), never
+- The host field takes only the prefix (`<token>._domainkey.mail`), never
   the full name ending in `.altu.se`.
-- The sub-domain has no MX and no mailboxes: nothing is received there.
-  `altu.se`'s own records (Google Workspace) are untouched.
+- DKIM signs as `d=mail.altu.se`; the envelope sender is
+  `bounce.mail.altu.se`, which aligns with `mail.altu.se` under DMARC's
+  relaxed SPF alignment. Either passing is enough for DMARC.
+- The only MX on the sub-domain is the MAIL FROM one, which goes to SES.
+  There are no mailboxes: nothing is received by us there. `altu.se`'s own
+  records (Google Workspace) are untouched.
 - Do not move DMARC beyond `p=none` before the reports have been read for
   a while.
-- Brevo: Senders → **Add a sender**: name `Altu Draw`, email
-  `no-reply@mail.altu.se` (done 2026-12-03; on an authenticated domain no
-  confirmation mail is needed).
 
 Check from a shell (a public resolver, if the local one has nothing):
 
 ```sh
-dig +short TXT mail.altu.se @1.1.1.1          # brevo-code:… and the SPF record
-dig +short CNAME brevo1._domainkey.mail.altu.se @1.1.1.1
+dig +short TXT mail.altu.se @1.1.1.1          # the SPF record
+dig +short CNAME <token1>._domainkey.mail.altu.se @1.1.1.1
+dig +short MX bounce.mail.altu.se @1.1.1.1
+dig +short TXT bounce.mail.altu.se @1.1.1.1
 dig +short TXT _dmarc.mail.altu.se @1.1.1.1
 ```
 
 ---
 
-## 4. SMTP key
+## 4. SMTP credentials
 
-Brevo: Settings → **SMTP & API** → tab **SMTP**
-(<https://app.brevo.com/settings/keys/smtp>) → **Generate a new SMTP key**,
-name it `supabase-auth`. Make a second one, `vercel-web`, for the web
-server and notify-accounts, so either can be revoked alone. The key is
-shown once; paste it straight into its destination.
+SES SMTP credentials are an IAM access key of `altu-draw-ses-smtp` (§2.4):
+the **username** is the access key ID, and the **password** is derived
+from the secret access key with SES's SigV4 SMTP algorithm (the SES
+console's "Create SMTP credentials" does this; the secret key itself is
+**not** the password). The values live outside the repository (the user's
+password manager and the destinations below); never write them here.
 
 | Setting | Value |
 |---|---|
-| Host | `smtp-relay.brevo.com` |
-| Port | `587` (STARTTLS; 2525 is the same on another port; 465 is TLS from the start) |
-| Login / username | the **Login** shown on the SMTP tab: on newer accounts an address like `<id>@smtp-brevo.com`, on older ones the account's login email. It is **not** the sender address, and changing the account email does not change it |
-| Password | the **SMTP key** (`xsmtpsib-…`), **not** an API key |
+| Host | `email-smtp.eu-north-1.amazonaws.com` |
+| Port | `587` (STARTTLS; `465` is TLS from the start and also works) |
+| Username | the SMTP username (the IAM access key ID) |
+| Password | the derived SMTP password |
+
+To rotate: create the user's second access key, derive its SMTP password,
+put it in Supabase (§5) and Vercel (§6), test, then deactivate and delete
+the old key.
 
 ---
 
@@ -257,19 +212,19 @@ Authentication → Emails → **SMTP Settings** (`/auth/smtp`):
 | Enable custom SMTP | on |
 | Sender email | `no-reply@mail.altu.se` |
 | Sender name | `Altu Draw` |
-| Host | `smtp-relay.brevo.com` |
+| Host | `email-smtp.eu-north-1.amazonaws.com` |
 | Port number | `587` |
 | Minimum interval between emails | `60` seconds |
-| Username | the Brevo SMTP Login (§4) |
-| Password | the `supabase-auth` SMTP key |
+| Username | the SES SMTP username (§4) |
+| Password | the SES SMTP password (§4) |
 
 Save. Then Authentication → **Rate Limits** (`/auth/rate-limits`):
 
 - Supabase's built-in mail allows 2 emails an hour; **once custom SMTP is
   on, the email limit starts at 30 per hour** and becomes editable.
-- On Brevo Free, leave **30/hour**: more could not be delivered anyway
-  beyond 300 a day. On Starter, raise it to `100`/hour as
-  `docs/SUPABASE-CLOUD-SETUP.md` §1.5 plans (and record the figure there).
+- Once SES is out of the sandbox, raise it to `100`/hour as
+  `docs/SUPABASE-CLOUD-SETUP.md` §1.5 plans (and record the figure there),
+  staying well under the SES quota (§2.1).
 
 The email templates and subjects are already set as in
 `supabase/config.toml` (`docs/SUPABASE-CLOUD-SETUP.md`); the template
@@ -283,20 +238,18 @@ hosted project: its `[auth.email.smtp]` block is disabled for local use
 
 ## 6. Vercel (web server mail)
 
-Production environment variables of the Vercel project (pasted by the user):
+Production environment variables of the Vercel project (pasted by the user;
+`SMTP_PASS` as Sensitive):
 
 ```
-SMTP_HOST=smtp-relay.brevo.com
+SMTP_HOST=email-smtp.eu-north-1.amazonaws.com
 SMTP_PORT=587
-SMTP_USER=<Brevo SMTP Login>
-SMTP_PASS=<the vercel-web SMTP key>
+SMTP_USER=<SES SMTP username>
+SMTP_PASS=<SES SMTP password>
 MAIL_FROM=Altu Draw <no-reply@mail.altu.se>
 ```
 
-Test: sign in with an address outside the organisation, and send one
-notify-accounts test (§8). In each received email check (Gmail: "Show
-original"): `DKIM: PASS` with `d=mail.altu.se`, `DMARC: PASS`, no Brevo tracking
-links, and whether Brevo branding appears.
+Redeploy after changing them. Test: see §10.
 
 ---
 
@@ -314,11 +267,12 @@ register up to 100 sources; individuals 32.)
 
 Apple's rules: mail through the relay must pass **SPF and/or DKIM**; for
 DKIM the `d=` domain must equal the From domain exactly and the signature
-must cover From. Brevo signs as `d=mail.altu.se` (§3), so DKIM
-passes; the sub-domain's own SPF record makes Apple's SPF column green too
-(verified 2026-12-03). Test by sending a `--test-to` to a relay
-address (sign in to the app once with Apple using "Hide My Email") and
-check it arrives.
+must cover From. SES signs as `d=mail.altu.se` (§3), so DKIM passes. The
+sub-domain's own SPF record (`mail.altu.se` TXT) makes Apple's SPF column
+green: it **includes `amazonses.com`** (since 2026-12-07, beside Brevo's until §11), and
+Apple's "Configure" page should then be re-checked. Test by sending a
+`--test-to` to a relay address (sign in to the app once with Apple using
+"Hide My Email") and check it arrives.
 
 Apple treats `mail.altu.se` separately from `altu.se`: a sender on any
 other domain would need its own registration.
@@ -333,15 +287,15 @@ texts. One email per address (never CC/BCC), paced, and resumable.
 ```sh
 export SUPABASE_URL=https://<project-ref>.supabase.co
 export SUPABASE_SERVICE_ROLE_KEY=…     # Supabase → API settings (secret)
-export SMTP_HOST=smtp-relay.brevo.com SMTP_PORT=587
-export SMTP_USER=…  SMTP_PASS=…        # the vercel-web key
+export SMTP_HOST=email-smtp.eu-north-1.amazonaws.com SMTP_PORT=587
+export SMTP_USER=…  SMTP_PASS=…        # the SES SMTP credentials (§4)
 export MAIL_FROM='Altu Draw <no-reply@mail.altu.se>'
 export MAIL_REPLY_TO=<the privacy/support contact>
 
 N="pnpm --filter @altu-canvas/tools -s run notify-accounts"
 # 1. Dry run (the default): counts, how many are Apple relay, a masked sample.
 $N --subject "Changes to the Altu Draw terms" --body ~/notices/2027-01-terms.txt
-# 2. One real message to yourself; check links, DKIM, branding.
+# 2. One real message to yourself; check links, DKIM, no tracking.
 $N --subject "…" --body … --test-to you@altu.se
 # 3. Send. The log is the record of who was notified when; keep it.
 $N --subject "…" --body … --send --log ~/notices/2027-01-terms.sent.log --max 250
@@ -352,16 +306,16 @@ $N --subject "…" --body … --send --log ~/notices/2027-01-terms.sent.log --ma
 - **Who:** every account with a confirmed address (`email_confirmed_at`
   set; Apple and Google accounts count). Addresses whose sign-in code was
   never entered are skipped unless `--include-unconfirmed`.
-- **Resuming:** every message handed to Brevo is appended to `--log` at
+- **Resuming:** every message handed to SES is appended to `--log` at
   once (`<time>\t<address>`). Running the same command again skips every
   address in the log; a temporary SMTP failure (4xx, lost connection)
   stops the run so it can be resumed later. Permanent failures are printed
   (masked) and retried on the next run.
-- **Pacing:** `--interval-ms` (default 1000 ms, i.e. at most 3,600 an hour).
-  Brevo does not publish a per-second limit for the SMTP relay; on the
-  Free plan the binding limit is 300 a day *including sign-in codes*, so
-  send `--max 250` a day and rerun the next day. On Starter, `--max` can be
-  dropped.
+- **Pacing:** `--interval-ms` (default 1000 ms, i.e. at most 3,600 an hour,
+  within SES's per-second send rate). The binding limit is the SES daily
+  quota (§2.1) *including sign-in codes*: keep `--max` well under what the
+  console shows for a day and rerun the next day. Suppressed addresses
+  (§2.2) are refused by SES and reported as permanent failures.
 - **The log holds addresses.** Keep it outside the repository, with the
   notice text, on the private company drive as evidence of when each
   account was told; delete it when the evidence is no longer needed.
@@ -391,11 +345,12 @@ Supabase CLI (v2.122) treats the block:
   literal text `env(NAME)`. Any setting can also be given as
   `SUPABASE_<SECTION>_<KEY>`, which is how the boolean and the port are set.
 
-To try real SMTP from the local stack (rarely needed):
+To try real SMTP from the local stack (rarely needed; while SES is in the
+sandbox, only to verified addresses):
 
 ```sh
 export SUPABASE_AUTH_EMAIL_SMTP_ENABLED=true
-export SUPABASE_AUTH_EMAIL_SMTP_HOST=smtp-relay.brevo.com
+export SUPABASE_AUTH_EMAIL_SMTP_HOST=email-smtp.eu-north-1.amazonaws.com
 export SUPABASE_AUTH_EMAIL_SMTP_PORT=587          # optional, 587 is the file's value
 export SUPABASE_AUTH_EMAIL_SMTP_USER=…
 export SUPABASE_AUTH_EMAIL_SMTP_PASS=…
@@ -410,38 +365,79 @@ for sign-in codes (SMTP)".
 
 ---
 
+## 10. Cutover (after production access is approved)
+
+1. **Supabase:** Authentication → Emails → SMTP Settings: host, port,
+   username and password as §5 (sender name `Altu Draw`, sender
+   `no-reply@mail.altu.se` unchanged). Save.
+2. **Vercel:** Production `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+   `SMTP_PASS` as §6 (`MAIL_FROM` unchanged), then **redeploy**.
+3. **Test, before sign-ups open** (the lawyer's gate from 2026-12-03 still
+   applies): sign in with an address outside the organisation, and send one
+   notify-accounts `--test-to` (§8). In each received email open the
+   **raw source** (Gmail: "Show original") and check:
+   - `DKIM: PASS` with `d=mail.altu.se`, `DMARC: PASS`;
+   - **no `<img` tags** you didn't write and no tracking hosts (nothing
+     but `draw.altu.se` in any URL; no `List-Unsubscribe` pointing at a
+     tracker);
+   - (b) in the text/plain notice, links not rewritten.
+   - A Hide My Email relay address receives the `--test-to` (§7).
+   A pixel or rewritten link **blocks launch**; a disclosure is not an
+   acceptable fix.
+4. Raise the Supabase email rate limit (§5).
+5. Then remove Brevo (§11), and after that the **`invite-email` flag** can
+   be turned on (spec/collaboration.md §1.7).
+
+---
+
+## 11. Removing Brevo
+
+Only after §10's test has passed:
+
+1. one.com DNS for `altu.se`:
+   - delete the **`brevo-code`** TXT on `mail`;
+   - replace the `mail` SPF TXT (`v=spf1 include:spf.brevo.com include:amazonses.com ~all`)
+     with **`v=spf1 include:amazonses.com ~all`** (one SPF record only);
+   - edit `_dmarc.mail`: repoint `rua` away from `dmarc.brevo.com` to an
+     address we read (or drop `rua`), keep `p=none`;
+   - delete the Brevo DKIM CNAMEs `brevo1._domainkey.mail` and
+     `brevo2._domainkey.mail`, if present.
+2. Re-check Apple's Email Sources page (§7): SPF and DKIM green for
+   `mail.altu.se`.
+3. Brevo: revoke the SMTP keys (`supabase-auth`, `vercel-web`), then close
+   the Brevo account. Keep ticket #5711250 and the terms PDF with the
+   internal GDPR documents as long as they are needed as records.
+
+---
+
 ## Checklist
 
-- [x] Sender decided: `Altu Draw <no-reply@mail.altu.se>` (the user, 2026-12-03, after Brevo's add-domain form said the domain should not be shared with another mail service; `altu.se` stays Google Workspace only) — §1
-- [x] Brevo account created by the user (terms PDF: the user to file) — §2.1
-- [ ] Transactional sending activated (asked in ticket #5711250, 2026-12-03) — §2.1
-- [ ] Plan: Free now, Starter before the campus push / first notice — §2.2
-- [ ] **L1** anonymous tracking on (done 2026-12-03); ticket #5711250 asking to disable open + click tracking sent 2026-12-03; answer kept — §2.3
-- [ ] **L1 gate** raw-source check of the sign-in code email and a `--test-to` notice: no pixel, no rewritten links — §2.3
-  - 2026-12-03 result (a), sign-in code email: DKIM pass (`d=mail.altu.se`, s=brevo1), SPF pass (Brevo bounce domain), DMARC pass. **FAIL: Brevo injected an open-tracking pixel** (`<img … src="https://…sendibt2.com/tr/op/…">`, both an MSO and a `display:none` copy) and a `List-Unsubscribe` header pointing at `sendibt2.com/tr/un/…`, even with anonymous tracking on. Blocks launch until Brevo disables tracking (ticket #5711250) or mail moves to a provider without tracking (§2.3). (b) not tested yet.
-- [x] **L2** Aura control center: all agents off, Aura deactivated (2026-12-03) — §2.4
-- [x] **L3** retention rules: logs 1 month, all senders, previews never stored (2026-12-03) — §2.5
-- [x] 2FA on the Brevo login (SMS; already on 2026-12-03) — §2.6
-- [x] **L4** one.com DNS for `mail.altu.se`: `brevo-code` TXT, SPF TXT `v=spf1 include:spf.brevo.com ~all`, DKIM CNAMEs `brevo1/brevo2._domainkey.mail`, `_dmarc.mail` `p=none` (added 2026-12-03); Brevo shows the domain authenticated — §3
-- [x] Sender `Altu Draw <no-reply@mail.altu.se>` added in Brevo (2026-12-03) — §3
-- [ ] SMTP keys: `supabase-auth` made 2026-12-03 (expires 2027-12-03, and after 90 days unused); `vercel-web` made 2026-12-03 (same expiry); Vercel Production has SMTP_HOST, SMTP_PORT, SMTP_USER, MAIL_FROM, and SMTP_PASS (Sensitive). SMTP login `c69205001@smtp-brevo.com` — §4
-- [x] Supabase SMTP settings (sender `no-reply@mail.altu.se`, port 587, interval 60 s) and email rate limit 30/hour (Free plan) — §5
-- [ ] Vercel `SMTP_*` / `MAIL_FROM` — §6
-- [x] **L5** Apple: `mail.altu.se` registered as email source; SPF verified green (2026-12-03) — §7
-- [ ] Test emails: DKIM/DMARC pass, no tracking links, relay address delivered — §6, §7
+- [x] Sender decided: `Altu Draw <no-reply@mail.altu.se>` (the user, 2026-12-03; `altu.se` stays Google Workspace only) — §1
+- [x] SES in eu-north-1, Altu Group AB's AWS account (2026-12-07) — §2.1
+- [ ] Production access (requested 2026-12-07, pending) — §2.1
+- [x] **L1** configuration set `altu-draw-transactional`: TLS required, no open/click tracking, no event destinations, default for the identity; account suppression for bounces and complaints (2026-12-07) — §2.2
+- [x] **L2/L3** no AI features, no event destinations, no content kept beyond delivery — §2.3
+- [x] IAM user `altu-draw-ses-smtp` with send-only policy limited to the identity, the configuration set and `*@mail.altu.se` (2026-12-07) — §2.4
+- [x] **L4** one.com DNS: 3 Easy DKIM CNAMEs, MAIL FROM `bounce.mail` MX + SPF TXT (2026-12-07); SES shows the identity verified — §3
+- [x] **L4** `mail` SPF includes `amazonses.com` (2026-12-07, beside Brevo's) — §3
+- [ ] **L4** `mail` SPF without Brevo, DMARC `rua` off Brevo — §11
+- [x] SMTP credentials derived; stored outside the repository — §4
+- [ ] Supabase SMTP settings switched to SES — §5, §10
+- [ ] Vercel `SMTP_*` switched to SES and redeployed — §6, §10
+- [x] **L5** Apple: `mail.altu.se` registered as email source (2026-12-03) — §7
+- [ ] **L1 gate** raw-source check of the sign-in code email and a `--test-to` notice: DKIM/DMARC pass, no pixel, no rewritten links, relay address delivered — §10
+- [ ] Brevo removed: DNS records, SMTP keys revoked, account closed — §11
+- [ ] `invite-email` flag on — §10
 
 ## Sources
 
-- Supabase, custom SMTP (fields, 2/hour built-in, 30/hour once custom SMTP is on, Brevo listed): <https://supabase.com/docs/guides/auth/auth-smtp>
+- Supabase, custom SMTP (fields, 2/hour built-in, 30/hour once custom SMTP is on): <https://supabase.com/docs/guides/auth/auth-smtp>
 - Supabase, rate limits (email limit configurable with custom SMTP; Authentication → Rate Limits): <https://supabase.com/docs/guides/auth/rate-limits>
-- Brevo, Supabase SMTP guide (host, port 587/465, username, SMTP key not API key, 30/hour default): <https://developers.brevo.com/docs/supabase-smtp-integration>
-- Brevo, SMTP relay integration (ports 587/2525/465, SMTP tab, SMTP key): <https://developers.brevo.com/docs/smtp-integration>
-- Brevo, SMTP login format and transactional activation (help centre): <https://help.brevo.com/hc/en-us/articles/115000188150>, <https://help.brevo.com/hc/en-us/articles/7924908994450>
-- Brevo, domain authentication (Brevo code, DKIM, DMARC): <https://help.brevo.com/hc/en-us/articles/12163873383186>, <https://developers.brevo.com/docs/domain-authentication-and-verification>, troubleshooting <https://help.brevo.com/hc/en-us/articles/16045394674066>
-- SPF not required for Brevo (DKIM alignment): <https://easydmarc.com/blog/brevo-ex-sendinblue-spf-dkim-setup/>, <https://powerdmarc.com/?p=57341>
-- Brevo, free plan limits / pricing: <https://help.brevo.com/hc/en-us/articles/208580669>, <https://help.brevo.com/hc/en-us/articles/208589409>, <https://www.brevo.com/pricing/>
-- Brevo, tracking: anonymous tracking <https://help.brevo.com/hc/en-us/articles/37113920427922>; disabling on request <https://community.brevo.com/t/no-way-to-disable-by-option-tracking-in-transactional-e-mail/201/28>; API consent field <https://developers.brevo.com/changelog/2026/7/20.md>
-- Brevo, Aura: <https://www.brevo.com/releases/new-release-aura-control-center/>, <https://help.brevo.com/hc/en-us/articles/25951005963666>
-- Brevo, retention rules: <https://help.brevo.com/hc/en-us/articles/4415743225746>, <https://help.brevo.com/hc/en-us/articles/360021533839>
-- Brevo, DPA in the terms: <https://help.brevo.com/hc/en-us/articles/15403782599570>, <https://www.brevo.com/legal/termsofuse/>
+- SES, SMTP endpoints and credentials (SigV4-derived password): <https://docs.aws.amazon.com/ses/latest/dg/smtp-credentials.html>, <https://docs.aws.amazon.com/general/latest/gr/ses.html>
+- SES, Easy DKIM: <https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dkim-easy.html>
+- SES, custom MAIL FROM domain: <https://docs.aws.amazon.com/ses/latest/dg/mail-from.html>
+- SES, configuration sets and open/click tracking: <https://docs.aws.amazon.com/ses/latest/dg/using-configuration-sets.html>
+- SES, account-level suppression list: <https://docs.aws.amazon.com/ses/latest/dg/sending-email-suppression-list.html>
+- SES, sandbox and production access: <https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html>
+- AWS, GDPR Data Processing Addendum: <https://aws.amazon.com/compliance/gdpr-center/>
 - Apple, Private Email Relay: <https://developer.apple.com/help/account/configure-app-capabilities/configure-private-email-relay-service/>

@@ -2,15 +2,15 @@
 title: Integritetspolicy
 product: Altu Draw
 language: sv
-version: "1.5"
-last_updated: 2026-12-05
+version: "1.6"
+last_updated: 2026-12-07
 path: /privacy
 translation: privacy-policy.en.md
 ---
 
 # Integritetspolicy
 
-**Altu Draw** · Version 1.5 · Senast uppdaterad 5 december 2026
+**Altu Draw** · Version 1.6 · Senast uppdaterad 7 december 2026
 
 Den här policyn förklarar vilka personuppgifter Altu Draw behandlar,
 varför, och vilka rättigheter du har. Den gäller appen Altu Draw för iPad
@@ -233,7 +233,7 @@ marknadsföring. Vi delar dem bara med:
 |---|---|---|---|
 | De som är med på en tavla du delar eller går med i | Andra användare, som tavlans ägare väljer (inte våra personuppgiftsbiträden) | Enligt "Delade tavlor och mappar: vem ser vad" i avsnitt 2 | Där de befinner sig |
 | Supabase Inc. | Personuppgiftsbiträde (databasleverantör) | Ditt konto, dina anteckningar, bilder, klistermärken, visningsnamn, medlemskap i tavlor, inbjudningar och länkar, prenumerationsstatus och säkerhetsloggar; inloggning; samt dess realtidstjänst, som förmedlar ändringar och närvaro i realtid mellan dem som är med på en delad tavla utan att spara dem | Lagras i Stockholm, Sverige (EU); Supabase är ett amerikanskt företag. Realtidsdata på delade tavlor sparas inte, men går via Supabases världsomspännande realtidsnätverk och kan passera servrar utanför EU (se "Överföringar" nedan) |
-| Brevo (Sendinblue SAS, Frankrike) | Personuppgiftsbiträde (skickar inloggningskoder och e-post om ditt konto åt oss) | Din e-postadress, koden och den e-post om kontot vi skickar dig (till exempel meddelanden om ändringar i dessa texter)<!-- IF invite-email -->; inbjudningsmejl till personer som bjudits in till en tavla (deras adress, inbjudarens visningsnamn och länken)<!-- ENDIF --> | Lagras i EU (Frankrike och Belgien); en del av Brevos egna leverantörer är amerikanska företag |
+| Amazon Web Services EMEA SARL (Luxemburg) | Personuppgiftsbiträde (skickar inloggningskoder och e-post om ditt konto åt oss via Amazon SES) | Din e-postadress, koden och den e-post om kontot vi skickar dig (till exempel meddelanden om ändringar i dessa texter)<!-- IF invite-email -->; inbjudningsmejl till personer som bjudits in till en tavla (deras adress, inbjudarens visningsnamn och länken)<!-- ENDIF --> | Skickas från Stockholm (EU); vi använder inte dess spårning av öppningar eller klick. AWS ingår i Amazon.com, Inc., ett amerikanskt företag (se "Överföringar" nedan) |
 | Vercel Inc. | Personuppgiftsbiträde (driftar webbplatsen och webbappen på draw.altu.se samt vår mottagare av betalningsnotiser) | Anrop till webbplatsen, inklusive IP-adress och webbläsartyp; meddelanden om prenumerationsstatus; radering av konton och den dagliga rensningen av papperskorgen (konto- och objekt-ID och filnamn, inte innehållet)<!-- IF invite-email -->; utskick av inbjudningsmejl (den inbjudna adressen, inbjudarens visningsnamn och länken, inte tavlans namn eller innehåll)<!-- ENDIF -->. Dina anteckningar, bilder och exporter går inte via Vercel: apparna utbyter dem direkt med vår databasleverantör | Amerikanskt företag; våra serverfunktioner körs i Stockholm; sidorna levereras från Vercels världsomspännande nätverk |
 | Apple | Självständigt personuppgiftsansvarig | Köp i App Store (se avsnitt 3) | Enligt Apples villkor |
 | Stripe / Link | Självständigt personuppgiftsansvarig (säljare på webben) | Webbköp (se avsnitt 3) | EU och USA |

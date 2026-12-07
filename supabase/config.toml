@@ -253,7 +253,7 @@ otp_length = 6
 # Number of seconds before the email OTP expires: 15 minutes.
 otp_expiry = 900
 
-# Real SMTP (Brevo for Altu's hosted service, docs/SMTP.md). OFF here, so the
+# Real SMTP (Amazon SES for Altu's hosted service, docs/SMTP.md). OFF here, so the
 # local stack keeps delivering every email to Mailpit. To send through real
 # SMTP locally, export SUPABASE_AUTH_EMAIL_SMTP_ENABLED=true and the variables
 # below before `pnpm db:start` (never put the values in this file). The CLI

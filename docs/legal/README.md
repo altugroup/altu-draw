@@ -22,7 +22,7 @@ or resolved before publishing.
 | support | /support | App Store "Support URL"; contact, data-subject requests, cancellation and withdrawal, DSA contact points |
 | open-source-notice | /open-source | Altu's service vs. self-hosted copies |
 
-Site: https://draw.altu.se (decided 2026-12-02). Placeholder: `{{REPO_URL}}` (repo exists, private). Email provider: Brevo (2026-12-03).
+Site: https://draw.altu.se (decided 2026-12-02). Placeholder: `{{REPO_URL}}` (repo exists, private). Email provider: Amazon SES, eu-north-1 (from privacy 1.6; Brevo 2026-12-03 to the cutover).
 
 ## Internal documents
 
@@ -42,8 +42,16 @@ sources.
 - 1.4 covers shared boards and folders (issue #11) and Google/Apple sign-in
   (drafts/1.3 was never published on its own; 1.4 carries it). Published
   before launch, with no users, so no notice email was sent.
-- Flags: `invite-email` stays **off** (the invite email is blocked until Brevo
-  open tracking is off); `altu-seller` and `inactivity-closure` stay off.
+- **1.6 (privacy only, draft on branch `ses-switch`, not yet approved or
+  published):** the email processor changes from Brevo to Amazon Web
+  Services EMEA SARL (Amazon SES, sending from Stockholm, no open/click
+  tracking), because Brevo could not turn tracking off (ticket #5711250).
+  Publish it together with the SMTP cutover, and set `last_updated` to the
+  publication date. Before launch there are no users outside the team, so,
+  as with 1.4, no notice email is needed; after launch a new recipient
+  needs notice by email before it takes effect (privacy §11).
+- Flags: `invite-email` stays **off** until the SES cutover (the invite email
+  was blocked by Brevo's open tracking); `altu-seller` and `inactivity-closure` stay off.
 - Open items carried from the 1.4 review (internal/sign-off-list.md A17–A23):
   review by a Swedish-qualified lawyer; in-app Report action before App
   Review (guideline 1.2); optional expiry for "Anyone with the link".

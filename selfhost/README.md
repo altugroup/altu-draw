@@ -205,9 +205,10 @@ developed against: an address counts only after its code was entered, and a
 change of address needs one code, from the new address.
 
 Your SMTP provider sees every recipient address and code: it handles
-personal data for you. Altu's own service uses Brevo; `../docs/SMTP.md`
-walks through that setup (sender domain, SPF/DKIM/DMARC, tracking off,
-log retention, Apple's relay) and most of it applies to any provider. If
+personal data for you. Any SMTP provider works. Altu's own service uses
+Amazon SES; `../docs/SMTP.md` walks through that setup (sender domain,
+SPF/DKIM/DMARC, tracking off, log retention, Apple's relay) and most of it
+applies to any provider. If
 you offer Sign in with Apple, register your sending domain with Apple's
 Private Email Relay or mail to "Hide My Email" addresses bounces
 (`../docs/SMTP.md` §7).

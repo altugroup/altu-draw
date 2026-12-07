@@ -291,7 +291,8 @@ menu (§6.1): display names, initials and roles, no emails and no invites.
 
 ### 1.7 The invitation email (phase 1b)
 
-Blocked until Brevo open-tracking is off for the sending account. Until
+Blocked until mail moves to Amazon SES (no open/click tracking;
+docs/SMTP.md §10–§11) and the `invite-email` flag is turned on. Until
 then, Copy invite message (§1.3) is the only way.
 
 - A **lead-owned** route `POST /api/boards/invite-email` (agreed with the
@@ -302,7 +303,7 @@ then, Copy invite message (§1.3) is the only way.
   `rate_limited` (429), `not_configured` (404, no mail keys).
 - It looks up, with the service role, the invite's `email_normalised`, the
   inviter's `display_name`, and the board id; checks that the caller is the
-  inviter and the owner is entitled; and sends through Brevo (SMTP or API)
+  inviter and the owner is entitled; and sends through SES (SMTP)
   one email:
   - subject "{name} invited you to a board on Altu Draw" / "{name} har
     bjudit in dig till en tavla i Altu Draw";
@@ -2170,7 +2171,7 @@ legal approval where noted.
 |---|---|---|---|
 | **0. Groundwork** | all | This document; cross-references in rebuild-spec §12, §16, §17, board-format §9, billing-contract; legal v1.4 draft; the Realtime spike (done: docs/COLLAB-REALTIME-SPIKE.md) | the user approves the spec; the legal draft goes to LAWYER; the Supabase organisation / spend-cap question (spike §1.6) is decided |
 | **1. Sharing, permissions, pushed sync** | §1 (not §1.7), §2, §3, §4.1–4.5 (`patch`, `kick`, `rotate`), §4.7, §4.8, §5, §8, §9 | profiles, node members, email invites with Copy invite message, general access and link keys, folder sharing with `ancestors`, library and board RLS, Storage rewrite, the Shared with me page, the share dialog, viewer boards, Plus gating and pause, deletion screens, item-scoped undo, `patch` broadcast with catch-up and epoch rotation, Realtime in local and self-hosted stacks | legal v1.4 approved and published (terms, privacy, App Store label, ROPA); Cloud migration approved; `sharing_enabled` turned on |
-| **1b. Invitation email** | §1.7 | the lead-owned `/api/boards/invite-email` route with Brevo; `no-content.test.ts` allowlist | Brevo open-tracking off; the lead session agrees the route |
+| **1b. Invitation email** | §1.7 | the lead-owned `/api/boards/invite-email` route with SES; `no-content.test.ts` allowlist | mail moved to SES (no tracking); the lead session agrees the route |
 | **2. Presence** | §4.3 `cursor`, §4.6, §6.1, §6.2 | avatars, cursors and Pencil tips, viewport outlines and overview, live-editor limit, text-box soft lock | — |
 | **3. Live editing** | §4.3 `live`, §6.3 | ghost strokes with playback, offline polish, the spike's load test (spike §7) | Realtime cost measured and acceptable |
 | **4. Teaching tools** | §7, board-format §6.5 | follow mode, bring everyone here, laser, ping, reactions (audience topic and its RLS), comment pins (item kind 5) | — |

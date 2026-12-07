@@ -352,6 +352,6 @@ owned by the folder's owner. In short:
 - A member's refused save is set aside like a read-only one (above) and
   offered as "Save as copy" (collaboration.md §8.2).
 - **Server route (phase 1b):** `POST /api/boards/invite-email` (lead-owned,
-  Bearer, `{ invite_id }` only) sends the invitation email through Brevo
+  Bearer, `{ invite_id }` only) sends the invitation email through SES
   with the inviter's display name and the board URL, never a title or a
   message (collaboration.md §1.7).

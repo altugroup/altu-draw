@@ -2,15 +2,15 @@
 title: Privacy Policy
 product: Altu Draw
 language: en
-version: "1.5"
-last_updated: 2026-12-05
+version: "1.6"
+last_updated: 2026-12-07
 path: /privacy
 translation: privacy-policy.sv.md
 ---
 
 # Privacy Policy
 
-**Altu Draw** · Version 1.5 · Last updated 5 December 2026
+**Altu Draw** · Version 1.6 · Last updated 7 December 2026
 
 This policy explains what personal data Altu Draw handles, why, and what
 rights you have. It covers the Altu Draw app for iPad (from the App
@@ -230,7 +230,7 @@ We share it only with:
 |---|---|---|---|
 | People on a board you share or join | Other users, chosen by the board's owner (not our processors) | As described in "Shared boards and folders: who sees what" in section 2 | Wherever they are |
 | Supabase Inc. | Processor (database host) | Your account, notes, images, stickers, display name, board memberships, invitations and links, subscription status and security logs; sign-in; and its real-time service, which passes live edits and presence between the people on a shared board without storing them | Stored in Stockholm, Sweden (EU); Supabase is a US company. Live data on shared boards is not stored, but passes through Supabase's worldwide real-time network and may cross servers outside the EU (see "Transfers" below) |
-| Brevo (Sendinblue SAS, France) | Processor (sends sign-in codes and account emails for us) | Your email address, the code, and the account emails we send you (for example notice of changes to these texts)<!-- IF invite-email -->; invitation emails to people invited to a board (their address, the inviter's display name and the link)<!-- ENDIF --> | Stored in the EU (France and Belgium); some of Brevo's own suppliers are US companies |
+| Amazon Web Services EMEA SARL (Luxembourg) | Processor (sends sign-in codes and account emails for us through Amazon SES) | Your email address, the code, and the account emails we send you (for example notice of changes to these texts)<!-- IF invite-email -->; invitation emails to people invited to a board (their address, the inviter's display name and the link)<!-- ENDIF --> | Sent from Stockholm, Sweden (EU); we do not use its open or click tracking. AWS is part of Amazon.com, Inc., a US company (see "Transfers" below) |
 | Vercel Inc. | Processor (hosts the website and web app at draw.altu.se, and our payment-notification endpoint) | Requests to the website, including IP address and browser type; subscription status messages; account deletion and the daily clean-up of the Trash (account and item IDs and file names, not their content)<!-- IF invite-email -->; sending invitation emails (the invited address, the inviter's display name and the link, not the board's title or content)<!-- ENDIF -->. Your notes, images and exports do not pass through Vercel: the apps exchange them directly with our database host | US company; our server functions run in Stockholm; pages are delivered from Vercel's worldwide network |
 | Apple | Independent controller | App Store purchases (see section 3) | Apple's terms |
 | Stripe / Link | Independent controller (seller on the web) | Web purchases (see section 3) | EU and USA |

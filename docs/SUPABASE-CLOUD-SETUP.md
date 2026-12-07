@@ -23,7 +23,7 @@ The click-paths below are written from the dashboard's layout as documented;
 none of them was clicked through while writing this. If a label has moved,
 the setting's name is the thing to search for. Tick each box when done.
 
-**Status 2026-12-03:** §1.1–1.3, §1.5 (except the email limit) and §1.6–1.7 done in the dashboard. Changed from the cloud defaults: secure email change off, OTP 900 s and 6 digits (was 3600 s / 8 digits), all four templates, Site URL (was `http://localhost:3000`), both redirect URLs, TOTP disabled. §1.4 custom SMTP on (Brevo, `no-reply@mail.altu.se`, 2026-12-03; test sign-in still to do); email rate limit 30/hour on Brevo Free. §1.8: Apple provider on (client IDs `se.altu.draw.web,se.altu.draw`; secret generated 2026-12-03, **expires 2027-06-01**, make a new one before then); Google provider on 2026-12-03 (web client "Altu Draw (Supabase)", app published). §2: SSL enforcement turned on 2026-12-03; cron, bucket, policies, Postgres 17.12 and Data API settings checked.
+**Status 2026-12-03:** §1.1–1.3, §1.5 (except the email limit) and §1.6–1.7 done in the dashboard. Changed from the cloud defaults: secure email change off, OTP 900 s and 6 digits (was 3600 s / 8 digits), all four templates, Site URL (was `http://localhost:3000`), both redirect URLs, TOTP disabled. §1.4 custom SMTP on (`no-reply@mail.altu.se`, 2026-12-03, on the previous provider; switching to Amazon SES once SES production access is approved, docs/SMTP.md §10); email rate limit 30/hour until then. §1.8: Apple provider on (client IDs `se.altu.draw.web,se.altu.draw`; secret generated 2026-12-03, **expires 2027-06-01**, make a new one before then); Google provider on 2026-12-03 (web client "Altu Draw (Supabase)", app published). §2: SSL enforcement turned on 2026-12-03; cron, bucket, policies, Postgres 17.12 and Data API settings checked.
 "Check" means the cloud default should already be right: look, and change
 only if it differs.
 
@@ -108,22 +108,23 @@ Authentication → Emails → SMTP Settings. **Required before anyone outside
 the organisation can sign in**: Supabase's built-in mail service sends only
 to addresses of organisation members, a couple of emails per hour.
 
-The provider is Brevo: account, domain records and the exact values are in
-[docs/SMTP.md](SMTP.md). In the dashboard:
+The provider is Amazon SES (eu-north-1): account, domain records and the
+exact values are in [docs/SMTP.md](SMTP.md) (§5, cutover §10). In the dashboard:
 
 - [x] **Enable Custom SMTP**: on
 - [x] **Sender email**: `no-reply@mail.altu.se` (decided 2026-12-03,
       docs/SMTP.md §1; the same sender as `MAIL_FROM` on Vercel)
 - [x] **Sender name**: `Altu Draw`
-- [x] **Host**, **Port** (587, STARTTLS), **Username**, **Password**: from
-      the provider
+- [ ] **Host** `email-smtp.eu-north-1.amazonaws.com`, **Port** (587,
+      STARTTLS), **Username**, **Password**: the SES SMTP credentials
+      (docs/SMTP.md §4; set at cutover, §10)
 - [x] **Minimum interval per user**: `60` seconds. (`max_frequency = "1s"`
       in `config.toml` is for local tests; `supabase/README.md` says to
       raise it for a real deployment.)
 - [ ] Save, then sign in once with an address outside the organisation and
-      check the email: six digits, no link, subject as above. (Sent
-      2026-12-03: DKIM/SPF/DMARC pass, but Brevo injected an open-tracking
-      pixel; open until Brevo ticket #5711250 is resolved, docs/SMTP.md.)
+      check the email: six digits, no link, subject as above. Check the
+      raw source too: DKIM/DMARC pass, no `<img` tags or tracking hosts
+      (docs/SMTP.md §10).
 
 The web server's own mail variables (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
 `SMTP_PASS`, `MAIL_FROM` in `docs/BILLING.md`) are separate: they are set on
