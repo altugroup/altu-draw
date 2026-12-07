@@ -367,7 +367,7 @@ struct SignInView: View {
             Rectangle().fill(look.line).frame(height: 1).padding(.bottom, 8)
             trustLine(Tokens.Color.brandLime) { Text(strings.signInTrustFree) }
             if SignInLook.altuHosted {
-                trustLine(Tokens.Color.white) { Text(strings.signInTrustChalmers) }
+                trustLine(Tokens.Color.brandLavender, ring: true) { Text(strings.signInTrustChalmers) }
                 trustLine(Tokens.Color.brandLavender) { Text(strings.signInTrustEu) }
             }
             trustLine(Tokens.Color.brandNavyRaised) {
@@ -389,9 +389,13 @@ struct SignInView: View {
         .accessibilityIdentifier("sign-in-trust")
     }
 
-    private func trustLine<Content: View>(_ tone: RGBA, @ViewBuilder _ content: () -> Content) -> some View {
+    /// `ring`: an outline in the tone, readable on the white and the dark form alike.
+    private func trustLine<Content: View>(_ tone: RGBA, ring: Bool = false, @ViewBuilder _ content: () -> Content) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Circle().fill(Color(tone)).frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 0.5 }
+            Group {
+                if ring { Circle().strokeBorder(Color(tone), lineWidth: 2) } else { Circle().fill(Color(tone)) }
+            }
+            .frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 0.5 }
             content()
         }
     }

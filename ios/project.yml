@@ -21,7 +21,7 @@ settings:
     SWIFT_VERSION: "5.0"
     # The App Store version, and the build number: raise it for every upload.
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "3"
 
 packages:
   CanvasEngine:

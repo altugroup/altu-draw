@@ -660,8 +660,10 @@
   background: var(--t-color-brand-lime);
 }
 
-.signTrust li[data-tone="white"]::before {
-  background: var(--t-color-white);
+/* A lavender ring: the form is white in light mode and dark in dark mode. */
+.signTrust li[data-tone="ring"]::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--t-color-brand-lavender);
 }
 
 .signTrust li[data-tone="lavender"]::before {

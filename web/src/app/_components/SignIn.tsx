@@ -299,7 +299,7 @@ function Trust({ hosted, t }: { hosted: boolean; t: ReturnType<typeof useStrings
   return (
     <ul className={styles.signTrust} data-testid="sign-in-trust">
       <li data-tone="lime">{t.signInTrustFree}</li>
-      {hosted ? <li data-tone="white">{t.signInTrustChalmers}</li> : null}
+      {hosted ? <li data-tone="ring">{t.signInTrustChalmers}</li> : null}
       {hosted ? <li data-tone="lavender">{t.signInTrustEu}</li> : null}
       <li data-tone="navy">
         {t.signInOpenSource}{" "}
